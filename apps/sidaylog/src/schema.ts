@@ -27,6 +27,7 @@ export function initSidaylogSchema(db: Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS tracks (
       id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
       name TEXT NOT NULL,
       type TEXT NOT NULL DEFAULT 'habit',
       description TEXT,
@@ -42,6 +43,7 @@ export function initSidaylogSchema(db: Database): void {
 
     CREATE TABLE IF NOT EXISTS entries (
       id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
       track_id TEXT NOT NULL REFERENCES tracks(id),
       value REAL,
       note TEXT,
@@ -50,8 +52,8 @@ export function initSidaylogSchema(db: Database): void {
       deleted INTEGER NOT NULL DEFAULT 0
     );
 
-    CREATE INDEX IF NOT EXISTS idx_tracks_updated ON tracks(updated_at);
+    CREATE INDEX IF NOT EXISTS idx_tracks_user_updated ON tracks(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_entries_track_timestamp ON entries(track_id, timestamp DESC);
-    CREATE INDEX IF NOT EXISTS idx_entries_updated ON entries(updated_at);
+    CREATE INDEX IF NOT EXISTS idx_entries_user_updated ON entries(user_id, updated_at);
   `);
 }
