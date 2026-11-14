@@ -13,6 +13,53 @@ export type NewRecord<T extends SyncRecord> = Omit<
 >;
 
 const LAST_SYNC_KEY = "last_sync";
+const USER_KEY = "siloggers_user";
+
+export function getCachedUser(): string | null {
+  return localStorage.getItem(USER_KEY) || null;
+}
+
+export async function clearLocalSession(
+  tables: readonly Table<any, string>[]
+): Promise<void> {
+  await Promise.all(tables.map((table) => table.clear()));
+  localStorage.removeItem(LAST_SYNC_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+/**
+ * Checks `/api/me` when online and caches the authenticated username for offline startup.
+ * Clears local Dexie tables if the active user changes or the server returns `401`.
+ */
+export async function syncAuthSession(
+  tables: readonly Table<any, string>[],
+  endpoint = "/api/me"
+): Promise<string | null> {
+  const cached = getCachedUser();
+  if (!navigator.onLine) return cached;
+
+  try {
+    const res = await fetch(endpoint);
+    if (res.status === 401) {
+      await clearLocalSession(tables);
+      return null;
+    }
+    if (!res.ok) return cached;
+
+    const { user } = (await res.json()) as { user?: string };
+    if (!user) {
+      await clearLocalSession(tables);
+      return null;
+    }
+    if (cached && cached !== user) {
+      await clearLocalSession(tables);
+    }
+    localStorage.setItem(USER_KEY, user);
+    return user;
+  } catch {
+    return cached;
+  }
+}
 
 /**
  * Creates a client-side multi-table sync function backed by Dexie.js.

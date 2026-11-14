@@ -7,6 +7,9 @@ import {
   createSync,
   saveRecord,
   deleteRecord,
+  syncAuthSession,
+  clearLocalSession,
+  getCachedUser,
   type SyncRecord,
   type SyncTable,
 } from "../src/index.ts";
@@ -27,12 +30,14 @@ function setupTestApp() {
   db.exec(`
     CREATE TABLE parents (
       id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
       name TEXT NOT NULL,
       updated_at INTEGER NOT NULL,
       deleted INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE children (
       id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
       parent_id TEXT NOT NULL REFERENCES parents(id),
       amount REAL NOT NULL,
       updated_at INTEGER NOT NULL,
@@ -45,23 +50,56 @@ function setupTestApp() {
   return { db, app };
 }
 
-describe("@siloggers/core sync", () => {
+function authHeaders(user: string): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    "Remote-User": user,
+  };
+}
+
+describe("@siloggers/core sync & central auth", () => {
+  test("requires authenticated user on /api/me and /api/sync", async () => {
+    const { app } = setupTestApp();
+    const prevDevUser = process.env.DEV_USER;
+    delete process.env.DEV_USER;
+
+    try {
+      expect((await app.request("/api/health")).status).toBe(200);
+      expect((await app.request("/api/me")).status).toBe(401);
+      expect((await app.request("/api/sync?since=0")).status).toBe(401);
+      expect(
+        (
+          await app.request("/api/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tables: {} }),
+          })
+        ).status
+      ).toBe(401);
+
+      const meRes = await app.request("/api/me", {
+        headers: { "Remote-User": "alice" },
+      });
+      expect(meRes.status).toBe(200);
+      expect(await meRes.json()).toEqual({ user: "alice" });
+    } finally {
+      if (prevDevUser !== undefined) process.env.DEV_USER = prevDevUser;
+    }
+  });
+
   test("pushes and pulls parent/child records in a single POST request", async () => {
     const { app } = setupTestApp();
 
-    const healthRes = await app.request("/api/health");
-    expect(healthRes.status).toBe(200);
-    const healthJson = (await healthRes.json()) as { status: string };
-    expect(healthJson.status).toBe("ok");
-
     const syncRes = await app.request("/api/sync", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders("alice"),
       body: JSON.stringify({
         since: 0,
         tables: {
           parents: [{ id: "p1", name: "Auto", updated_at: 1000, deleted: 0 }],
-          children: [{ id: "c1", parent_id: "p1", amount: 50, updated_at: 1000, deleted: 0 }],
+          children: [
+            { id: "c1", parent_id: "p1", amount: 50, updated_at: 1000, deleted: 0 },
+          ],
         },
       }),
     });
@@ -80,11 +118,51 @@ describe("@siloggers/core sync", () => {
     expect(synced.tables.children[0]?.amount).toBe(50);
   });
 
+  test("isolates data per user and prevents cross-user overwrites", async () => {
+    const { app } = setupTestApp();
+
+    await app.request("/api/sync", {
+      method: "POST",
+      headers: authHeaders("alice"),
+      body: JSON.stringify({
+        tables: {
+          parents: [{ id: "shared-id", name: "Alice Car", updated_at: 1000, deleted: 0 }],
+        },
+      }),
+    });
+
+    // Bob tries to overwrite Alice's record with a newer timestamp and same ID
+    await app.request("/api/sync", {
+      method: "POST",
+      headers: authHeaders("bob"),
+      body: JSON.stringify({
+        tables: {
+          parents: [{ id: "shared-id", name: "Bob Hijack", updated_at: 2000, deleted: 0 }],
+        },
+      }),
+    });
+
+    const alicePull = (await (
+      await app.request("/api/sync?since=0", {
+        headers: { "Remote-User": "alice" },
+      })
+    ).json()) as { tables: { parents: Array<{ name: string }> } };
+    expect(alicePull.tables.parents).toHaveLength(1);
+    expect(alicePull.tables.parents[0]?.name).toBe("Alice Car");
+
+    const bobPull = (await (
+      await app.request("/api/sync?since=0", {
+        headers: { "Remote-User": "bob" },
+      })
+    ).json()) as { tables: { parents: unknown[] } };
+    expect(bobPull.tables.parents).toHaveLength(0);
+  });
+
   test("rejects invalid sync payload with 400", async () => {
     const { app } = setupTestApp();
     const res = await app.request("/api/sync", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders("alice"),
       body: JSON.stringify({ tables: "bad" }),
     });
     expect(res.status).toBe(400);
@@ -95,7 +173,7 @@ describe("@siloggers/core sync", () => {
 
     await app.request("/api/sync", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders("alice"),
       body: JSON.stringify({
         tables: {
           parents: [{ id: "p1", name: "Nuevo", updated_at: 1000, deleted: 0 }],
@@ -103,10 +181,9 @@ describe("@siloggers/core sync", () => {
       }),
     });
 
-    // Older timestamp (100 < 1000) must not overwrite newer record
     await app.request("/api/sync", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders("alice"),
       body: JSON.stringify({
         tables: {
           parents: [{ id: "p1", name: "Viejo", updated_at: 100, deleted: 0 }],
@@ -114,17 +191,18 @@ describe("@siloggers/core sync", () => {
       }),
     });
 
-    const pullRes = await app.request("/api/sync?since=0");
+    const pullRes = await app.request("/api/sync?since=0", {
+      headers: { "Remote-User": "alice" },
+    });
     const pulled = (await pullRes.json()) as {
       tables: { parents: Array<{ name: string; updated_at: number }> };
     };
     expect(pulled.tables.parents[0]?.name).toBe("Nuevo");
     expect(pulled.tables.parents[0]?.updated_at).toBe(1000);
 
-    // Newer timestamp (2000 > 1000) overwrites existing record
     await app.request("/api/sync", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders("alice"),
       body: JSON.stringify({
         tables: {
           parents: [{ id: "p1", name: "Actualizado", updated_at: 2000, deleted: 0 }],
@@ -132,7 +210,9 @@ describe("@siloggers/core sync", () => {
       }),
     });
 
-    const pullRes2 = await app.request("/api/sync?since=1000");
+    const pullRes2 = await app.request("/api/sync?since=1000", {
+      headers: { "Remote-User": "alice" },
+    });
     const pulled2 = (await pullRes2.json()) as {
       tables: { parents: Array<{ name: string; updated_at: number }> };
     };
@@ -140,7 +220,7 @@ describe("@siloggers/core sync", () => {
     expect(pulled2.tables.parents[0]?.name).toBe("Actualizado");
   });
 
-  test("client saveRecord, deleteRecord, and createSync work end-to-end", async () => {
+  test("client saveRecord, deleteRecord, createSync, and session helpers work end-to-end", async () => {
     const { app } = setupTestApp();
 
     interface ParentRecord extends SyncRecord {
@@ -157,8 +237,11 @@ describe("@siloggers/core sync", () => {
         store.set(rec.id, rec);
         return rec.id;
       },
-       async bulkPut(recs: ParentRecord[]) {
+      async bulkPut(recs: ParentRecord[]) {
         for (const r of recs) store.set(r.id, r);
+      },
+      async clear() {
+        store.clear();
       },
       where(field: keyof ParentRecord) {
         return {
@@ -173,20 +256,11 @@ describe("@siloggers/core sync", () => {
       },
     } as unknown as Table<ParentRecord, string>;
 
-    const id = await saveRecord(fakeTable, { name: "Camioneta" }, "p-client");
-    expect(id).toBe("p-client");
-    expect(store.get("p-client")?.synced).toBe(0);
-    expect(store.get("p-client")?.deleted).toBe(0);
-
-    await deleteRecord(fakeTable, "p-client");
-    expect(store.get("p-client")?.deleted).toBe(1);
-    expect(store.get("p-client")?.synced).toBe(0);
-
-    // Mock browser globals for createSync
     const origNav = globalThis.navigator;
     const origStorage = globalThis.localStorage;
     const origFetch = globalThis.fetch;
     const storageMap = new Map<string, string>();
+    let currentUserHeader: string | null = "alice";
 
     Object.defineProperty(globalThis, "navigator", {
       value: { onLine: true },
@@ -196,18 +270,45 @@ describe("@siloggers/core sync", () => {
       value: {
         getItem: (k: string) => storageMap.get(k) ?? null,
         setItem: (k: string, v: string) => storageMap.set(k, v),
+        removeItem: (k: string) => storageMap.delete(k),
       },
       configurable: true,
     });
-    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
-      app.request(String(input), init)) as typeof fetch;
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      if (currentUserHeader) headers.set("Remote-User", currentUserHeader);
+      return app.request(String(input), { ...init, headers });
+    }) as typeof fetch;
 
     try {
+      const session1 = await syncAuthSession([fakeTable]);
+      expect(session1).toBe("alice");
+      expect(getCachedUser()).toBe("alice");
+
+      const id = await saveRecord(fakeTable, { name: "Camioneta" }, "p-client");
+      expect(id).toBe("p-client");
+      expect(store.get("p-client")?.synced).toBe(0);
+
+      await deleteRecord(fakeTable, "p-client");
+      expect(store.get("p-client")?.deleted).toBe(1);
+
       const sync = createSync([fakeTable]);
-      const ok = await sync();
-      expect(ok).toBe(true);
+      expect(await sync()).toBe(true);
       expect(store.get("p-client")?.synced).toBe(1);
       expect(Number(storageMap.get("last_sync"))).toBeGreaterThan(0);
+
+      // Switching user clears local store & last_sync
+      currentUserHeader = "bob";
+      const session2 = await syncAuthSession([fakeTable]);
+      expect(session2).toBe("bob");
+      expect(store.size).toBe(0);
+      expect(storageMap.get("last_sync")).toBeUndefined();
+
+      // Explicit logout clears session and store
+      await saveRecord(fakeTable, { name: "Temp" }, "p-temp");
+      await clearLocalSession([fakeTable]);
+      expect(store.size).toBe(0);
+      expect(getCachedUser()).toBeNull();
     } finally {
       Object.defineProperty(globalThis, "navigator", {
         value: origNav,

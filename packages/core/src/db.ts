@@ -44,28 +44,30 @@ export function createServerSync(db: Database, tables: readonly SyncTable[]) {
   const prepared = tables.map((spec) => {
     const allCols = [...spec.columns, "updated_at", "deleted"];
     const selectCols = allCols.join(", ");
-    const placeholders = allCols.map((c) => `$${c}`).join(", ");
+    const insertCols = ["user_id", ...allCols];
+    const placeholders = insertCols.map((c) => `$${c}`).join(", ");
     const updateSet = allCols
       .filter((c) => c !== "id")
       .map((c) => `${c} = excluded.${c}`)
       .join(", ");
 
-    const selectStmt = db.query<SyncRow, [number]>(
-      `SELECT ${selectCols} FROM ${spec.table} WHERE updated_at > ? ORDER BY updated_at ASC`
+    const selectStmt = db.query<SyncRow, [string, number]>(
+      `SELECT ${selectCols} FROM ${spec.table} WHERE user_id = ? AND updated_at > ? ORDER BY updated_at ASC`
     );
 
     const upsertStmt = db.query(
-      `INSERT INTO ${spec.table} (${selectCols})
+      `INSERT INTO ${spec.table} (${insertCols.join(", ")})
        VALUES (${placeholders})
        ON CONFLICT(id) DO UPDATE SET ${updateSet}
-       WHERE excluded.updated_at >= ${spec.table}.updated_at`
+       WHERE ${spec.table}.user_id = excluded.user_id
+         AND excluded.updated_at >= ${spec.table}.updated_at`
     );
 
     return { spec, selectStmt, upsertStmt };
   });
 
   const pushTx = db.transaction(
-    (tablesPayload: Record<string, SyncRow[]>): void => {
+    (userId: string, tablesPayload: Record<string, SyncRow[]>): void => {
       const now = Date.now();
       for (const { spec, upsertStmt } of prepared) {
         const rows = tablesPayload[spec.table];
@@ -74,6 +76,7 @@ export function createServerSync(db: Database, tables: readonly SyncTable[]) {
         for (const rec of rows) {
           const updatedAt = Number(rec.updated_at) || now;
           const params: Record<string, SQLQueryBindings> = {
+            user_id: userId,
             updated_at: updatedAt,
             deleted: rec.deleted ? 1 : 0,
           };
@@ -89,13 +92,13 @@ export function createServerSync(db: Database, tables: readonly SyncTable[]) {
   );
 
   return {
-    push(tablesPayload: Record<string, SyncRow[]>) {
-      pushTx(tablesPayload);
+    push(userId: string, tablesPayload: Record<string, SyncRow[]>) {
+      pushTx(userId, tablesPayload);
     },
-    pull(since: number) {
+    pull(userId: string, since: number) {
       const result: Record<string, SyncRow[]> = {};
       for (const { spec, selectStmt } of prepared) {
-        result[spec.table] = selectStmt.all(since);
+        result[spec.table] = selectStmt.all(userId, since);
       }
       return { tables: result, serverTime: Date.now() };
     },
