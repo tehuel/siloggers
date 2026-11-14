@@ -2,7 +2,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
-import { getCachedUser } from "@siloggers/core";
+import { getCachedUser } from "@siloggers/core/sync";
 import {
   clearSession,
   localDb,

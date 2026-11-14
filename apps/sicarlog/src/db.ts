@@ -4,7 +4,7 @@ import {
   createSync,
   syncAuthSession,
   type SyncRecord,
-} from "@siloggers/core";
+} from "@siloggers/core/sync";
 
 export interface VehicleRecord extends SyncRecord {
   name: string;

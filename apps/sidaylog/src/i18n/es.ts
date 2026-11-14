@@ -1,4 +1,4 @@
-import { createTranslator } from "@siloggers/core";
+import { createTranslator } from "@siloggers/core/i18n";
 
 export const es = {
   appName: "Sidaylog",
