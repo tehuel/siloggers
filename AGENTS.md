@@ -1,0 +1,23 @@
+# Siloggers — Suite Architecture & Guidelines
+
+`siloggers` (Simple Loggers) is a monorepo of **separated, independently self-hostable, offline-first PWA trackers** built with **Bun**, **Hono**, **bun:sqlite**, **Dexie.js**, **React 19**, and **Bootstrap 5**.
+
+## Structure
+
+- `packages/core` (`@siloggers/core`): Shared relational SQLite helpers, multi-table LWW sync engine (server + Dexie client), Hono sync/health routes, and typed i18n utilities.
+- `apps/sicarlog`: Simple Car Logger (vehicles, fuel logs, expenses).
+- `apps/sidaylog`: Simple Daily Logger (habits, numeric metrics, text logs).
+
+## Core Principles
+
+1. **Separated Deployments**: Each app in `apps/*` compiles into its own standalone executable (`bun build --compile`) and has its own `Dockerfile`, `PORT`, and `DB_PATH`.
+2. **Offline-First PWA**: All user writes go to IndexedDB (`Dexie.js`) immediately with `synced = 0`, and sync in the background via `/api/sync`.
+3. **Relational Data Model**: Every app uses normalized SQLite tables with foreign keys (`PRAGMA foreign_keys = ON`), `updated_at` (epoch ms), and `deleted` (`0 | 1` tombstones) for last-write-wins sync.
+4. **Perimeter Auth**: No in-app user accounts or passwords; delegate access control to Tailscale, Cloudflare Access, or a reverse proxy.
+5. **Spanish First, i18n-Ready**: All UI copy lives in `src/i18n/es.ts` using `@siloggers/core`'s `createTranslator`.
+
+## Git & Commit Rules
+
+- **Atomic Commits**: Every commit must be an isolated change with a single purpose and a single "why" (never bundle unrelated refactors, features, or fixes into one commit).
+- **Explain the Why**: Commit messages must clearly explain *why* the change is needed, not just what files or lines changed.
+

@@ -1,0 +1,29 @@
+{
+  "name": "sicarlog",
+  "version": "0.1.0",
+  "description": "Simple Car Logger — offline-first PWA para combustible y gastos vehiculares",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun --hot src/server.ts",
+    "build": "bun build --compile --minify src/server.ts --outfile dist/sicarlog",
+    "start": "./dist/sicarlog",
+    "test": "bun test test/",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@siloggers/core": "workspace:*",
+    "bootstrap": "^5.3.8",
+    "dexie": "^4.0.11",
+    "dexie-react-hooks": "^1.1.7",
+    "hono": "^4.7.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.8.2"
+  }
+}
