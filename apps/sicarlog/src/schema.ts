@@ -1,9 +1,8 @@
 import type { Database } from "bun:sqlite";
-import type { SyncTableConfig } from "@siloggers/core";
+import type { SyncTable } from "@siloggers/core";
 
-export const SICARLOG_SYNC_TABLES: readonly SyncTableConfig[] = [
+export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
   {
-    key: "vehicles",
     table: "vehicles",
     columns: [
       "id",
@@ -17,7 +16,6 @@ export const SICARLOG_SYNC_TABLES: readonly SyncTableConfig[] = [
     ],
   },
   {
-    key: "refills",
     table: "refills",
     columns: [
       "id",
@@ -31,7 +29,6 @@ export const SICARLOG_SYNC_TABLES: readonly SyncTableConfig[] = [
     ],
   },
   {
-    key: "expenses",
     table: "expenses",
     columns: [
       "id",
@@ -62,7 +59,7 @@ export function initSicarlogSchema(db: Database): void {
 
     CREATE TABLE IF NOT EXISTS refills (
       id TEXT PRIMARY KEY,
-      vehicle_id TEXT NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+      vehicle_id TEXT NOT NULL REFERENCES vehicles(id),
       date TEXT NOT NULL,
       odometer REAL NOT NULL,
       volume REAL NOT NULL,
@@ -75,7 +72,7 @@ export function initSicarlogSchema(db: Database): void {
 
     CREATE TABLE IF NOT EXISTS expenses (
       id TEXT PRIMARY KEY,
-      vehicle_id TEXT NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE,
+      vehicle_id TEXT NOT NULL REFERENCES vehicles(id),
       date TEXT NOT NULL,
       category TEXT NOT NULL,
       amount REAL NOT NULL,

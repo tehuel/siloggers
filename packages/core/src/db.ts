@@ -1,9 +1,5 @@
 import { Database, type SQLQueryBindings } from "bun:sqlite";
 
-export interface OpenDatabaseOptions {
-  defaultPath: string;
-}
-
 /**
  * Opens a `bun:sqlite` database with suite conventions:
  * - `:memory:` when `NODE_ENV === "test"`
@@ -11,11 +7,11 @@ export interface OpenDatabaseOptions {
  * - `DB_WAL=true|1` opt-in WAL mode (defaults to `DELETE`)
  * - `PRAGMA foreign_keys = ON`
  */
-export function openDatabase(options: OpenDatabaseOptions): Database {
+export function openDatabase(defaultPath: string): Database {
   const dbPath =
     process.env.NODE_ENV === "test"
       ? ":memory:"
-      : process.env.DB_PATH || options.defaultPath;
+      : process.env.DB_PATH || defaultPath;
 
   const db = new Database(dbPath, { create: true, strict: true });
 
@@ -28,10 +24,8 @@ export function openDatabase(options: OpenDatabaseOptions): Database {
   return db;
 }
 
-export interface SyncTableConfig {
-  /** Payload key used in `/api/sync` JSON (e.g. `"vehicles"`, `"fuelLogs"`). */
-  key: string;
-  /** SQLite table name (e.g. `"vehicles"`, `"fuel_logs"`). */
+export interface SyncTable {
+  /** SQLite & Dexie table name (e.g. `"vehicles"`, `"refills"`). */
   table: string;
   /**
    * Domain columns in the SQLite table, including `id`,
@@ -42,19 +36,11 @@ export interface SyncTableConfig {
 
 export type SyncRow = Record<string, unknown>;
 
-export interface RelationalSyncEngine {
-  push(tablesPayload: Record<string, SyncRow[]>): number;
-  pull(since: number): { tables: Record<string, SyncRow[]>; serverTime: number };
-}
-
 /**
  * Builds prepared SQLite statements for multi-table last-write-wins sync.
  * Tables are upserted in the order provided (put parent tables before children).
  */
-export function createRelationalSync(
-  db: Database,
-  tables: readonly SyncTableConfig[]
-): RelationalSyncEngine {
+export function createServerSync(db: Database, tables: readonly SyncTable[]) {
   const prepared = tables.map((spec) => {
     const allCols = [...spec.columns, "updated_at", "deleted"];
     const selectCols = allCols.join(", ");
@@ -79,14 +65,14 @@ export function createRelationalSync(
   });
 
   const pushTx = db.transaction(
-    (tablesPayload: Record<string, SyncRow[]>): number => {
+    (tablesPayload: Record<string, SyncRow[]>): void => {
       const now = Date.now();
       for (const { spec, upsertStmt } of prepared) {
-        const rows = tablesPayload[spec.key];
+        const rows = tablesPayload[spec.table];
         if (!Array.isArray(rows) || rows.length === 0) continue;
 
         for (const rec of rows) {
-          const updatedAt = Math.max(Number(rec.updated_at) || now, now);
+          const updatedAt = Number(rec.updated_at) || now;
           const params: Record<string, SQLQueryBindings> = {
             updated_at: updatedAt,
             deleted: rec.deleted ? 1 : 0,
@@ -99,18 +85,17 @@ export function createRelationalSync(
           upsertStmt.run(params as unknown as SQLQueryBindings);
         }
       }
-      return now;
     }
   );
 
   return {
-    push(tablesPayload) {
-      return pushTx(tablesPayload);
+    push(tablesPayload: Record<string, SyncRow[]>) {
+      pushTx(tablesPayload);
     },
-    pull(since) {
+    pull(since: number) {
       const result: Record<string, SyncRow[]> = {};
       for (const { spec, selectStmt } of prepared) {
-        result[spec.key] = selectStmt.all(since);
+        result[spec.table] = selectStmt.all(since);
       }
       return { tables: result, serverTime: Date.now() };
     },

@@ -3,18 +3,19 @@ import { Hono } from "hono";
 import { createSyncRouter, openDatabase } from "@siloggers/core";
 import { initSidaylogSchema, SIDAYLOG_SYNC_TABLES } from "../src/schema.ts";
 
-describe("sidaylog relational schema & sync", () => {
+describe("sidaylog schema & sync", () => {
   test("syncs tracks and entries with foreign keys", async () => {
-    const db = openDatabase({ defaultPath: ":memory:" });
+    const db = openDatabase(":memory:");
     initSidaylogSchema(db);
 
     const app = new Hono();
-    app.route("/api", createSyncRouter({ db, tables: SIDAYLOG_SYNC_TABLES }));
+    app.route("/api", createSyncRouter(db, SIDAYLOG_SYNC_TABLES));
 
-    const pushRes = await app.request("/api/sync", {
+    const res = await app.request("/api/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        since: 0,
         tables: {
           tracks: [
             {
@@ -44,11 +45,8 @@ describe("sidaylog relational schema & sync", () => {
         },
       }),
     });
-    expect(pushRes.status).toBe(200);
-
-    const pullRes = await app.request("/api/sync?since=0");
-    expect(pullRes.status).toBe(200);
-    const data = (await pullRes.json()) as {
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as {
       tables: {
         tracks: unknown[];
         entries: unknown[];

@@ -1,9 +1,8 @@
 import type { Database } from "bun:sqlite";
-import type { SyncTableConfig } from "@siloggers/core";
+import type { SyncTable } from "@siloggers/core";
 
-export const SIDAYLOG_SYNC_TABLES: readonly SyncTableConfig[] = [
+export const SIDAYLOG_SYNC_TABLES: readonly SyncTable[] = [
   {
-    key: "tracks",
     table: "tracks",
     columns: [
       "id",
@@ -19,7 +18,6 @@ export const SIDAYLOG_SYNC_TABLES: readonly SyncTableConfig[] = [
     ],
   },
   {
-    key: "entries",
     table: "entries",
     columns: ["id", "track_id", "value", "note", "timestamp"],
   },
@@ -44,7 +42,7 @@ export function initSidaylogSchema(db: Database): void {
 
     CREATE TABLE IF NOT EXISTS entries (
       id TEXT PRIMARY KEY,
-      track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+      track_id TEXT NOT NULL REFERENCES tracks(id),
       value REAL,
       note TEXT,
       timestamp TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
