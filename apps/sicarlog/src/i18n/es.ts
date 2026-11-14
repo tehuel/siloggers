@@ -1,0 +1,20 @@
+import { createTranslator } from "@siloggers/core";
+
+export const es = {
+  appName: "Sicarlog",
+  appTagline: "Registro simple de vehículos",
+  authRequiredTitle: "Sesión requerida",
+  authRequiredBody:
+    "Iniciá sesión a través del portal central para acceder y sincronizar tus datos.",
+  retryAuth: "Reintentar",
+  authenticatedHeading: (user: string) => `Sesión iniciada como ${user}`,
+  authenticatedBody:
+    "La shell PWA offline-first está conectada y lista para sincronizar.",
+  syncing: "Sincronizando…",
+  offline: (count: number) => `Sin conexión (${count})`,
+  unsynced: (count: number) => `${count} sin sincronizar`,
+  synced: "✓ Sincronizado",
+  logout: "Salir",
+} as const;
+
+export const t = createTranslator(es);

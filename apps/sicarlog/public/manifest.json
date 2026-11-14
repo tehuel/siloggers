@@ -1,0 +1,17 @@
+{
+  "name": "Sicarlog — Registro simple de vehículos",
+  "short_name": "Sicarlog",
+  "description": "Registro offline-first de combustible y gastos vehiculares",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#212529",
+  "theme_color": "#212529",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

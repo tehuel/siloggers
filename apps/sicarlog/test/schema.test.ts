@@ -13,7 +13,10 @@ describe("sicarlog schema & sync", () => {
 
     const res = await app.request("/api/sync", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Remote-User": "alice",
+      },
       body: JSON.stringify({
         since: 0,
         tables: {

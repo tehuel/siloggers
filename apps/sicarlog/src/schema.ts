@@ -46,6 +46,7 @@ export function initSicarlogSchema(db: Database): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS vehicles (
       id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
       name TEXT NOT NULL,
       make TEXT,
       model TEXT,
@@ -59,6 +60,7 @@ export function initSicarlogSchema(db: Database): void {
 
     CREATE TABLE IF NOT EXISTS refills (
       id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
       vehicle_id TEXT NOT NULL REFERENCES vehicles(id),
       date TEXT NOT NULL,
       odometer REAL NOT NULL,
@@ -72,6 +74,7 @@ export function initSicarlogSchema(db: Database): void {
 
     CREATE TABLE IF NOT EXISTS expenses (
       id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
       vehicle_id TEXT NOT NULL REFERENCES vehicles(id),
       date TEXT NOT NULL,
       category TEXT NOT NULL,
@@ -82,10 +85,10 @@ export function initSicarlogSchema(db: Database): void {
       deleted INTEGER NOT NULL DEFAULT 0
     );
 
-    CREATE INDEX IF NOT EXISTS idx_vehicles_updated ON vehicles(updated_at);
+    CREATE INDEX IF NOT EXISTS idx_vehicles_user_updated ON vehicles(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_refills_vehicle_date ON refills(vehicle_id, date DESC);
-    CREATE INDEX IF NOT EXISTS idx_refills_updated ON refills(updated_at);
+    CREATE INDEX IF NOT EXISTS idx_refills_user_updated ON refills(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_expenses_vehicle_date ON expenses(vehicle_id, date DESC);
-    CREATE INDEX IF NOT EXISTS idx_expenses_updated ON expenses(updated_at);
+    CREATE INDEX IF NOT EXISTS idx_expenses_user_updated ON expenses(user_id, updated_at);
   `);
 }
