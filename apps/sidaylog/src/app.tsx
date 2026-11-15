@@ -179,7 +179,7 @@ export function SidaylogApp() {
             <div className="dropdown" ref={menuRef}>
               <button
                 type="button"
-                className="btn btn-outline-secondary btn-sm dropdown-toggle d-flex align-items-center gap-2"
+                className="btn btn-sm btn-link text-decoration-none text-body-secondary dropdown-toggle d-flex align-items-center gap-2 px-2"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((prev) => !prev)}
               >
@@ -188,11 +188,11 @@ export function SidaylogApp() {
               </button>
 
               {menuOpen && (
-                <ul className="dropdown-menu dropdown-menu-end show shadow-sm border-0 mt-2">
+                <ul className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2">
                   <li>
                     <button
                       type="button"
-                      className="dropdown-item d-flex align-items-center gap-2"
+                      className="dropdown-item text-body-secondary d-flex align-items-center gap-2"
                       onClick={() => {
                         setTheme((prev) => (prev === "dark" ? "light" : "dark"));
                         setMenuOpen(false);
@@ -210,7 +210,7 @@ export function SidaylogApp() {
                   <li>
                     <button
                       type="button"
-                      className="dropdown-item text-danger d-flex align-items-center gap-2"
+                      className="dropdown-item text-body-secondary d-flex align-items-center gap-2"
                       onClick={() => {
                         setMenuOpen(false);
                         void handleLogout();
