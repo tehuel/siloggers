@@ -77,12 +77,6 @@ export function TrackDetail({ trackId }: TrackDetailProps) {
 
   return (
     <div>
-      <div className="mb-3">
-        <a href="#/" className="text-body-secondary text-decoration-none small">
-          {t("backToDashboard")}
-        </a>
-      </div>
-
       <div className="d-flex justify-content-between align-items-start gap-3 mb-4">
         <div>
           <div className="d-flex align-items-center gap-2">
