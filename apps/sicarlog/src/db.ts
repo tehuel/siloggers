@@ -1,10 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import {
-  clearLocalSession,
-  createSync,
-  syncAuthSession,
-  type SyncRecord,
-} from "@siloggers/core/sync";
+import { createSync, type SyncRecord } from "@siloggers/core/sync";
 
 export interface VehicleRecord extends SyncRecord {
   name: string;
@@ -58,5 +53,3 @@ export const syncTables = [
 ] as const;
 
 export const syncWithServer = createSync(syncTables);
-export const refreshAuthSession = () => syncAuthSession(syncTables);
-export const clearSession = () => clearLocalSession(syncTables);
