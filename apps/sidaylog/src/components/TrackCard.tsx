@@ -33,7 +33,6 @@ export function TrackCard({
   } = useSortable({
     id: track.id,
     disabled: !canReorder || isOverlay,
-    animateLayoutChanges: () => false,
   });
 
   const icon = getTrackIcon(track.type);

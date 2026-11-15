@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -28,6 +28,7 @@ export function Dashboard({ onToast }: DashboardProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [optimisticIds, setOptimisticIds] = useState<string[] | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const sensors = useSensors(
@@ -50,36 +51,60 @@ export function Dashboard({ onToast }: DashboardProps) {
     [] as TrackRecord[]
   );
 
+  useEffect(() => {
+    setOptimisticIds(null);
+  }, [tracks]);
+
+  const orderedTracks = useMemo(() => {
+    if (!optimisticIds) return tracks;
+    const byId = new Map(tracks.map((track) => [track.id, track]));
+    const ordered: TrackRecord[] = [];
+    for (const id of optimisticIds) {
+      const track = byId.get(id);
+      if (track) {
+        ordered.push(track);
+        byId.delete(id);
+      }
+    }
+    for (const remaining of byId.values()) {
+      ordered.push(remaining);
+    }
+    return ordered;
+  }, [tracks, optimisticIds]);
+
   const trimmedQuery = query.trim();
   const filteredTracks = useMemo(() => {
-    if (!trimmedQuery) return tracks;
+    if (!trimmedQuery) return orderedTracks;
     const q = trimmedQuery.toLowerCase();
-    return tracks.filter(
+    return orderedTracks.filter(
       (track) =>
         track.name.toLowerCase().includes(q) ||
         (track.description?.toLowerCase().includes(q) ?? false)
     );
-  }, [tracks, trimmedQuery]);
+  }, [orderedTracks, trimmedQuery]);
 
   const handleClearSearch = () => {
     setQuery("");
     searchRef.current?.focus();
   };
 
-  const canReorder = !trimmedQuery && tracks.length > 1;
+  const canReorder = !trimmedQuery && orderedTracks.length > 1;
   const activeTrack = activeId
-    ? tracks.find((track) => track.id === activeId) ?? null
+    ? orderedTracks.find((track) => track.id === activeId) ?? null
     : null;
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveId(null);
     if (!over || active.id === over.id) return;
-    const oldIndex = tracks.findIndex((track) => track.id === active.id);
-    const newIndex = tracks.findIndex((track) => track.id === over.id);
+    const oldIndex = orderedTracks.findIndex((track) => track.id === active.id);
+    const newIndex = orderedTracks.findIndex((track) => track.id === over.id);
     if (oldIndex < 0 || newIndex < 0) return;
 
-    const next = arrayMove(tracks, oldIndex, newIndex);
-    void reorderTracks(next.map((track) => track.id));
+    const nextIds = arrayMove(orderedTracks, oldIndex, newIndex).map(
+      (track) => track.id
+    );
+    setOptimisticIds(nextIds);
+    void reorderTracks(nextIds);
   };
 
   return (
