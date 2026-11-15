@@ -50,6 +50,10 @@ export const es = {
   logEntrySubmit: "Registrar entrada",
   timestampLabel: "Fecha y hora",
   noteOptionalPlaceholder: "Nota...",
+  editTrack: "Editar",
+  editTrackTitle: "Editar track",
+  saveChanges: "Guardar cambios",
+  trackUpdatedToast: "Track actualizado",
 } as const;
 
 export const t = createTranslator(es);

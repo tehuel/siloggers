@@ -5,6 +5,7 @@ import { t } from "../i18n/es.ts";
 import { getTrackIcon, type TrackType } from "../types.ts";
 import { Icon } from "./Icon.tsx";
 import { LogEntryModal } from "./LogEntryModal.tsx";
+import { TrackFormModal } from "./TrackFormModal.tsx";
 
 function getTrackTypeLabel(type: TrackType): string {
   switch (type) {
@@ -35,6 +36,7 @@ interface TrackDetailProps {
 
 export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
   const [logOpen, setLogOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const track = useLiveQuery(
     async () => {
       const found = await localDb.tracks.get(trackId);
@@ -102,6 +104,15 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
             <p className="text-body-secondary mb-0 mt-1">{track.description}</p>
           )}
         </div>
+
+        <button
+          type="button"
+          className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 flex-shrink-0"
+          onClick={() => setEditOpen(true)}
+        >
+          <Icon name="pencil" />
+          <span>{t("editTrack")}</span>
+        </button>
       </div>
 
       <div className="mb-4">
@@ -160,6 +171,13 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         track={track}
         open={logOpen}
         onClose={() => setLogOpen(false)}
+        onToast={onToast}
+      />
+
+      <TrackFormModal
+        track={track}
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
         onToast={onToast}
       />
     </div>

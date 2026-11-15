@@ -95,6 +95,32 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
   return record;
 }
 
+export interface UpdateTrackInput {
+  name: string;
+  description?: string | null;
+  color?: string | null;
+}
+
+export async function updateTrack(
+  id: string,
+  patch: UpdateTrackInput
+): Promise<TrackRecord | null> {
+  const existing = await localDb.tracks.get(id);
+  if (!existing || existing.deleted === 1) return null;
+
+  const updated: TrackRecord = {
+    ...existing,
+    name: patch.name.trim(),
+    description: patch.description?.trim() || null,
+    color: patch.color ?? null,
+    updated_at: Date.now(),
+    synced: 0,
+  };
+  await localDb.tracks.put(updated);
+  void syncWithServer();
+  return updated;
+}
+
 export interface CreateEntryInput {
   track_id: string;
   value?: number | null;

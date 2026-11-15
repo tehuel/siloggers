@@ -37,10 +37,10 @@ Migrate `track/` functionality into `siloggers/apps/sidaylog` using **small vert
 
 ## Iteration 5: Edit Track
 **Result:** You can rename a track and update its color or description.
-- [ ] **`src/db.ts`**: Add `updateTrack(id, patch)` (`updated_at`, `synced: 0`, triggering `syncWithServer()`).
-- [ ] **`src/i18n/es.ts`**: Add edit modal title and save button labels.
-- [ ] **`src/components/TrackFormModal.tsx`**: Support edit mode (pre-filled fields, `type` locked).
-- [ ] **`src/components/TrackDetail.tsx`**: Add `"Editar"` button opening `TrackFormModal` in edit mode.
+- [x] **`src/db.ts`**: Add `updateTrack(id, patch)` (`updated_at`, `synced: 0`, triggering `syncWithServer()`).
+- [x] **`src/i18n/es.ts`**: Add edit modal title and save button labels.
+- [x] **`src/components/TrackFormModal.tsx`**: Support edit mode (pre-filled fields, `type` locked).
+- [x] **`src/components/TrackDetail.tsx`**: Add `"Editar"` button opening `TrackFormModal` in edit mode.
 
 ## Iteration 6: Delete Entries & Delete Tracks (Soft-Delete Cascade)
 **Result:** You can safely delete individual entries or entire tracks with confirmation, syncing tombstones cleanly.

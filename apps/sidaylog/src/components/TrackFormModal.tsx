@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { createTrack } from "../db.ts";
+import { createTrack, updateTrack, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
   TRACK_COLORS,
@@ -11,6 +11,8 @@ import { Icon } from "./Icon.tsx";
 interface TrackFormModalProps {
   open: boolean;
   onClose: () => void;
+  track?: TrackRecord;
+  onToast?: (message: string) => void;
 }
 
 function getTypeLabel(type: TrackType): string {
@@ -24,7 +26,8 @@ function getTypeLabel(type: TrackType): string {
   }
 }
 
-export function TrackFormModal({ open, onClose }: TrackFormModalProps) {
+export function TrackFormModal({ open, onClose, track, onToast }: TrackFormModalProps) {
+  const isEdit = Boolean(track);
   const [name, setName] = useState("");
   const [type, setType] = useState<TrackType>("habit");
   const [color, setColor] = useState<string | null>(null);
@@ -34,10 +37,10 @@ export function TrackFormModal({ open, onClose }: TrackFormModalProps) {
 
   useEffect(() => {
     if (!open) return;
-    setName("");
-    setType("habit");
-    setColor(null);
-    setDescription("");
+    setName(track?.name ?? "");
+    setType(track?.type ?? "habit");
+    setColor(track?.color ?? null);
+    setDescription(track?.description ?? "");
     const frame = requestAnimationFrame(() => nameRef.current?.focus());
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -47,7 +50,7 @@ export function TrackFormModal({ open, onClose }: TrackFormModalProps) {
       cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [open, onClose]);
+  }, [open, track, onClose]);
 
   if (!open) return null;
 
@@ -58,12 +61,21 @@ export function TrackFormModal({ open, onClose }: TrackFormModalProps) {
 
     setSubmitting(true);
     try {
-      await createTrack({
-        name: trimmed,
-        type,
-        color,
-        description,
-      });
+      if (track) {
+        await updateTrack(track.id, {
+          name: trimmed,
+          color,
+          description,
+        });
+        onToast?.(t("trackUpdatedToast"));
+      } else {
+        await createTrack({
+          name: trimmed,
+          type,
+          color,
+          description,
+        });
+      }
       onClose();
     } finally {
       setSubmitting(false);
@@ -87,7 +99,7 @@ export function TrackFormModal({ open, onClose }: TrackFormModalProps) {
           <div className="modal-content border-0">
             <div className="modal-header border-0 pb-0">
               <h5 className="modal-title" id="trackFormModalLabel">
-                {t("createTrackTitle")}
+                {isEdit ? t("editTrackTitle") : t("createTrackTitle")}
               </h5>
               <button
                 type="button"
@@ -116,33 +128,35 @@ export function TrackFormModal({ open, onClose }: TrackFormModalProps) {
                   />
                 </div>
 
-                <div className="mb-3">
-                  <label className="form-label fw-medium d-block">
-                    {t("trackTypeLabel")}
-                  </label>
-                  <div className="btn-group w-100" role="group" aria-label={t("trackTypeLabel")}>
-                    {TRACK_TYPES.map((item) => (
-                      <React.Fragment key={item.value}>
-                        <input
-                          type="radio"
-                          className="btn-check"
-                          name="trackType"
-                          id={`track-type-${item.value}`}
-                          value={item.value}
-                          checked={type === item.value}
-                          onChange={() => setType(item.value)}
-                        />
-                        <label
-                          className="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2 py-2"
-                          htmlFor={`track-type-${item.value}`}
-                        >
-                          <Icon name={item.icon} />
-                          <span>{getTypeLabel(item.value)}</span>
-                        </label>
-                      </React.Fragment>
-                    ))}
+                {!isEdit && (
+                  <div className="mb-3">
+                    <label className="form-label fw-medium d-block">
+                      {t("trackTypeLabel")}
+                    </label>
+                    <div className="btn-group w-100" role="group" aria-label={t("trackTypeLabel")}>
+                      {TRACK_TYPES.map((item) => (
+                        <React.Fragment key={item.value}>
+                          <input
+                            type="radio"
+                            className="btn-check"
+                            name="trackType"
+                            id={`track-type-${item.value}`}
+                            value={item.value}
+                            checked={type === item.value}
+                            onChange={() => setType(item.value)}
+                          />
+                          <label
+                            className="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2 py-2"
+                            htmlFor={`track-type-${item.value}`}
+                          >
+                            <Icon name={item.icon} />
+                            <span>{getTypeLabel(item.value)}</span>
+                          </label>
+                        </React.Fragment>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div className="mb-3">
                   <label className="form-label fw-medium d-block">
@@ -226,7 +240,7 @@ export function TrackFormModal({ open, onClose }: TrackFormModalProps) {
                   {submitting && (
                     <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
                   )}
-                  <span>{t("createTrackSubmit")}</span>
+                  <span>{isEdit ? t("saveChanges") : t("createTrackSubmit")}</span>
                 </button>
               </div>
             </form>
