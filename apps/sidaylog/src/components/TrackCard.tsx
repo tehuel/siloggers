@@ -119,7 +119,7 @@ export function TrackCard({ track, onToast }: TrackCardProps) {
                     <input
                       type="number"
                       step="any"
-                      className="form-control"
+                      className="form-control border-0 bg-body-secondary shadow-none"
                       placeholder={t("valuePlaceholder")}
                       aria-label={t("valueLabel")}
                       value={inputValue}
@@ -129,7 +129,7 @@ export function TrackCard({ track, onToast }: TrackCardProps) {
                   ) : (
                     <input
                       type="text"
-                      className="form-control"
+                      className="form-control border-0 bg-body-secondary shadow-none"
                       placeholder={t("notePlaceholder")}
                       aria-label={t("noteLabel")}
                       value={inputValue}

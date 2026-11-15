@@ -104,7 +104,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
           <button
             type="button"
-            className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1"
+            className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
             onClick={() => setEditOpen(true)}
           >
             <Icon name="pencil" />
@@ -112,7 +112,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
           </button>
           <button
             type="button"
-            className="btn btn-outline-danger btn-sm d-flex align-items-center gap-1"
+            className="btn btn-link btn-sm text-danger text-decoration-none px-2 d-flex align-items-center gap-1"
             onClick={() => setConfirmTarget({ type: "track" })}
           >
             <Icon name="trash3" />
