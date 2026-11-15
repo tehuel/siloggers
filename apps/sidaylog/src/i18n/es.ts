@@ -1,22 +1,11 @@
-import { createTranslator } from "@siloggers/core/i18n";
+import { commonEs, createTranslator } from "@siloggers/core/i18n";
 
 export const es = {
+  ...commonEs,
   appName: "Sidaylog",
-  authRequiredTitle: "Sesión requerida",
-  authRequiredBody:
-    "Iniciá sesión a través del portal central para acceder y sincronizar tus datos.",
-  retryAuth: "Reintentar",
-  syncing: "Sincronizando…",
-  syncNow: "Sincronizar ahora",
-  offline: (count: number) => `Sin conexión (${count})`,
-  unsynced: (count: number) => `${count} sin sincronizar`,
-  synced: "✓ Sincronizado",
-  logout: "Salir",
   newTrack: "Nuevo track",
   createTrackTitle: "Nuevo track",
   createTrackSubmit: "Crear track",
-  cancel: "Cancelar",
-  close: "Cerrar",
   trackNameLabel: "Nombre",
   trackNamePlaceholder: "Ej: Ejercicio, Agua, Diario...",
   trackTypeLabel: "Tipo",
@@ -49,8 +38,6 @@ export const es = {
   editTrackTitle: "Editar track",
   saveChanges: "Guardar cambios",
   trackUpdatedToast: "Track actualizado",
-  deleteAction: "Eliminar",
-  confirmTitle: "Confirmar",
   confirmDeleteEntry: "¿Eliminar entrada?",
   confirmDeleteTrack: (name: string) =>
     `¿Eliminar "${name}" y todas sus entradas?`,
@@ -62,9 +49,6 @@ export const es = {
   noSearchMatchesTitle: "Sin resultados",
   noSearchMatchesBody: (query: string) =>
     `No hay tracks que coincidan con "${query}".`,
-  exportJson: "Exportar JSON",
-  switchToLight: "Tema claro",
-  switchToDark: "Tema oscuro",
   reorderTrack: "Reordenar track",
 } as const;
 

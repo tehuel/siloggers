@@ -17,3 +17,28 @@ export function createTranslator<T extends TranslationDict>(dict: T) {
     return entry as string;
   };
 }
+
+/**
+ * Shared Spanish strings for auth, sync, modals, theme, and footer across Siloggers apps.
+ */
+export const commonEs = {
+  authRequiredTitle: "Sesión requerida",
+  authRequiredBody:
+    "Iniciá sesión a través del portal central para acceder y sincronizar tus datos.",
+  retryAuth: "Reintentar",
+  syncing: "Sincronizando…",
+  syncNow: "Sincronizar ahora",
+  offline: (count: number) => `Sin conexión (${count})`,
+  unsynced: (count: number) => `${count} sin sincronizar`,
+  synced: "✓ Sincronizado",
+  logout: "Salir",
+  cancel: "Cancelar",
+  close: "Cerrar",
+  deleteAction: "Eliminar",
+  confirmTitle: "Confirmar",
+  exportJson: "Exportar JSON",
+  switchToLight: "Tema claro",
+  switchToDark: "Tema oscuro",
+} as const;
+
+export const commonT = createTranslator(commonEs);
