@@ -21,3 +21,9 @@
 - **Atomic Commits**: Every commit must be an isolated change with a single purpose and a single "why" (never bundle unrelated refactors, features, or fixes into one commit).
 - **Explain the Why**: Commit messages must clearly explain *why* the change is needed, not just what files or lines changed.
 
+## UI & Visual Design
+
+- **Minimal, Low-Chrome UI**: Omit redundant page titles, prefer borderless inputs and subtle `btn-link`/icon controls for secondary actions, and reserve `btn-primary` for primary actions.
+- **Quiet Hierarchy**: Use muted secondary headings and place counts subtly below lists rather than in header badges; tuck secondary utilities (e.g., export) into a minimal footer.
+- **Bootstrap Utilities First**: Rely on Bootstrap 5 utilities and CSS variables (`theme.css`) rather than custom CSS, and keep motion restrained (no exaggerated or bouncy animations).
+
