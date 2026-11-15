@@ -41,6 +41,11 @@ export const es = {
   noteLabel: "Nota",
   notePlaceholder: "Añadir nota...",
   entryLoggedToast: (trackName: string) => `Entrada registrada en ${trackName}`,
+  backToDashboard: "← Volver",
+  entriesHeading: "Historial de entradas",
+  entriesCount: (count: number) => (count === 1 ? "1 entrada" : `${count} entradas`),
+  noEntriesTitle: "Sin entradas",
+  trackNotFound: "Track no encontrado",
 } as const;
 
 export const t = createTranslator(es);

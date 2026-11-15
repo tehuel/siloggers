@@ -25,9 +25,9 @@ Migrate `track/` functionality into `siloggers/apps/sidaylog` using **small vert
 
 ## Iteration 3: Track Detail View & Entry History
 **Result:** Clicking a track opens its detail page showing its metadata and recent logged entries.
-- [ ] **`src/i18n/es.ts`**: Add detail header, back link, empty history, and date labels.
-- [ ] **`src/components/TrackDetail.tsx`**: Render track header + most recent 100 non-deleted `entries` from `localDb` formatted in local `es-AR` time.
-- [ ] **`src/app.tsx`**: Wire offline-safe hash routing (`#/` ↔ `#/track/:id`) and link `TrackCard` titles to `#/track/:id`.
+- [x] **`src/i18n/es.ts`**: Add detail header, back link, empty history, and date labels.
+- [x] **`src/components/TrackDetail.tsx`**: Render track header + most recent 100 non-deleted `entries` from `localDb` formatted in local `es-AR` time.
+- [x] **`src/app.tsx`**: Wire offline-safe hash routing (`#/` ↔ `#/track/:id`) and link `TrackCard` titles to `#/track/:id`.
 
 ## Iteration 4: Log Entry Modal (Custom Timestamp & Note)
 **Result:** From a track's detail page, you can log entries with a custom date/time and optional note.

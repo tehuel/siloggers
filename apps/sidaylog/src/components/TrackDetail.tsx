@@ -1,0 +1,148 @@
+import React from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { localDb, type EntryRecord } from "../db.ts";
+import { t } from "../i18n/es.ts";
+import { getTrackIcon, type TrackType } from "../types.ts";
+import { Icon } from "./Icon.tsx";
+
+function getTrackTypeLabel(type: TrackType): string {
+  switch (type) {
+    case "habit":
+      return t("trackTypeHabit");
+    case "numeric":
+      return t("trackTypeNumeric");
+    case "text":
+      return t("trackTypeText");
+  }
+}
+
+function formatEntryDate(timestamp: string): string {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return timestamp;
+  return date.toLocaleString("es-AR", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+interface TrackDetailProps {
+  trackId: string;
+}
+
+export function TrackDetail({ trackId }: TrackDetailProps) {
+  const track = useLiveQuery(
+    async () => {
+      const found = await localDb.tracks.get(trackId);
+      return found && found.deleted === 0 ? found : null;
+    },
+    [trackId],
+    undefined
+  );
+
+  const entries = useLiveQuery(
+    async () => {
+      const rows = await localDb.entries
+        .where("track_id")
+        .equals(trackId)
+        .filter((e) => e.deleted === 0)
+        .toArray();
+      rows.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+      return rows.slice(0, 100);
+    },
+    [trackId],
+    [] as EntryRecord[]
+  );
+
+  if (track === undefined) {
+    return null;
+  }
+
+  if (track === null) {
+    return (
+      <div className="card border-0 bg-body rounded-3 p-4 text-center">
+        <p className="text-body-secondary mb-3">{t("trackNotFound")}</p>
+        <div>
+          <a href="#/" className="btn btn-outline-secondary btn-sm">
+            {t("backToDashboard")}
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  const icon = getTrackIcon(track.type);
+  const typeLabel = getTrackTypeLabel(track.type);
+
+  return (
+    <div>
+      <div className="mb-3">
+        <a href="#/" className="text-body-secondary text-decoration-none small">
+          {t("backToDashboard")}
+        </a>
+      </div>
+
+      <div className="d-flex justify-content-between align-items-start gap-3 mb-4">
+        <div>
+          <div className="d-flex align-items-center gap-2">
+            {track.color && (
+              <span
+                className="rounded-circle flex-shrink-0 d-inline-block"
+                style={{
+                  width: "0.875rem",
+                  height: "0.875rem",
+                  backgroundColor: track.color,
+                }}
+              />
+            )}
+            <h1 className="h4 mb-0 fw-semibold">{track.name}</h1>
+            <span className="text-body-secondary lh-1" title={typeLabel}>
+              <Icon name={icon} className="fs-5" />
+            </span>
+          </div>
+          {track.description && (
+            <p className="text-body-secondary mb-0 mt-1">{track.description}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="mb-4">
+        <div className="d-flex align-items-baseline gap-2 mb-3">
+          <h2 className="h5 mb-0 fw-semibold">{t("entriesHeading")}</h2>
+          <span className="text-body-secondary small">
+            {t("entriesCount", entries.length)}
+          </span>
+        </div>
+
+        {entries.length === 0 ? (
+          <div className="card text-center text-body-secondary py-5 border-0 rounded-3 bg-body">
+            <div className="d-flex flex-column align-items-center">
+              <Icon name="activity" className="fs-1 d-block mb-2 text-body-tertiary mx-auto" />
+              <h3 className="h6 fw-semibold mb-0">{t("noEntriesTitle")}</h3>
+            </div>
+          </div>
+        ) : (
+          <div className="list-group list-group-flush rounded-3 overflow-hidden">
+            {entries.map((entry) => (
+              <div
+                key={entry.id}
+                className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
+              >
+                <div className="d-flex align-items-center gap-3 flex-grow-1 min-w-0 flex-wrap">
+                  <time dateTime={entry.timestamp} className="text-body-secondary small">
+                    {formatEntryDate(entry.timestamp)}
+                  </time>
+                  {entry.value !== null && entry.value !== undefined && (
+                    <span className="font-monospace fw-semibold">{entry.value}</span>
+                  )}
+                  {entry.note && <span className="text-break">{entry.note}</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

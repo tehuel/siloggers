@@ -86,7 +86,12 @@ export function TrackCard({ track, onToast }: TrackCardProps) {
                   />
                 )}
                 <h2 className="h6 card-title mb-0 fw-semibold text-truncate" title={track.name}>
-                  {track.name}
+                  <a
+                    href={`#/track/${encodeURIComponent(track.id)}`}
+                    className="text-reset text-decoration-none"
+                  >
+                    {track.name}
+                  </a>
                 </h2>
               </div>
               <span className="text-body-secondary lh-1 flex-shrink-0" title={typeLabel}>

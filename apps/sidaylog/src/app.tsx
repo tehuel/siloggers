@@ -11,14 +11,31 @@ import {
 } from "./db.ts";
 import { t } from "./i18n/es.ts";
 import { Dashboard } from "./components/Dashboard.tsx";
+import { TrackDetail } from "./components/TrackDetail.tsx";
+
+function parseHashTrackId(hash: string): string | null {
+  const match = /^#\/track\/(.+)$/.exec(hash);
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+}
 
 export function SidaylogApp() {
   const [user, setUser] = useState<string | null>(() => getCachedUser());
   const [authChecked, setAuthChecked] = useState(false);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [activeTrackId, setActiveTrackId] = useState<string | null>(() =>
+    parseHashTrackId(window.location.hash)
+  );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveTrackId(parseHashTrackId(window.location.hash));
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -108,10 +125,13 @@ export function SidaylogApp() {
     <>
       <nav className="navbar navbar-expand bg-body border-0 app-navbar">
         <div className="container">
-          <span className="navbar-brand fw-semibold d-flex align-items-center gap-2">
+          <a
+            href="#/"
+            className="navbar-brand fw-semibold d-flex align-items-center gap-2 text-decoration-none"
+          >
             <img src="/icon.svg" alt="" width={24} height={24} className="rounded-2" />
             {t("appName")}
-          </span>
+          </a>
           <div className="d-flex align-items-center gap-3">
             <small
               role="button"
@@ -135,7 +155,11 @@ export function SidaylogApp() {
         </div>
       </nav>
       <main className="container py-4 flex-grow-1">
-        <Dashboard onToast={showToast} />
+        {activeTrackId ? (
+          <TrackDetail trackId={activeTrackId} />
+        ) : (
+          <Dashboard onToast={showToast} />
+        )}
       </main>
       {toastMessage && (
         <div
