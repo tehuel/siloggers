@@ -11,7 +11,7 @@ import {
 } from "./db.ts";
 import { t } from "./i18n/es.ts";
 import { Dashboard } from "./components/Dashboard.tsx";
-import { Icon } from "./components/Icon.tsx";
+import { Navbar } from "./components/Navbar.tsx";
 import { TrackDetail } from "./components/TrackDetail.tsx";
 
 function parseHashTrackId(hash: string): string | null {
@@ -31,32 +31,12 @@ export function SidaylogApp() {
     parseHashTrackId(window.location.hash)
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-bs-theme", theme);
     localStorage.setItem("theme", theme);
   }, [theme]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [menuOpen]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -152,80 +132,16 @@ export function SidaylogApp() {
 
   return (
     <>
-      <nav className="navbar navbar-expand bg-body border-0 app-navbar">
-        <div className="container">
-          <a
-            href="#/"
-            className="navbar-brand fw-semibold d-flex align-items-center gap-2 text-decoration-none"
-          >
-            <img src="/icon.svg" alt="" width={24} height={24} className="rounded-2" />
-            {t("appName")}
-          </a>
-          <div className="d-flex align-items-center gap-2">
-            <button
-              type="button"
-              className="btn btn-sm btn-link text-decoration-none text-body-secondary px-2"
-              title={t("syncNow")}
-              onClick={() => void triggerSync()}
-            >
-              <small>
-                {isSyncing && t("syncing")}
-                {!isSyncing && !isOnline && t("offline", unsyncedCount)}
-                {!isSyncing && isOnline && unsyncedCount > 0 && t("unsynced", unsyncedCount)}
-                {!isSyncing && isOnline && unsyncedCount === 0 && t("synced")}
-              </small>
-            </button>
-
-            <div className="dropdown" ref={menuRef}>
-              <button
-                type="button"
-                className="btn btn-sm btn-link text-decoration-none text-body-secondary dropdown-toggle d-flex align-items-center gap-2 px-2"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((prev) => !prev)}
-              >
-                <Icon name="person-circle" />
-                <span>{user}</span>
-              </button>
-
-              {menuOpen && (
-                <ul className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2">
-                  <li>
-                    <button
-                      type="button"
-                      className="dropdown-item text-body-secondary d-flex align-items-center gap-2"
-                      onClick={() => {
-                        setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-                        setMenuOpen(false);
-                      }}
-                    >
-                      <Icon name="circle-half" />
-                      <span>
-                        {theme === "dark" ? t("switchToLight") : t("switchToDark")}
-                      </span>
-                    </button>
-                  </li>
-                  <li>
-                    <hr className="dropdown-divider" />
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      className="dropdown-item text-body-secondary d-flex align-items-center gap-2"
-                      onClick={() => {
-                        setMenuOpen(false);
-                        void handleLogout();
-                      }}
-                    >
-                      <Icon name="box-arrow-right" />
-                      <span>{t("logout")}</span>
-                    </button>
-                  </li>
-                </ul>
-              )}
-            </div>
-          </div>
-        </div>
-      </nav>
+      <Navbar
+        user={user}
+        isOnline={isOnline}
+        isSyncing={isSyncing}
+        unsyncedCount={unsyncedCount}
+        theme={theme}
+        onTriggerSync={() => void triggerSync()}
+        onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+        onLogout={() => void handleLogout()}
+      />
       <main className="container py-4 flex-grow-1">
         {activeTrackId ? (
           <TrackDetail trackId={activeTrackId} onToast={showToast} />
