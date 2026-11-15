@@ -122,26 +122,19 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
       </div>
 
       <div className="mb-4">
-        <div className="row g-2 align-items-center justify-content-between mb-3">
-          <div className="col-12 col-sm-auto">
-            <div className="d-flex align-items-baseline gap-2">
-              <h2 className="h5 mb-0 fw-semibold">{t("entriesHeading")}</h2>
-              <span className="text-body-secondary small">
-                {t("entriesCount", entries.length)}
-              </span>
-            </div>
-          </div>
+        <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
+          <h2 className="h6 mb-0 fw-medium text-body-secondary">
+            {t("entriesHeading")}
+          </h2>
 
-          <div className="col-auto ms-auto">
-            <button
-              type="button"
-              className="btn btn-primary btn-sm d-flex align-items-center gap-1"
-              onClick={() => setLogOpen(true)}
-            >
-              <Icon name="plus-lg" />
-              <span>{t("logEntryTitle")}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm d-flex align-items-center gap-1"
+            onClick={() => setLogOpen(true)}
+          >
+            <Icon name="plus-lg" />
+            <span>{t("logEntryTitle")}</span>
+          </button>
         </div>
 
         {entries.length === 0 ? (
@@ -152,7 +145,8 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
             </div>
           </div>
         ) : (
-          <div className="list-group list-group-flush rounded-3 overflow-hidden">
+          <>
+            <div className="list-group list-group-flush rounded-3 overflow-hidden">
             {entries.map((entry) => (
               <div
                 key={entry.id}
@@ -180,6 +174,10 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
               </div>
             ))}
           </div>
+          <p className="text-body-secondary small mt-2 mb-0 text-end">
+            {t("entriesCount", entries.length)}
+          </p>
+          </>
         )}
       </div>
 
