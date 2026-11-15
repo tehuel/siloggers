@@ -190,3 +190,27 @@ export async function deleteTrack(id: string): Promise<void> {
   });
   void syncWithServer();
 }
+
+export interface TrackWithEntries extends TrackRecord {
+  entries: EntryRecord[];
+}
+
+export async function exportAllData(): Promise<TrackWithEntries[]> {
+  const [tracks, entries] = await Promise.all([
+    localDb.tracks.where("deleted").equals(0).sortBy("created_at"),
+    localDb.entries.where("deleted").equals(0).toArray(),
+  ]);
+  entries.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+
+  const entriesByTrack = new Map<string, EntryRecord[]>();
+  for (const entry of entries) {
+    const list = entriesByTrack.get(entry.track_id) ?? [];
+    list.push(entry);
+    entriesByTrack.set(entry.track_id, list);
+  }
+
+  return tracks.map((track) => ({
+    ...track,
+    entries: entriesByTrack.get(track.id) ?? [],
+  }));
+}

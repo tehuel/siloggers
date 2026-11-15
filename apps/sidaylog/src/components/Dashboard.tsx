@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { localDb, type TrackRecord } from "../db.ts";
+import { exportAllData, localDb, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { Icon } from "./Icon.tsx";
 import { TrackCard } from "./TrackCard.tsx";
@@ -37,6 +37,18 @@ export function Dashboard({ onToast }: DashboardProps) {
     searchRef.current?.focus();
   };
 
+  const handleExport = async () => {
+    const data = await exportAllData();
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sidaylog-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <>
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
@@ -70,6 +82,19 @@ export function Dashboard({ onToast }: DashboardProps) {
                 </span>
               )}
             </div>
+          )}
+
+          {tracks.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 flex-shrink-0"
+              title={t("exportJson")}
+              aria-label={t("exportJson")}
+              onClick={() => void handleExport()}
+            >
+              <Icon name="download" />
+              <span className="d-none d-sm-inline">{t("exportJson")}</span>
+            </button>
           )}
 
           <button

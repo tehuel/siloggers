@@ -67,6 +67,7 @@ export const es = {
   noSearchMatchesTitle: "Sin resultados",
   noSearchMatchesBody: (query: string) =>
     `No hay tracks que coincidan con "${query}".`,
+  exportJson: "Exportar JSON",
 } as const;
 
 export const t = createTranslator(es);
