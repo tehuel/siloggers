@@ -36,6 +36,7 @@ import { AddFuelPage } from "./pages/AddFuelPage.tsx";
 import { AddVehiclePage } from "./pages/AddVehiclePage.tsx";
 import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
+import { StatsPage } from "./pages/StatsPage.tsx";
 import { VehicleListPage } from "./pages/VehicleListPage.tsx";
 import type { PageName } from "./types.ts";
 
@@ -212,7 +213,15 @@ export function SicarlogApp() {
           />
         )}
 
-        {(currentPage === "vehicles" || currentPage === "stats") && (
+        {activeVehicle && currentPage === "stats" && (
+          <StatsPage
+            vehicle={activeVehicle}
+            fuelLogs={fuelLogs}
+            expenses={expenses}
+          />
+        )}
+
+        {currentPage === "vehicles" && (
           <VehicleListPage
             vehicles={vehicles}
             activeVehicleId={activeVehicleId}

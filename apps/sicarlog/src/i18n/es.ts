@@ -79,6 +79,12 @@ export const es = {
   confirmDeleteExpense: "¿Eliminar este gasto?",
   expenseSavedToast: "Gasto guardado",
   expenseDeletedToast: "Gasto eliminado",
+  avgConsumptionLabel: (unit: string) => `Prom. (${unit})`,
+  distanceTrackedLabel: "Distancia registrada",
+  totalFuelCostLabel: "Gasto en combustible",
+  totalVolumeLabel: "Volumen total",
+  totalExpensesLabel: "Gastos totales",
+  loggedExpensesLabel: "Gastos registrados",
 } as const;
 
 export const t = createTranslator(es);
