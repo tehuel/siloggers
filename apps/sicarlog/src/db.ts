@@ -1,6 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import { createSync, type SyncRecord } from "@siloggers/core/sync";
-import type { DistanceUnit, VolumeUnit } from "./types.ts";
+import type { DistanceUnit, ExpenseCategory, VolumeUnit } from "./types.ts";
 
 export interface VehicleRecord extends SyncRecord {
   name: string;
@@ -25,7 +25,7 @@ export interface RefillRecord extends SyncRecord {
 export interface ExpenseRecord extends SyncRecord {
   vehicle_id: string;
   date: string;
-  category: string;
+  category: ExpenseCategory;
   amount: number;
   odometer?: number | null;
   description: string;
@@ -183,6 +183,50 @@ export async function deleteRefill(id: string): Promise<void> {
   if (!existing || existing.deleted === 1) return;
 
   await localDb.refills.put({
+    ...existing,
+    deleted: 1,
+    updated_at: Date.now(),
+    synced: 0,
+  });
+  void syncWithServer();
+}
+
+export interface SaveExpenseInput {
+  vehicle_id: string;
+  date: string;
+  category: ExpenseCategory;
+  amount: number;
+  odometer?: number | null;
+  description: string;
+}
+
+export async function saveExpense(
+  input: SaveExpenseInput,
+  existingId?: string
+): Promise<ExpenseRecord> {
+  const now = Date.now();
+  const record: ExpenseRecord = {
+    id: existingId || crypto.randomUUID(),
+    vehicle_id: input.vehicle_id,
+    date: input.date,
+    category: input.category,
+    amount: input.amount,
+    odometer: input.odometer ?? null,
+    description: input.description.trim(),
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.expenses.put(record);
+  void syncWithServer();
+  return record;
+}
+
+export async function deleteExpense(id: string): Promise<void> {
+  const existing = await localDb.expenses.get(id);
+  if (!existing || existing.deleted === 1) return;
+
+  await localDb.expenses.put({
     ...existing,
     deleted: 1,
     updated_at: Date.now(),

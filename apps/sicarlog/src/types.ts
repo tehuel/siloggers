@@ -1,3 +1,5 @@
+import { t } from "./i18n/es.ts";
+
 export const PAGES = [
   "fuel",
   "add-fuel",
@@ -12,6 +14,38 @@ export type PageName = (typeof PAGES)[number];
 
 export type DistanceUnit = "km" | "mi";
 export type VolumeUnit = "L" | "gal";
+
+export const EXPENSE_CATEGORIES = [
+  "maintenance",
+  "repair",
+  "insurance",
+  "tax",
+  "tolls",
+  "parking",
+  "other",
+] as const;
+
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+export function getExpenseCategoryLabel(category: string): string {
+  switch (category as ExpenseCategory) {
+    case "maintenance":
+      return t("categoryMaintenance");
+    case "repair":
+      return t("categoryRepair");
+    case "insurance":
+      return t("categoryInsurance");
+    case "tax":
+      return t("categoryTax");
+    case "tolls":
+      return t("categoryTolls");
+    case "parking":
+      return t("categoryParking");
+    case "other":
+    default:
+      return t("categoryOther");
+  }
+}
 
 export const PAGE_SIZE = 10;
 
