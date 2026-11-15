@@ -69,6 +69,8 @@ export const es = {
     `No hay tracks que coincidan con "${query}".`,
   exportJson: "Exportar JSON",
   toggleTheme: "Cambiar tema",
+  switchToLight: "Tema claro",
+  switchToDark: "Tema oscuro",
 } as const;
 
 export const t = createTranslator(es);
