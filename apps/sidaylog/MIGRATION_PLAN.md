@@ -18,10 +18,10 @@ Migrate `track/` functionality into `siloggers/apps/sidaylog` using **small vert
 
 ## Iteration 2: Quick-Log Entries from Dashboard
 **Result:** You can log completions, numbers, and notes directly from each track card with toast feedback.
-- [ ] **`src/db.ts`**: Add `createEntry(input)` (`updated_at`, `deleted: 0`, `synced: 0`, triggering `syncWithServer()`).
-- [ ] **`src/i18n/es.ts`**: Add quick-log placeholders, `"Completar"`, and entry-logged toast message.
-- [ ] **`src/components/TrackCard.tsx`**: Add quick-log UI per track type (`habit` button, `numeric` input, `text` input).
-- [ ] **`src/app.tsx`**: Add lightweight toast notification state for action feedback.
+- [x] **`src/db.ts`**: Add `createEntry(input)` (`updated_at`, `deleted: 0`, `synced: 0`, triggering `syncWithServer()`).
+- [x] **`src/i18n/es.ts`**: Add quick-log placeholders, `"Completar"`, and entry-logged toast message.
+- [x] **`src/components/TrackCard.tsx`**: Add quick-log UI per track type (`habit` button, `numeric` input, `text` input).
+- [x] **`src/app.tsx`**: Add lightweight toast notification state for action feedback.
 
 ## Iteration 3: Track Detail View & Entry History
 **Result:** Clicking a track opens its detail page showing its metadata and recent logged entries.

@@ -1,5 +1,5 @@
 import "./theme.css";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getCachedUser } from "@siloggers/core/sync";
@@ -17,6 +17,19 @@ export function SidaylogApp() {
   const [authChecked, setAuthChecked] = useState(false);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3000);
+  }, []);
 
   const unsyncedCount = useLiveQuery(async () => {
     const [tr, en] = await Promise.all([
@@ -122,8 +135,26 @@ export function SidaylogApp() {
         </div>
       </nav>
       <main className="container py-4 flex-grow-1">
-        <Dashboard />
+        <Dashboard onToast={showToast} />
       </main>
+      {toastMessage && (
+        <div
+          className="toast-container position-fixed bottom-0 end-0 p-3"
+          style={{ zIndex: 1080 }}
+        >
+          <div className="toast show align-items-center text-bg-success border-0" role="status">
+            <div className="d-flex">
+              <div className="toast-body">{toastMessage}</div>
+              <button
+                type="button"
+                className="btn-close btn-close-white me-2 m-auto"
+                aria-label={t("close")}
+                onClick={() => setToastMessage(null)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

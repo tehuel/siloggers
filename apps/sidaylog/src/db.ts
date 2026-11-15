@@ -94,3 +94,27 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
   void syncWithServer();
   return record;
 }
+
+export interface CreateEntryInput {
+  track_id: string;
+  value?: number | null;
+  note?: string | null;
+  timestamp?: string;
+}
+
+export async function createEntry(input: CreateEntryInput): Promise<EntryRecord> {
+  const now = Date.now();
+  const record: EntryRecord = {
+    id: crypto.randomUUID(),
+    track_id: input.track_id,
+    value: input.value ?? null,
+    note: input.note?.trim() || null,
+    timestamp: input.timestamp ?? new Date(now).toISOString(),
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.entries.put(record);
+  void syncWithServer();
+  return record;
+}

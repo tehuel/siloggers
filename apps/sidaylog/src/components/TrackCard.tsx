@@ -1,0 +1,168 @@
+import React, { useState } from "react";
+import { createEntry, type TrackRecord } from "../db.ts";
+import { t } from "../i18n/es.ts";
+import { getTrackIcon, type TrackType } from "../types.ts";
+import { Icon } from "./Icon.tsx";
+
+function getTrackTypeLabel(type: TrackType): string {
+  switch (type) {
+    case "habit":
+      return t("trackTypeHabit");
+    case "numeric":
+      return t("trackTypeNumeric");
+    case "text":
+      return t("trackTypeText");
+  }
+}
+
+interface TrackCardProps {
+  track: TrackRecord;
+  onToast: (message: string) => void;
+}
+
+export function TrackCard({ track, onToast }: TrackCardProps) {
+  const [inputValue, setInputValue] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const icon = getTrackIcon(track.type);
+  const typeLabel = getTrackTypeLabel(track.type);
+
+  const handleHabitLog = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await createEntry({ track_id: track.id });
+      onToast(t("entryLoggedToast", track.name));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFormLog = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    if (track.type === "numeric") {
+      const parsed = Number(inputValue.trim());
+      if (!inputValue.trim() || !Number.isFinite(parsed)) return;
+      setSubmitting(true);
+      try {
+        await createEntry({ track_id: track.id, value: parsed });
+        setInputValue("");
+        onToast(t("entryLoggedToast", track.name));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    const trimmed = inputValue.trim();
+    if (!trimmed) return;
+    setSubmitting(true);
+    try {
+      await createEntry({ track_id: track.id, note: trimmed });
+      setInputValue("");
+      onToast(t("entryLoggedToast", track.name));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="col">
+      <div className="card h-100 border-0 bg-body rounded-3">
+        <div className="card-body p-3 d-flex flex-column justify-content-between">
+          <div>
+            <div className="d-flex align-items-center justify-content-between gap-2">
+              <div className="d-flex align-items-center gap-2 text-truncate flex-grow-1">
+                {track.color && (
+                  <span
+                    className="rounded-circle flex-shrink-0 d-inline-block"
+                    style={{
+                      width: "0.625rem",
+                      height: "0.625rem",
+                      backgroundColor: track.color,
+                    }}
+                  />
+                )}
+                <h2 className="h6 card-title mb-0 fw-semibold text-truncate" title={track.name}>
+                  {track.name}
+                </h2>
+              </div>
+              <span className="text-body-secondary lh-1 flex-shrink-0" title={typeLabel}>
+                <Icon name={icon} className="fs-5" />
+              </span>
+            </div>
+
+            {track.description && (
+              <p className="card-text text-body-secondary small mb-0 mt-1 text-truncate">
+                {track.description}
+              </p>
+            )}
+          </div>
+
+          <div className="pt-3">
+            {track.type === "habit" ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-primary w-100 d-flex align-items-center justify-content-center gap-1"
+                disabled={submitting}
+                onClick={() => void handleHabitLog()}
+              >
+                {submitting && (
+                  <span
+                    className="spinner-border spinner-border-sm"
+                    role="status"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{t("completeAction")}</span>
+              </button>
+            ) : (
+              <form className="m-0 p-0 d-flex" onSubmit={(e) => void handleFormLog(e)}>
+                <div className="input-group input-group-sm">
+                  {track.type === "numeric" ? (
+                    <input
+                      type="number"
+                      step="any"
+                      className="form-control"
+                      placeholder={t("valuePlaceholder")}
+                      aria-label={t("valueLabel")}
+                      value={inputValue}
+                      onChange={(e) => setInputValue(e.target.value)}
+                      required
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder={t("notePlaceholder")}
+                      aria-label={t("noteLabel")}
+                      value={inputValue}
+                      onChange={(e) => setInputValue(e.target.value)}
+                      required
+                    />
+                  )}
+                  <button
+                    type="submit"
+                    className="btn btn-primary d-flex align-items-center gap-1"
+                    disabled={submitting || !inputValue.trim()}
+                  >
+                    {submitting && (
+                      <span
+                        className="spinner-border spinner-border-sm"
+                        role="status"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{t("logAction")}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

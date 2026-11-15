@@ -34,6 +34,13 @@ export const es = {
   trackDescriptionPlaceholder: "Opcional...",
   noTracksTitle: "Todavía no tenés tracks",
   noTracksBody: "Creá tu primer track para empezar a registrar hábitos, métricas o notas.",
+  completeAction: "Completar",
+  logAction: "Registrar",
+  valueLabel: "Valor",
+  valuePlaceholder: "Valor...",
+  noteLabel: "Nota",
+  notePlaceholder: "Añadir nota...",
+  entryLoggedToast: (trackName: string) => `Entrada registrada en ${trackName}`,
 } as const;
 
 export const t = createTranslator(es);
