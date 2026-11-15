@@ -1,22 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  DndContext,
-  DragOverlay,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  arrayMove,
-  rectSortingStrategy,
-} from "@dnd-kit/sortable";
+import React, { useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { localDb, reorderTracks, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { Icon } from "./Icon.tsx";
+import { SortableGrid } from "./SortableGrid.tsx";
 import { TrackCard } from "./TrackCard.tsx";
 import { TrackFormModal } from "./TrackFormModal.tsx";
 
@@ -27,15 +14,7 @@ interface DashboardProps {
 export function Dashboard({ onToast }: DashboardProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [optimisticIds, setOptimisticIds] = useState<string[] | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 5 },
-    })
-  );
 
   const tracks = useLiveQuery(
     async () => {
@@ -51,61 +30,23 @@ export function Dashboard({ onToast }: DashboardProps) {
     [] as TrackRecord[]
   );
 
-  useEffect(() => {
-    setOptimisticIds(null);
-  }, [tracks]);
-
-  const orderedTracks = useMemo(() => {
-    if (!optimisticIds) return tracks;
-    const byId = new Map(tracks.map((track) => [track.id, track]));
-    const ordered: TrackRecord[] = [];
-    for (const id of optimisticIds) {
-      const track = byId.get(id);
-      if (track) {
-        ordered.push(track);
-        byId.delete(id);
-      }
-    }
-    for (const remaining of byId.values()) {
-      ordered.push(remaining);
-    }
-    return ordered;
-  }, [tracks, optimisticIds]);
-
   const trimmedQuery = query.trim();
   const filteredTracks = useMemo(() => {
-    if (!trimmedQuery) return orderedTracks;
+    if (!trimmedQuery) return tracks;
     const q = trimmedQuery.toLowerCase();
-    return orderedTracks.filter(
+    return tracks.filter(
       (track) =>
         track.name.toLowerCase().includes(q) ||
         (track.description?.toLowerCase().includes(q) ?? false)
     );
-  }, [orderedTracks, trimmedQuery]);
+  }, [tracks, trimmedQuery]);
 
   const handleClearSearch = () => {
     setQuery("");
     searchRef.current?.focus();
   };
 
-  const canReorder = !trimmedQuery && orderedTracks.length > 1;
-  const activeTrack = activeId
-    ? orderedTracks.find((track) => track.id === activeId) ?? null
-    : null;
-
-  const handleDragEnd = ({ active, over }: DragEndEvent) => {
-    setActiveId(null);
-    if (!over || active.id === over.id) return;
-    const oldIndex = orderedTracks.findIndex((track) => track.id === active.id);
-    const newIndex = orderedTracks.findIndex((track) => track.id === over.id);
-    if (oldIndex < 0 || newIndex < 0) return;
-
-    const nextIds = arrayMove(orderedTracks, oldIndex, newIndex).map(
-      (track) => track.id
-    );
-    setOptimisticIds(nextIds);
-    void reorderTracks(nextIds);
-  };
+  const canReorder = !trimmedQuery && tracks.length > 1;
 
   return (
     <>
@@ -184,39 +125,20 @@ export function Dashboard({ onToast }: DashboardProps) {
           </div>
         </div>
       ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragStart={({ active }) => setActiveId(String(active.id))}
-          onDragEnd={handleDragEnd}
-          onDragCancel={() => setActiveId(null)}
-        >
-          <SortableContext
-            items={filteredTracks.map((track) => track.id)}
-            strategy={rectSortingStrategy}
-          >
-            <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-              {filteredTracks.map((track) => (
-                <TrackCard
-                  key={track.id}
-                  track={track}
-                  onToast={onToast}
-                  canReorder={canReorder}
-                />
-              ))}
-            </div>
-          </SortableContext>
-          <DragOverlay dropAnimation={null}>
-            {activeTrack ? (
-              <TrackCard
-                track={activeTrack}
-                onToast={onToast}
-                canReorder
-                isOverlay
-              />
-            ) : null}
-          </DragOverlay>
-        </DndContext>
+        <SortableGrid
+          items={filteredTracks}
+          disabled={!canReorder}
+          onReorder={(orderedIds) => void reorderTracks(orderedIds)}
+          renderItem={(track, { handleProps, isDragging, isOverlay }) => (
+            <TrackCard
+              track={track}
+              onToast={onToast}
+              handleProps={handleProps}
+              isDragging={isDragging}
+              isOverlay={isOverlay}
+            />
+          )}
+        />
       )}
 
       <TrackFormModal open={createOpen} onClose={() => setCreateOpen(false)} />

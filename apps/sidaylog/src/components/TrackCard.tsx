@@ -1,39 +1,27 @@
 import React, { useState } from "react";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { createEntry, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
 import { Icon } from "./Icon.tsx";
+import type { SortableHandleProps } from "./SortableGrid.tsx";
 
 interface TrackCardProps {
   track: TrackRecord;
   onToast: (message: string) => void;
-  canReorder?: boolean;
+  handleProps?: SortableHandleProps;
+  isDragging?: boolean;
   isOverlay?: boolean;
 }
 
 export function TrackCard({
   track,
   onToast,
-  canReorder = false,
+  handleProps,
+  isDragging = false,
   isOverlay = false,
 }: TrackCardProps) {
   const [inputValue, setInputValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: track.id,
-    disabled: !canReorder || isOverlay,
-  });
 
   const icon = getTrackIcon(track.type);
   const typeLabel = getTrackTypeLabel(track.type);
@@ -79,13 +67,6 @@ export function TrackCard({
     }
   };
 
-  const colStyle: React.CSSProperties | undefined = isOverlay
-    ? undefined
-    : {
-        transform: CSS.Transform.toString(transform),
-        transition,
-      };
-
   const cardClassName = [
     "card h-100 border-0 bg-body rounded-3",
     isDragging && !isOverlay ? "opacity-25" : "",
@@ -95,29 +76,28 @@ export function TrackCard({
     .join(" ");
 
   return (
-    <div ref={isOverlay ? undefined : setNodeRef} style={colStyle} className={isOverlay ? undefined : "col"}>
-      <div className={cardClassName}>
-        <div className="card-body p-3 d-flex flex-column justify-content-between">
-          <div>
-            <div className="d-flex align-items-center justify-content-between gap-2">
-              <div className="d-flex align-items-center gap-2 text-truncate flex-grow-1">
-                {canReorder && (
-                  <button
-                    ref={setActivatorNodeRef}
-                    type="button"
-                    className="btn btn-link btn-sm p-0 text-body-secondary lh-1 flex-shrink-0"
-                    aria-label={t("reorderTrack")}
-                    title={t("reorderTrack")}
-                    style={{
-                      cursor: isDragging ? "grabbing" : "grab",
-                      touchAction: "none",
-                    }}
-                    {...attributes}
-                    {...listeners}
-                  >
-                    <Icon name="grip-vertical" />
-                  </button>
-                )}
+    <div className={cardClassName}>
+      <div className="card-body p-3 d-flex flex-column justify-content-between">
+        <div>
+          <div className="d-flex align-items-center justify-content-between gap-2">
+            <div className="d-flex align-items-center gap-2 text-truncate flex-grow-1">
+              {handleProps && (
+                <button
+                  ref={handleProps.ref}
+                  type="button"
+                  className="btn btn-link btn-sm p-0 text-body-secondary lh-1 flex-shrink-0"
+                  aria-label={t("reorderTrack")}
+                  title={t("reorderTrack")}
+                  style={{
+                    cursor: handleProps.isDragging ? "grabbing" : "grab",
+                    touchAction: "none",
+                  }}
+                  {...handleProps.attributes}
+                  {...handleProps.listeners}
+                >
+                  <Icon name="grip-vertical" />
+                </button>
+              )}
                 {track.color && (
                   <span
                     className="rounded-circle flex-shrink-0 d-inline-block"
@@ -209,7 +189,6 @@ export function TrackCard({
               </form>
             )}
           </div>
-        </div>
       </div>
     </div>
   );
