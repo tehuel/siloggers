@@ -26,7 +26,6 @@ export function TrackCard({
     setNodeRef,
     setActivatorNodeRef,
     transform,
-    transition,
     isDragging,
   } = useSortable({
     id: track.id,
@@ -79,7 +78,7 @@ export function TrackCard({
 
   const colStyle: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
-    transition,
+    transition: isDragging || !transform ? undefined : "transform 150ms ease",
     zIndex: isDragging ? 3 : undefined,
   };
 
