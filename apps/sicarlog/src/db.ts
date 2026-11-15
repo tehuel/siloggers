@@ -234,3 +234,42 @@ export async function deleteExpense(id: string): Promise<void> {
   });
   void syncWithServer();
 }
+
+export interface VehicleWithHistory extends VehicleRecord {
+  refills: RefillRecord[];
+  expenses: ExpenseRecord[];
+}
+
+export async function exportAllData(): Promise<VehicleWithHistory[]> {
+  const [vehicles, refills, expenses] = await Promise.all([
+    localDb.vehicles.where("deleted").equals(0).toArray(),
+    localDb.refills.where("deleted").equals(0).toArray(),
+    localDb.expenses.where("deleted").equals(0).toArray(),
+  ]);
+
+  vehicles.sort((a, b) => a.name.localeCompare(b.name));
+  refills.sort(
+    (a, b) => b.odometer - a.odometer || b.date.localeCompare(a.date)
+  );
+  expenses.sort((a, b) => b.date.localeCompare(a.date));
+
+  const refillsByVehicle = new Map<string, RefillRecord[]>();
+  for (const refill of refills) {
+    const list = refillsByVehicle.get(refill.vehicle_id) ?? [];
+    list.push(refill);
+    refillsByVehicle.set(refill.vehicle_id, list);
+  }
+
+  const expensesByVehicle = new Map<string, ExpenseRecord[]>();
+  for (const expense of expenses) {
+    const list = expensesByVehicle.get(expense.vehicle_id) ?? [];
+    list.push(expense);
+    expensesByVehicle.set(expense.vehicle_id, list);
+  }
+
+  return vehicles.map((vehicle) => ({
+    ...vehicle,
+    refills: refillsByVehicle.get(vehicle.id) ?? [],
+    expenses: expensesByVehicle.get(vehicle.id) ?? [],
+  }));
+}

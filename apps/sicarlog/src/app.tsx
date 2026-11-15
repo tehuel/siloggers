@@ -6,6 +6,7 @@ import { useAuthSync, useTheme } from "@siloggers/core/hooks";
 import {
   AuthGate,
   ConfirmModal,
+  Footer,
   Navbar,
   Toast,
   useToast,
@@ -14,6 +15,7 @@ import {
   deleteExpense,
   deleteRefill,
   deleteVehicle,
+  exportAllData,
   localDb,
   saveExpense,
   saveRefill,
@@ -241,6 +243,11 @@ export function SicarlogApp() {
           />
         )}
       </main>
+      <Footer
+        appName={t("appName")}
+        exportPrefix="sicarlog"
+        onExport={exportAllData}
+      />
       <ConfirmModal
         open={confirmTarget !== null}
         question={
