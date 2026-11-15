@@ -2,14 +2,12 @@ import "./theme.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { useAuthSync, useTheme } from "@siloggers/core/hooks";
-import { AuthGate } from "./components/AuthGate.tsx";
+import { AuthGate, Footer, Navbar, Toast, useToast } from "@siloggers/core/ui";
 import { Dashboard } from "./components/Dashboard.tsx";
-import { Footer } from "./components/Footer.tsx";
-import { Navbar } from "./components/Navbar.tsx";
-import { Toast, useToast } from "./components/Toast.tsx";
 import { TrackDetail } from "./components/TrackDetail.tsx";
-import { syncTables, syncWithServer } from "./db.ts";
+import { exportAllData, syncTables, syncWithServer } from "./db.ts";
 import { useHashTrackId } from "./hooks/useHashRoute.ts";
+import { t } from "./i18n/es.ts";
 
 export function SidaylogApp() {
   const {
@@ -27,12 +25,19 @@ export function SidaylogApp() {
   const { message: toastMessage, showToast, dismissToast } = useToast();
 
   if (!user) {
-    return <AuthGate authChecked={authChecked} onRetry={() => void checkSession()} />;
+    return (
+      <AuthGate
+        appName={t("appName")}
+        authChecked={authChecked}
+        onRetry={() => void checkSession()}
+      />
+    );
   }
 
   return (
     <>
       <Navbar
+        appName={t("appName")}
         user={user}
         isOnline={isOnline}
         isSyncing={isSyncing}
@@ -49,7 +54,11 @@ export function SidaylogApp() {
           <Dashboard onToast={showToast} />
         )}
       </main>
-      <Footer />
+      <Footer
+        appName={t("appName")}
+        exportPrefix="sidaylog"
+        onExport={exportAllData}
+      />
       <Toast message={toastMessage} onDismiss={dismissToast} />
     </>
   );

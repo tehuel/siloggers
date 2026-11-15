@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { ConfirmModal, Icon } from "@siloggers/core/ui";
 import { deleteEntry, deleteTrack, localDb, type EntryRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
-import { ConfirmModal } from "./ConfirmModal.tsx";
-import { Icon } from "./Icon.tsx";
 import { LogEntryModal } from "./LogEntryModal.tsx";
 import { TrackFormModal } from "./TrackFormModal.tsx";
 

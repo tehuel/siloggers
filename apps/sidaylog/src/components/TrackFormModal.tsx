@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createTrack, updateTrack, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
+import { Icon, Modal, ModalSubmitButton } from "@siloggers/core/ui";
 import {
   getTrackTypeLabel,
   TRACK_COLORS,
   TRACK_TYPES,
   type TrackType,
 } from "../types.ts";
-import { Icon } from "./Icon.tsx";
-import { Modal, ModalSubmitButton } from "./Modal.tsx";
 
 interface TrackFormModalProps {
   open: boolean;

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Modal, ModalSubmitButton } from "@siloggers/core/ui";
 import { createEntry, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { Modal, ModalSubmitButton } from "./Modal.tsx";
 
 function toLocalDatetimeInputValue(date: Date = new Date()): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)

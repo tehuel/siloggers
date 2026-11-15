@@ -1,8 +1,8 @@
 import React, { useState } from "react";
+import { Icon } from "@siloggers/core/ui";
 import { createEntry, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
-import { Icon } from "./Icon.tsx";
 import type { SortableHandleProps } from "./SortableGrid.tsx";
 
 interface TrackCardProps {
