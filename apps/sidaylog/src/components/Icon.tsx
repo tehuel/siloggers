@@ -5,7 +5,6 @@ export type IconName =
   | "hash"
   | "check2-circle"
   | "justify-left"
-  | "check-lg"
   | "slash-circle"
   | "plus-lg"
   | "search"
@@ -38,9 +37,6 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
       fillRule="evenodd"
       d="M2 12.5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5m0-3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5m0-3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5m0-3a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5"
     />
-  ),
-  "check-lg": (
-    <path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z" />
   ),
   "slash-circle": (
     <>
@@ -101,16 +97,12 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
 export function Icon({
   name,
   className,
-  style,
-  title,
 }: {
   name: string;
   className?: string;
-  style?: React.CSSProperties;
-  title?: string;
 }) {
-  const cleanName = (name.startsWith("bi-") ? name.slice(3) : name) as IconName;
-  const content = ICON_PATHS[cleanName] ?? ICON_PATHS.activity;
+  const iconName = name as IconName;
+  const content = ICON_PATHS[iconName] ?? ICON_PATHS.activity;
 
   return (
     <svg
@@ -118,13 +110,11 @@ export function Icon({
       width="1em"
       height="1em"
       fill="currentColor"
-      className={`bi bi-${cleanName} ${className ?? ""}`.trim()}
+      className={`bi bi-${iconName} ${className ?? ""}`.trim()}
       viewBox="0 0 16 16"
-      aria-hidden={title ? undefined : true}
-      role={title ? "img" : undefined}
-      style={{ verticalAlign: "-0.125em", ...style }}
+      aria-hidden={true}
+      style={{ verticalAlign: "-0.125em" }}
     >
-      {title && <title>{title}</title>}
       {content}
     </svg>
   );
