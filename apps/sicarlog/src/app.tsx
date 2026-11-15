@@ -1,10 +1,31 @@
 import "./theme.css";
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { useLiveQuery } from "dexie-react-hooks";
 import { useAuthSync, useTheme } from "@siloggers/core/hooks";
-import { AuthGate, Navbar, Toast, useToast } from "@siloggers/core/ui";
-import { syncTables, syncWithServer } from "./db.ts";
+import {
+  AuthGate,
+  ConfirmModal,
+  Navbar,
+  Toast,
+  useToast,
+} from "@siloggers/core/ui";
+import {
+  deleteVehicle,
+  localDb,
+  saveVehicle,
+  syncTables,
+  syncWithServer,
+  type SaveVehicleInput,
+  type VehicleRecord,
+} from "./db.ts";
+import { VehicleDropdown } from "./components/VehicleDropdown.tsx";
+import { useActiveVehicle } from "./hooks/useActiveVehicle.ts";
+import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { t } from "./i18n/es.ts";
+import { AddVehiclePage } from "./pages/AddVehiclePage.tsx";
+import { VehicleListPage } from "./pages/VehicleListPage.tsx";
+import type { PageName } from "./types.ts";
 
 export function SicarlogApp() {
   const {
@@ -18,7 +39,36 @@ export function SicarlogApp() {
     logout,
   } = useAuthSync(syncTables, syncWithServer);
   const { theme, toggleTheme } = useTheme();
-  const { message: toastMessage, dismissToast } = useToast();
+  const { page, editId } = useHashRoute();
+  const { message: toastMessage, showToast, dismissToast } = useToast();
+  const [vehicleToDelete, setVehicleToDelete] = useState<VehicleRecord | null>(
+    null
+  );
+
+  const vehicles = useLiveQuery(
+    async () => {
+      const rows = await localDb.vehicles.where("deleted").equals(0).toArray();
+      rows.sort((a, b) => a.name.localeCompare(b.name));
+      return rows;
+    },
+    [],
+    [] as VehicleRecord[]
+  );
+
+  const { activeVehicleId, activeVehicle, selectVehicle } =
+    useActiveVehicle(vehicles);
+
+  const editingVehicle = useMemo(
+    () => (editId ? vehicles.find((v) => v.id === editId) : undefined),
+    [vehicles, editId]
+  );
+
+  const handleSaveVehicle = async (input: SaveVehicleInput, id?: string) => {
+    const saved = await saveVehicle(input, id);
+    selectVehicle(saved.id);
+    showToast(t("vehicleSavedToast"));
+    window.location.hash = id ? "#vehicles" : "#stats";
+  };
 
   if (!user) {
     return (
@@ -29,6 +79,8 @@ export function SicarlogApp() {
       />
     );
   }
+
+  const currentPage: PageName = vehicles.length === 0 ? "add-vehicle" : page;
 
   return (
     <>
@@ -43,28 +95,46 @@ export function SicarlogApp() {
         onTriggerSync={() => void triggerSync()}
         onToggleTheme={toggleTheme}
         onLogout={() => void logout()}
-      />
+      >
+        <VehicleDropdown
+          vehicles={vehicles}
+          activeVehicle={activeVehicle}
+          onSelect={selectVehicle}
+        />
+      </Navbar>
       <main className="container py-4 flex-grow-1">
-        <div className="card border-0 bg-body rounded-3 p-4">
-          <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-            <h1 className="h5 mb-0">{t("authenticatedHeading", user)}</h1>
-            <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
-              {t("appTagline")}
-            </span>
-          </div>
-          <p className="text-body-secondary mb-3">{t("authenticatedBody")}</p>
-          <div>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={isSyncing}
-              onClick={() => void triggerSync()}
-            >
-              {isSyncing ? t("syncing") : t("syncNow")}
-            </button>
-          </div>
-        </div>
+        {(currentPage === "vehicles" || currentPage === "stats") && (
+          <VehicleListPage
+            vehicles={vehicles}
+            activeVehicleId={activeVehicleId}
+            onSelectVehicle={selectVehicle}
+            onRemoveVehicle={setVehicleToDelete}
+          />
+        )}
+
+        {currentPage === "add-vehicle" && (
+          <AddVehiclePage
+            key={editingVehicle?.id ?? "new-vehicle"}
+            hasVehicles={vehicles.length > 0}
+            initialVehicle={editingVehicle}
+            onSaveVehicle={handleSaveVehicle}
+          />
+        )}
       </main>
+      <ConfirmModal
+        open={vehicleToDelete !== null}
+        question={
+          vehicleToDelete
+            ? t("confirmDeleteVehicle", vehicleToDelete.name)
+            : ""
+        }
+        onClose={() => setVehicleToDelete(null)}
+        onConfirm={async () => {
+          if (!vehicleToDelete) return;
+          await deleteVehicle(vehicleToDelete.id);
+          showToast(t("vehicleDeletedToast"));
+        }}
+      />
       <Toast message={toastMessage} onDismiss={dismissToast} />
     </>
   );
