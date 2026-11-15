@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import {
   DndContext,
-  KeyboardSensor,
+  DragOverlay,
   PointerSensor,
   closestCenter,
   useSensor,
@@ -12,7 +12,6 @@ import {
   SortableContext,
   arrayMove,
   rectSortingStrategy,
-  sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { useLiveQuery } from "dexie-react-hooks";
 import { localDb, reorderTracks, type TrackRecord } from "../db.ts";
@@ -28,14 +27,12 @@ interface DashboardProps {
 export function Dashboard({ onToast }: DashboardProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeId, setActiveId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 5 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
     })
   );
 
@@ -70,8 +67,12 @@ export function Dashboard({ onToast }: DashboardProps) {
   };
 
   const canReorder = !trimmedQuery && tracks.length > 1;
+  const activeTrack = activeId
+    ? tracks.find((track) => track.id === activeId) ?? null
+    : null;
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    setActiveId(null);
     if (!over || active.id === over.id) return;
     const oldIndex = tracks.findIndex((track) => track.id === active.id);
     const newIndex = tracks.findIndex((track) => track.id === over.id);
@@ -161,7 +162,9 @@ export function Dashboard({ onToast }: DashboardProps) {
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
+          onDragStart={({ active }) => setActiveId(String(active.id))}
           onDragEnd={handleDragEnd}
+          onDragCancel={() => setActiveId(null)}
         >
           <SortableContext
             items={filteredTracks.map((track) => track.id)}
@@ -178,6 +181,16 @@ export function Dashboard({ onToast }: DashboardProps) {
               ))}
             </div>
           </SortableContext>
+          <DragOverlay dropAnimation={null}>
+            {activeTrack ? (
+              <TrackCard
+                track={activeTrack}
+                onToast={onToast}
+                canReorder
+                isOverlay
+              />
+            ) : null}
+          </DragOverlay>
         </DndContext>
       )}
 

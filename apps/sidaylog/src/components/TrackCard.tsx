@@ -10,12 +10,14 @@ interface TrackCardProps {
   track: TrackRecord;
   onToast: (message: string) => void;
   canReorder?: boolean;
+  isOverlay?: boolean;
 }
 
 export function TrackCard({
   track,
   onToast,
   canReorder = false,
+  isOverlay = false,
 }: TrackCardProps) {
   const [inputValue, setInputValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -30,7 +32,7 @@ export function TrackCard({
     isDragging,
   } = useSortable({
     id: track.id,
-    disabled: !canReorder,
+    disabled: !canReorder || isOverlay,
   });
 
   const icon = getTrackIcon(track.type);
@@ -77,15 +79,24 @@ export function TrackCard({
     }
   };
 
-  const colStyle: React.CSSProperties = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 3 : undefined,
-  };
+  const colStyle: React.CSSProperties | undefined = isOverlay
+    ? undefined
+    : {
+        transform: CSS.Transform.toString(transform),
+        transition,
+      };
+
+  const cardClassName = [
+    "card h-100 border-0 bg-body rounded-3",
+    isDragging && !isOverlay ? "opacity-25" : "",
+    isOverlay ? "shadow" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div ref={setNodeRef} style={colStyle} className="col">
-      <div className={`card h-100 border-0 bg-body rounded-3 ${isDragging ? "opacity-50 shadow-sm" : ""}`.trim()}>
+    <div ref={isOverlay ? undefined : setNodeRef} style={colStyle} className={isOverlay ? undefined : "col"}>
+      <div className={cardClassName}>
         <div className="card-body p-3 d-flex flex-column justify-content-between">
           <div>
             <div className="d-flex align-items-center justify-content-between gap-2">
