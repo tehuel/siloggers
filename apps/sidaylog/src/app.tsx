@@ -10,6 +10,7 @@ import {
   syncWithServer,
 } from "./db.ts";
 import { t } from "./i18n/es.ts";
+import { Dashboard } from "./components/Dashboard.tsx";
 
 export function SidaylogApp() {
   const [user, setUser] = useState<string | null>(() => getCachedUser());
@@ -121,25 +122,7 @@ export function SidaylogApp() {
         </div>
       </nav>
       <main className="container py-4 flex-grow-1">
-        <div className="card border-0 bg-body rounded-3 p-4">
-          <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-            <h1 className="h5 mb-0">{t("authenticatedHeading", user)}</h1>
-            <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
-              {t("appTagline")}
-            </span>
-          </div>
-          <p className="text-body-secondary mb-3">{t("authenticatedBody")}</p>
-          <div>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={isSyncing}
-              onClick={() => void triggerSync()}
-            >
-              {isSyncing ? t("syncing") : t("syncNow")}
-            </button>
-          </div>
-        </div>
+        <Dashboard />
       </main>
     </>
   );

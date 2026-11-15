@@ -9,12 +9,12 @@ Migrate `track/` functionality into `siloggers/apps/sidaylog` using **small vert
 
 ## Iteration 1: Create & List Tracks
 **Result:** You can create tracks (`habit`, `numeric`, `text`) with color/description, see them on the dashboard, and sync them.
-- [ ] **`src/types.ts`**: Port `TrackType`, `ChartMode`, `TRACK_TYPES`, `TRACK_COLORS`, `defaultChartMode`, `getTrackIcon`, `getTrackTypeLabel`, `parseTrackColor`, `parseTrackType`.
-- [ ] **`src/db.ts`**: Add `createTrack(input)` (with `slugify` + uniqueness check, `defaultChartMode(type)` defaults, `updated_at`, `deleted: 0`, `synced: 0`, triggering `syncWithServer()`).
-- [ ] **`src/i18n/es.ts`**: Add dashboard heading, new track button, form labels, and type/color labels.
-- [ ] **`src/components/Icon.tsx`**: Port inline SVG icons used for track types and buttons.
-- [ ] **`src/components/TrackFormModal.tsx`**: Controlled Bootstrap modal for creating a track.
-- [ ] **`src/components/Dashboard.tsx` & `src/app.tsx`**: Render live `localDb.tracks` (`deleted === 0`) as cards with `"Nuevo track"` button.
+- [x] **`src/types.ts`**: Port `TrackType`, `ChartMode`, `TRACK_TYPES`, `TRACK_COLORS`, `defaultChartMode`, `getTrackIcon`, `getTrackTypeLabel`, `parseTrackColor`, `parseTrackType`.
+- [x] **`src/db.ts`**: Add `createTrack(input)` (with `slugify` + uniqueness check, `defaultChartMode(type)` defaults, `updated_at`, `deleted: 0`, `synced: 0`, triggering `syncWithServer()`).
+- [x] **`src/i18n/es.ts`**: Add dashboard heading, new track button, form labels, and type/color labels.
+- [x] **`src/components/Icon.tsx`**: Port inline SVG icons used for track types and buttons.
+- [x] **`src/components/TrackFormModal.tsx`**: Controlled Bootstrap modal for creating a track.
+- [x] **`src/components/Dashboard.tsx` & `src/app.tsx`**: Render live `localDb.tracks` (`deleted === 0`) as cards with `"Nuevo track"` button.
 
 ## Iteration 2: Quick-Log Entries from Dashboard
 **Result:** You can log completions, numbers, and notes directly from each track card with toast feedback.

@@ -5,6 +5,7 @@ import {
   syncAuthSession,
   type SyncRecord,
 } from "@siloggers/core/sync";
+import { defaultChartMode, type TrackType } from "./types.ts";
 
 export interface TrackRecord extends SyncRecord {
   name: string;
@@ -44,3 +45,52 @@ export const syncTables = [localDb.tracks, localDb.entries] as const;
 export const syncWithServer = createSync(syncTables);
 export const refreshAuthSession = () => syncAuthSession(syncTables);
 export const clearSession = () => clearLocalSession(syncTables);
+
+function slugify(text: string): string {
+  const slug = text
+    .toLowerCase()
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || `track-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+async function generateUniqueSlug(name: string): Promise<string> {
+  const baseSlug = slugify(name);
+  const existing = await localDb.tracks.get(baseSlug);
+  return existing
+    ? `${baseSlug}-${crypto.randomUUID().slice(0, 4)}`
+    : baseSlug;
+}
+
+export interface CreateTrackInput {
+  name: string;
+  type: TrackType;
+  description?: string | null;
+  color?: string | null;
+}
+
+export async function createTrack(input: CreateTrackInput): Promise<TrackRecord> {
+  const now = Date.now();
+  const mode = defaultChartMode(input.type);
+  const record: TrackRecord = {
+    id: await generateUniqueSlug(input.name),
+    name: input.name.trim(),
+    type: input.type,
+    description: input.description?.trim() || null,
+    color: input.color || null,
+    chart_dashboard: mode,
+    chart_7d: mode,
+    chart_30d: mode,
+    chart_12m: mode,
+    created_at: new Date(now).toISOString(),
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.tracks.put(record);
+  void syncWithServer();
+  return record;
+}
