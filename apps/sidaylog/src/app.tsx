@@ -1,5 +1,5 @@
 import "./theme.css";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getCachedUser } from "@siloggers/core/sync";
@@ -9,10 +9,10 @@ import {
   refreshAuthSession,
   syncWithServer,
 } from "./db.ts";
-import { t } from "./i18n/es.ts";
 import { AuthGate } from "./components/AuthGate.tsx";
 import { Dashboard } from "./components/Dashboard.tsx";
 import { Navbar } from "./components/Navbar.tsx";
+import { Toast, useToast } from "./components/Toast.tsx";
 import { TrackDetail } from "./components/TrackDetail.tsx";
 
 function parseHashTrackId(hash: string): string | null {
@@ -31,8 +31,7 @@ export function SidaylogApp() {
   const [activeTrackId, setActiveTrackId] = useState<string | null>(() =>
     parseHashTrackId(window.location.hash)
   );
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  const { message: toastMessage, showToast, dismissToast } = useToast();
 
   useEffect(() => {
     document.documentElement.setAttribute("data-bs-theme", theme);
@@ -45,17 +44,6 @@ export function SidaylogApp() {
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
-
-  const showToast = useCallback((message: string) => {
-    setToastMessage(message);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
-      toastTimerRef.current = null;
-    }, 3000);
   }, []);
 
   const unsyncedCount = useLiveQuery(async () => {
@@ -126,24 +114,7 @@ export function SidaylogApp() {
           <Dashboard onToast={showToast} />
         )}
       </main>
-      {toastMessage && (
-        <div
-          className="toast-container position-fixed bottom-0 end-0 p-3"
-          style={{ zIndex: 1080 }}
-        >
-          <div className="toast show align-items-center text-bg-success border-0" role="status">
-            <div className="d-flex">
-              <div className="toast-body">{toastMessage}</div>
-              <button
-                type="button"
-                className="btn-close btn-close-white me-2 m-auto"
-                aria-label={t("close")}
-                onClick={() => setToastMessage(null)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      <Toast message={toastMessage} onDismiss={dismissToast} />
     </>
   );
 }
