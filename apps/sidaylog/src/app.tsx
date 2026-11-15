@@ -156,7 +156,7 @@ export function SidaylogApp() {
       </nav>
       <main className="container py-4 flex-grow-1">
         {activeTrackId ? (
-          <TrackDetail trackId={activeTrackId} />
+          <TrackDetail trackId={activeTrackId} onToast={showToast} />
         ) : (
           <Dashboard onToast={showToast} />
         )}

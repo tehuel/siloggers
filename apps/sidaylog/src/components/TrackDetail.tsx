@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { localDb, type EntryRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackIcon, type TrackType } from "../types.ts";
 import { Icon } from "./Icon.tsx";
+import { LogEntryModal } from "./LogEntryModal.tsx";
 
 function getTrackTypeLabel(type: TrackType): string {
   switch (type) {
@@ -29,9 +30,11 @@ function formatEntryDate(timestamp: string): string {
 
 interface TrackDetailProps {
   trackId: string;
+  onToast: (message: string) => void;
 }
 
-export function TrackDetail({ trackId }: TrackDetailProps) {
+export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
+  const [logOpen, setLogOpen] = useState(false);
   const track = useLiveQuery(
     async () => {
       const found = await localDb.tracks.get(trackId);
@@ -102,11 +105,26 @@ export function TrackDetail({ trackId }: TrackDetailProps) {
       </div>
 
       <div className="mb-4">
-        <div className="d-flex align-items-baseline gap-2 mb-3">
-          <h2 className="h5 mb-0 fw-semibold">{t("entriesHeading")}</h2>
-          <span className="text-body-secondary small">
-            {t("entriesCount", entries.length)}
-          </span>
+        <div className="row g-2 align-items-center justify-content-between mb-3">
+          <div className="col-12 col-sm-auto">
+            <div className="d-flex align-items-baseline gap-2">
+              <h2 className="h5 mb-0 fw-semibold">{t("entriesHeading")}</h2>
+              <span className="text-body-secondary small">
+                {t("entriesCount", entries.length)}
+              </span>
+            </div>
+          </div>
+
+          <div className="col-auto ms-auto">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm d-flex align-items-center gap-1"
+              onClick={() => setLogOpen(true)}
+            >
+              <Icon name="plus-lg" />
+              <span>{t("logEntryTitle")}</span>
+            </button>
+          </div>
         </div>
 
         {entries.length === 0 ? (
@@ -137,6 +155,13 @@ export function TrackDetail({ trackId }: TrackDetailProps) {
           </div>
         )}
       </div>
+
+      <LogEntryModal
+        track={track}
+        open={logOpen}
+        onClose={() => setLogOpen(false)}
+        onToast={onToast}
+      />
     </div>
   );
 }

@@ -46,6 +46,10 @@ export const es = {
   entriesCount: (count: number) => (count === 1 ? "1 entrada" : `${count} entradas`),
   noEntriesTitle: "Sin entradas",
   trackNotFound: "Track no encontrado",
+  logEntryTitle: "Registrar entrada",
+  logEntrySubmit: "Registrar entrada",
+  timestampLabel: "Fecha y hora",
+  noteOptionalPlaceholder: "Nota...",
 } as const;
 
 export const t = createTranslator(es);

@@ -31,9 +31,9 @@ Migrate `track/` functionality into `siloggers/apps/sidaylog` using **small vert
 
 ## Iteration 4: Log Entry Modal (Custom Timestamp & Note)
 **Result:** From a track's detail page, you can log entries with a custom date/time and optional note.
-- [ ] **`src/i18n/es.ts`**: Add modal labels (`Valor`, `Nota`, `Fecha y hora`, `Registrar entrada`).
-- [ ] **`src/components/LogEntryModal.tsx`**: Controlled modal with `datetime-local` → UTC ISO conversion.
-- [ ] **`src/components/TrackDetail.tsx`**: Add `"Registrar entrada"` button opening `LogEntryModal`.
+- [x] **`src/i18n/es.ts`**: Add modal labels (`Valor`, `Nota`, `Fecha y hora`, `Registrar entrada`).
+- [x] **`src/components/LogEntryModal.tsx`**: Controlled modal with `datetime-local` → UTC ISO conversion.
+- [x] **`src/components/TrackDetail.tsx`**: Add `"Registrar entrada"` button opening `LogEntryModal`.
 
 ## Iteration 5: Edit Track
 **Result:** You can rename a track and update its color or description.
