@@ -1,13 +1,14 @@
 import Dexie, { type Table } from "dexie";
 import { createSync, type SyncRecord } from "@siloggers/core/sync";
+import type { DistanceUnit, VolumeUnit } from "./types.ts";
 
 export interface VehicleRecord extends SyncRecord {
   name: string;
   make?: string | null;
   model?: string | null;
   year?: number | null;
-  distance_unit: string;
-  volume_unit: string;
+  distance_unit: DistanceUnit;
+  volume_unit: VolumeUnit;
   currency: string;
 }
 
@@ -53,3 +54,93 @@ export const syncTables = [
 ] as const;
 
 export const syncWithServer = createSync(syncTables);
+
+export interface SaveVehicleInput {
+  name: string;
+  make?: string | null;
+  model?: string | null;
+  year?: number | null;
+  distance_unit: DistanceUnit;
+  volume_unit: VolumeUnit;
+  currency: string;
+}
+
+export async function saveVehicle(
+  input: SaveVehicleInput,
+  existingId?: string
+): Promise<VehicleRecord> {
+  const now = Date.now();
+  const record: VehicleRecord = {
+    id: existingId || crypto.randomUUID(),
+    name: input.name.trim(),
+    make: input.make?.trim() || null,
+    model: input.model?.trim() || null,
+    year: input.year ?? null,
+    distance_unit: input.distance_unit,
+    volume_unit: input.volume_unit,
+    currency: input.currency.trim() || "$",
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.vehicles.put(record);
+  void syncWithServer();
+  return record;
+}
+
+export async function deleteVehicle(id: string): Promise<void> {
+  const now = Date.now();
+  await localDb.transaction(
+    "rw",
+    localDb.vehicles,
+    localDb.refills,
+    localDb.expenses,
+    async () => {
+      const existing = await localDb.vehicles.get(id);
+      if (!existing || existing.deleted === 1) return;
+
+      await localDb.vehicles.put({
+        ...existing,
+        deleted: 1,
+        updated_at: now,
+        synced: 0,
+      });
+
+      const [refills, expenses] = await Promise.all([
+        localDb.refills
+          .where("vehicle_id")
+          .equals(id)
+          .filter((r) => r.deleted === 0)
+          .toArray(),
+        localDb.expenses
+          .where("vehicle_id")
+          .equals(id)
+          .filter((e) => e.deleted === 0)
+          .toArray(),
+      ]);
+
+      if (refills.length > 0) {
+        await localDb.refills.bulkPut(
+          refills.map((r) => ({
+            ...r,
+            deleted: 1,
+            updated_at: now,
+            synced: 0,
+          }))
+        );
+      }
+
+      if (expenses.length > 0) {
+        await localDb.expenses.bulkPut(
+          expenses.map((e) => ({
+            ...e,
+            deleted: 1,
+            updated_at: now,
+            synced: 0,
+          }))
+        );
+      }
+    }
+  );
+  void syncWithServer();
+}
