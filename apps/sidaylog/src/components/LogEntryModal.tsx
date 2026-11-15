@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createEntry, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
+import { Modal, ModalSubmitButton } from "./Modal.tsx";
 
 function toLocalDatetimeInputValue(date: Date = new Date()): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
@@ -42,17 +43,8 @@ export function LogEntryModal({
       if (isNumeric) valueRef.current?.focus();
       else noteRef.current?.focus();
     });
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, isNumeric, onClose]);
-
-  if (!open) return null;
+    return () => cancelAnimationFrame(frame);
+  }, [open, isNumeric]);
 
   const parsedValue = value.trim() === "" ? null : Number(value);
   const isValid =
@@ -85,113 +77,81 @@ export function LogEntryModal({
   };
 
   return (
-    <>
-      <div className="modal-backdrop fade show" onClick={onClose} />
-      <div
-        className="modal fade show d-block"
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="logEntryModalLabel"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
-      >
-        <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0">
-            <div className="modal-header border-0 pb-0">
-              <h5 className="modal-title" id="logEntryModalLabel">
-                {t("logEntryTitle")}
-              </h5>
-              <button
-                type="button"
-                className="btn-close"
-                aria-label={t("close")}
-                onClick={onClose}
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("logEntryTitle")}
+      titleId="logEntryModalLabel"
+    >
+      <form onSubmit={(e) => void handleSubmit(e)}>
+        <div className="modal-body p-4">
+          {isNumeric && (
+            <div className="mb-3">
+              <label htmlFor="logModal-value" className="form-label fw-medium">
+                <span>{t("valueLabel")}</span>
+                <span className="text-danger ms-1">*</span>
+              </label>
+              <input
+                ref={valueRef}
+                type="number"
+                step="any"
+                className="form-control"
+                id="logModal-value"
+                placeholder={t("valuePlaceholder")}
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                required
               />
             </div>
+          )}
 
-            <form onSubmit={(e) => void handleSubmit(e)}>
-              <div className="modal-body p-4">
-                {isNumeric && (
-                  <div className="mb-3">
-                    <label htmlFor="logModal-value" className="form-label fw-medium">
-                      <span>{t("valueLabel")}</span>
-                      <span className="text-danger ms-1">*</span>
-                    </label>
-                    <input
-                      ref={valueRef}
-                      type="number"
-                      step="any"
-                      className="form-control"
-                      id="logModal-value"
-                      placeholder={t("valuePlaceholder")}
-                      value={value}
-                      onChange={(e) => setValue(e.target.value)}
-                      required
-                    />
-                  </div>
-                )}
+          <div className="mb-3">
+            <label htmlFor="logModal-note" className="form-label fw-medium">
+              <span>{t("noteLabel")}</span>
+              {isText && <span className="text-danger ms-1">*</span>}
+            </label>
+            <input
+              ref={noteRef}
+              type="text"
+              className="form-control"
+              id="logModal-note"
+              placeholder={t("noteOptionalPlaceholder")}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              required={isText}
+            />
+          </div>
 
-                <div className="mb-3">
-                  <label htmlFor="logModal-note" className="form-label fw-medium">
-                    <span>{t("noteLabel")}</span>
-                    {isText && <span className="text-danger ms-1">*</span>}
-                  </label>
-                  <input
-                    ref={noteRef}
-                    type="text"
-                    className="form-control"
-                    id="logModal-note"
-                    placeholder={t("noteOptionalPlaceholder")}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    required={isText}
-                  />
-                </div>
-
-                <div className="mb-0">
-                  <label htmlFor="logModal-timestamp" className="form-label fw-medium">
-                    {t("timestampLabel")}
-                  </label>
-                  <input
-                    type="datetime-local"
-                    className="form-control"
-                    id="logModal-timestamp"
-                    value={timestamp}
-                    onChange={(e) => setTimestamp(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="modal-footer border-0 pt-0">
-                <button
-                  type="button"
-                  className="btn btn-link text-secondary text-decoration-none"
-                  onClick={onClose}
-                >
-                  {t("cancel")}
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary d-flex align-items-center gap-2"
-                  disabled={submitting || !isValid}
-                >
-                  {submitting && (
-                    <span
-                      className="spinner-border spinner-border-sm"
-                      role="status"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{t("logEntrySubmit")}</span>
-                </button>
-              </div>
-            </form>
+          <div className="mb-0">
+            <label htmlFor="logModal-timestamp" className="form-label fw-medium">
+              {t("timestampLabel")}
+            </label>
+            <input
+              type="datetime-local"
+              className="form-control"
+              id="logModal-timestamp"
+              value={timestamp}
+              onChange={(e) => setTimestamp(e.target.value)}
+              required
+            />
           </div>
         </div>
-      </div>
-    </>
+
+        <div className="modal-footer border-0 pt-0">
+          <button
+            type="button"
+            className="btn btn-link text-secondary text-decoration-none"
+            onClick={onClose}
+          >
+            {t("cancel")}
+          </button>
+          <ModalSubmitButton
+            label={t("logEntrySubmit")}
+            submitting={submitting}
+            disabled={!isValid}
+          />
+        </div>
+      </form>
+    </Modal>
   );
 }
