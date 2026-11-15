@@ -81,7 +81,6 @@ export function LogEntryModal({
       open={open}
       onClose={onClose}
       title={t("logEntryTitle")}
-      titleId="logEntryModalLabel"
     >
       <form onSubmit={(e) => void handleSubmit(e)}>
         <div className="modal-body p-4">

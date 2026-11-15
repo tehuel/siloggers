@@ -74,7 +74,6 @@ export function TrackFormModal({
       open={open}
       onClose={onClose}
       title={isEdit ? t("editTrackTitle") : t("createTrackTitle")}
-      titleId="trackFormModalLabel"
     >
       <form onSubmit={(e) => void handleSubmit(e)}>
         <div className="modal-body p-4">

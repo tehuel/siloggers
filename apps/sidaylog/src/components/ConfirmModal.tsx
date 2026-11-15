@@ -40,7 +40,6 @@ export function ConfirmModal({
       open={open}
       onClose={onClose}
       title={t("confirmTitle")}
-      titleId="confirmModalLabel"
       titleClassName="modal-title h6"
       size="sm"
       disableClose={submitting}

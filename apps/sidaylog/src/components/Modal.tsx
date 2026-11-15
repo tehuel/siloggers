@@ -1,12 +1,11 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useId } from "react";
 import { t } from "../i18n/es.ts";
 
 interface ModalProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  titleId: string;
-  size?: "sm" | "lg";
+  size?: "sm";
   titleClassName?: string;
   disableClose?: boolean;
   children: React.ReactNode;
@@ -16,12 +15,12 @@ export function Modal({
   open,
   onClose,
   title,
-  titleId,
   size,
   titleClassName = "modal-title",
   disableClose = false,
   children,
 }: ModalProps) {
+  const titleId = useId();
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
