@@ -11,6 +11,7 @@ import {
 } from "./db.ts";
 import { t } from "./i18n/es.ts";
 import { Dashboard } from "./components/Dashboard.tsx";
+import { Icon } from "./components/Icon.tsx";
 import { TrackDetail } from "./components/TrackDetail.tsx";
 
 function parseHashTrackId(hash: string): string | null {
@@ -23,11 +24,19 @@ export function SidaylogApp() {
   const [authChecked, setAuthChecked] = useState(false);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">(() =>
+    localStorage.getItem("theme") === "light" ? "light" : "dark"
+  );
   const [activeTrackId, setActiveTrackId] = useState<string | null>(() =>
     parseHashTrackId(window.location.hash)
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-bs-theme", theme);
+    localStorage.setItem("theme", theme);
+  }, [theme]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -144,6 +153,15 @@ export function SidaylogApp() {
               {!isSyncing && isOnline && unsyncedCount === 0 && t("synced")}
             </small>
             <span className="small text-body-secondary">{user}</span>
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm d-flex align-items-center"
+              title={t("toggleTheme")}
+              aria-label={t("toggleTheme")}
+              onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+            >
+              <Icon name="circle-half" />
+            </button>
             <button
               type="button"
               className="btn btn-outline-secondary btn-sm"

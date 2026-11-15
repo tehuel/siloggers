@@ -59,8 +59,8 @@ Migrate `track/` functionality into `siloggers/apps/sidaylog` using **small vert
 **Result:** You can export all local data to JSON offline and toggle light/dark theme.
 - [x] **`src/db.ts`**: Add `exportAllData()` reading non-deleted tracks and entries from `localDb`.
 - [x] **`src/components/Dashboard.tsx`**: Add `"Exportar JSON"` button triggering `sidaylog-export-YYYY-MM-DD.json` download.
-- [ ] **`src/app.tsx`**: Add optional light/dark theme toggle in navbar persisted in `localStorage`.
-- [ ] Verify `bun run typecheck` and `bun test` pass cleanly.
+- [x] **`src/app.tsx`**: Add optional light/dark theme toggle in navbar persisted in `localStorage`.
+- [x] Verify `bun run typecheck` and `bun test` pass cleanly.
 
 ---
 
