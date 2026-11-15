@@ -62,6 +62,11 @@ export const es = {
   deleteEntryLabel: "Eliminar entrada",
   entryDeletedToast: "Entrada eliminada",
   trackDeletedToast: "Track eliminado",
+  searchPlaceholder: "Buscar tracks...",
+  clearSearch: "Limpiar búsqueda",
+  noSearchMatchesTitle: "Sin resultados",
+  noSearchMatchesBody: (query: string) =>
+    `No hay tracks que coincidan con "${query}".`,
 } as const;
 
 export const t = createTranslator(es);

@@ -52,8 +52,8 @@ Migrate `track/` functionality into `siloggers/apps/sidaylog` using **small vert
 
 ## Iteration 7: Dashboard Search & Empty States
 **Result:** You can filter tracks live by name or description and see clear empty states.
-- [ ] **`src/i18n/es.ts`**: Add search placeholder, clear label, and empty-state copy.
-- [ ] **`src/components/Dashboard.tsx`**: Add search input with clear button + empty states for zero tracks / zero matches.
+- [x] **`src/i18n/es.ts`**: Add search placeholder, clear label, and empty-state copy.
+- [x] **`src/components/Dashboard.tsx`**: Add search input with clear button + empty states for zero tracks / zero matches.
 
 ## Iteration 8: Offline JSON Export & Theme Toggle
 **Result:** You can export all local data to JSON offline and toggle light/dark theme.
