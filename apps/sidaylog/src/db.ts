@@ -16,6 +16,7 @@ export interface TrackRecord extends SyncRecord {
   chart_7d: string;
   chart_30d: string;
   chart_12m: string;
+  sort_order: number;
   created_at: string;
 }
 
@@ -33,7 +34,7 @@ class SidaylogDatabase extends Dexie {
   constructor() {
     super("sidaylog_db");
     this.version(1).stores({
-      tracks: "id, created_at, deleted, synced",
+      tracks: "id, sort_order, created_at, deleted, synced",
       entries: "id, track_id, timestamp, deleted, synced",
     });
   }
@@ -75,6 +76,7 @@ export interface CreateTrackInput {
 export async function createTrack(input: CreateTrackInput): Promise<TrackRecord> {
   const now = Date.now();
   const mode = defaultChartMode(input.type);
+  const activeCount = await localDb.tracks.where("deleted").equals(0).count();
   const record: TrackRecord = {
     id: await generateUniqueSlug(input.name),
     name: input.name.trim(),
@@ -85,6 +87,7 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
     chart_7d: mode,
     chart_30d: mode,
     chart_12m: mode,
+    sort_order: activeCount + 1,
     created_at: new Date(now).toISOString(),
     updated_at: now,
     deleted: 0,
@@ -93,6 +96,33 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
   await localDb.tracks.put(record);
   void syncWithServer();
   return record;
+}
+
+export async function reorderTracks(orderedIds: string[]): Promise<void> {
+  const now = Date.now();
+  const activeTracks = await localDb.tracks.where("deleted").equals(0).toArray();
+  const byId = new Map(activeTracks.map((track) => [track.id, track]));
+
+  const updates: TrackRecord[] = [];
+  const total = orderedIds.length;
+  for (let i = 0; i < total; i++) {
+    const id = orderedIds[i]!;
+    const track = byId.get(id);
+    const nextOrder = total - i;
+    if (track && track.sort_order !== nextOrder) {
+      updates.push({
+        ...track,
+        sort_order: nextOrder,
+        updated_at: now,
+        synced: 0,
+      });
+    }
+  }
+
+  if (updates.length > 0) {
+    await localDb.tracks.bulkPut(updates);
+    void syncWithServer();
+  }
 }
 
 export interface UpdateTrackInput {

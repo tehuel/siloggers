@@ -14,6 +14,7 @@ export const SIDAYLOG_SYNC_TABLES: readonly SyncTable[] = [
       "chart_7d",
       "chart_30d",
       "chart_12m",
+      "sort_order",
       "created_at",
     ],
   },
@@ -36,6 +37,7 @@ export function initSidaylogSchema(db: Database): void {
       chart_7d TEXT NOT NULL DEFAULT 'grid',
       chart_30d TEXT NOT NULL DEFAULT 'grid',
       chart_12m TEXT NOT NULL DEFAULT 'grid',
+      sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at INTEGER NOT NULL,
       deleted INTEGER NOT NULL DEFAULT 0

@@ -14,7 +14,9 @@ export type IconName =
   | "circle-half"
   | "download"
   | "person-circle"
-  | "box-arrow-right";
+  | "box-arrow-right"
+  | "arrow-up"
+  | "arrow-down";
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   activity: (
@@ -91,6 +93,18 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
         d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"
       />
     </>
+  ),
+  "arrow-up": (
+    <path
+      fillRule="evenodd"
+      d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
+    />
+  ),
+  "arrow-down": (
+    <path
+      fillRule="evenodd"
+      d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
+    />
   ),
 };
 

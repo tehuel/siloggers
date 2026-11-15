@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { localDb, type TrackRecord } from "../db.ts";
+import { localDb, reorderTracks, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { Icon } from "./Icon.tsx";
 import { TrackCard } from "./TrackCard.tsx";
@@ -13,10 +13,20 @@ interface DashboardProps {
 export function Dashboard({ onToast }: DashboardProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const tracks = useLiveQuery(
-    () => localDb.tracks.where("deleted").equals(0).sortBy("created_at"),
+    async () => {
+      const rows = await localDb.tracks.where("deleted").equals(0).toArray();
+      rows.sort(
+        (a, b) =>
+          (b.sort_order ?? 0) - (a.sort_order ?? 0) ||
+          b.created_at.localeCompare(a.created_at)
+      );
+      return rows;
+    },
     [],
     [] as TrackRecord[]
   );
@@ -35,6 +45,35 @@ export function Dashboard({ onToast }: DashboardProps) {
   const handleClearSearch = () => {
     setQuery("");
     searchRef.current?.focus();
+  };
+
+  const canReorder = !trimmedQuery && tracks.length > 1;
+
+  const moveTrack = (fromIndex: number, toIndex: number) => {
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex === toIndex ||
+      fromIndex >= tracks.length ||
+      toIndex >= tracks.length
+    ) {
+      return;
+    }
+    const next = [...tracks];
+    const [moved] = next.splice(fromIndex, 1);
+    if (!moved) return;
+    next.splice(toIndex, 0, moved);
+    void reorderTracks(next.map((track) => track.id));
+  };
+
+  const handleDropOn = (targetId: string) => {
+    if (draggedId && draggedId !== targetId) {
+      const fromIndex = tracks.findIndex((t) => t.id === draggedId);
+      const toIndex = tracks.findIndex((t) => t.id === targetId);
+      moveTrack(fromIndex, toIndex);
+    }
+    setDraggedId(null);
+    setDragOverId(null);
   };
 
   return (
@@ -115,8 +154,28 @@ export function Dashboard({ onToast }: DashboardProps) {
         </div>
       ) : (
         <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-          {filteredTracks.map((track) => (
-            <TrackCard key={track.id} track={track} onToast={onToast} />
+          {filteredTracks.map((track, index) => (
+            <TrackCard
+              key={track.id}
+              track={track}
+              onToast={onToast}
+              canReorder={canReorder}
+              isDragging={draggedId === track.id}
+              isDragOver={dragOverId === track.id && draggedId !== track.id}
+              canMoveUp={index > 0}
+              canMoveDown={index < filteredTracks.length - 1}
+              onDragStart={() => setDraggedId(track.id)}
+              onDragOver={() => {
+                if (dragOverId !== track.id) setDragOverId(track.id);
+              }}
+              onDrop={() => handleDropOn(track.id)}
+              onDragEnd={() => {
+                setDraggedId(null);
+                setDragOverId(null);
+              }}
+              onMoveUp={() => moveTrack(index, index - 1)}
+              onMoveDown={() => moveTrack(index, index + 1)}
+            />
           ))}
         </div>
       )}

@@ -7,9 +7,34 @@ import { Icon } from "./Icon.tsx";
 interface TrackCardProps {
   track: TrackRecord;
   onToast: (message: string) => void;
+  canReorder?: boolean;
+  isDragging?: boolean;
+  isDragOver?: boolean;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  onDragStart?: () => void;
+  onDragOver?: () => void;
+  onDrop?: () => void;
+  onDragEnd?: () => void;
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }
 
-export function TrackCard({ track, onToast }: TrackCardProps) {
+export function TrackCard({
+  track,
+  onToast,
+  canReorder = false,
+  isDragging = false,
+  isDragOver = false,
+  canMoveUp = false,
+  canMoveDown = false,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
+  onMoveUp,
+  onMoveDown,
+}: TrackCardProps) {
   const [inputValue, setInputValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -57,9 +82,32 @@ export function TrackCard({ track, onToast }: TrackCardProps) {
     }
   };
 
+  const cardClassName = [
+    "card h-100 bg-body rounded-3",
+    isDragOver ? "border border-primary" : "border-0",
+    isDragging ? "opacity-50" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div className="col">
-      <div className="card h-100 border-0 bg-body rounded-3">
+    <div
+      className="col"
+      draggable={canReorder}
+      onDragStart={onDragStart}
+      onDragOver={(e) => {
+        if (!canReorder) return;
+        e.preventDefault();
+        onDragOver?.();
+      }}
+      onDrop={(e) => {
+        if (!canReorder) return;
+        e.preventDefault();
+        onDrop?.();
+      }}
+      onDragEnd={onDragEnd}
+    >
+      <div className={cardClassName} style={canReorder ? { cursor: "grab" } : undefined}>
         <div className="card-body p-3 d-flex flex-column justify-content-between">
           <div>
             <div className="d-flex align-items-center justify-content-between gap-2">
@@ -83,9 +131,33 @@ export function TrackCard({ track, onToast }: TrackCardProps) {
                   </a>
                 </h2>
               </div>
-              <span className="text-body-secondary lh-1 flex-shrink-0" title={typeLabel}>
-                <Icon name={icon} className="fs-5" />
-              </span>
+              <div className="d-flex align-items-center gap-2 flex-shrink-0">
+                {canReorder && (
+                  <div className="d-flex d-md-none align-items-center gap-1">
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 text-body-secondary lh-1"
+                      aria-label={t("moveTrackUp")}
+                      disabled={!canMoveUp}
+                      onClick={onMoveUp}
+                    >
+                      <Icon name="arrow-up" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 text-body-secondary lh-1"
+                      aria-label={t("moveTrackDown")}
+                      disabled={!canMoveDown}
+                      onClick={onMoveDown}
+                    >
+                      <Icon name="arrow-down" />
+                    </button>
+                  </div>
+                )}
+                <span className="text-body-secondary lh-1" title={typeLabel}>
+                  <Icon name={icon} className="fs-5" />
+                </span>
+              </div>
             </div>
 
             {track.description && (
