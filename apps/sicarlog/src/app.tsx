@@ -1,4 +1,4 @@
-import "bootstrap/dist/css/bootstrap.min.css";
+import "./theme.css";
 import React, { useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -67,7 +67,10 @@ export function SicarlogApp() {
     return (
       <main className="container py-5 flex-grow-1 d-flex align-items-center justify-content-center">
         <div className="card border-0 bg-body rounded-3 p-4" style={{ maxWidth: "24rem", width: "100%" }}>
-          <h1 className="h5 mb-2">{t("appName")}</h1>
+          <div className="d-flex align-items-center gap-2 mb-2">
+            <img src="/icon.svg" alt="" width={28} height={28} className="rounded-2" />
+            <h1 className="h5 mb-0">{t("appName")}</h1>
+          </div>
           {authChecked ? (
             <>
               <h2 className="h6 text-body-secondary mb-2">{t("authRequiredTitle")}</h2>
@@ -90,9 +93,12 @@ export function SicarlogApp() {
 
   return (
     <>
-      <nav className="navbar navbar-expand bg-body border-0">
+      <nav className="navbar navbar-expand bg-body border-0 app-navbar">
         <div className="container">
-          <span className="navbar-brand fw-semibold">{t("appName")}</span>
+          <span className="navbar-brand fw-semibold d-flex align-items-center gap-2">
+            <img src="/icon.svg" alt="" width={24} height={24} className="rounded-2" />
+            {t("appName")}
+          </span>
           <div className="d-flex align-items-center gap-3">
             <small
               role="button"
@@ -117,8 +123,23 @@ export function SicarlogApp() {
       </nav>
       <main className="container py-4 flex-grow-1">
         <div className="card border-0 bg-body rounded-3 p-4">
-          <h1 className="h5 mb-2">{t("authenticatedHeading", user)}</h1>
-          <p className="text-body-secondary mb-0">{t("authenticatedBody")}</p>
+          <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <h1 className="h5 mb-0">{t("authenticatedHeading", user)}</h1>
+            <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+              {t("appTagline")}
+            </span>
+          </div>
+          <p className="text-body-secondary mb-3">{t("authenticatedBody")}</p>
+          <div>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              disabled={isSyncing}
+              onClick={() => void triggerSync()}
+            >
+              {isSyncing ? t("syncing") : t("syncNow")}
+            </button>
+          </div>
         </div>
       </main>
     </>

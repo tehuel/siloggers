@@ -11,6 +11,7 @@ export const es = {
   authenticatedBody:
     "La shell PWA offline-first está conectada y lista para sincronizar.",
   syncing: "Sincronizando…",
+  syncNow: "Sincronizar ahora",
   offline: (count: number) => `Sin conexión (${count})`,
   unsynced: (count: number) => `${count} sin sincronizar`,
   synced: "✓ Sincronizado",
