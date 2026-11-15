@@ -144,3 +144,49 @@ export async function deleteVehicle(id: string): Promise<void> {
   );
   void syncWithServer();
 }
+
+export interface SaveRefillInput {
+  vehicle_id: string;
+  date: string;
+  odometer: number;
+  volume: number;
+  total_cost: number;
+  full_tank: boolean;
+  notes?: string | null;
+}
+
+export async function saveRefill(
+  input: SaveRefillInput,
+  existingId?: string
+): Promise<RefillRecord> {
+  const now = Date.now();
+  const record: RefillRecord = {
+    id: existingId || crypto.randomUUID(),
+    vehicle_id: input.vehicle_id,
+    date: input.date,
+    odometer: input.odometer,
+    volume: input.volume,
+    total_cost: input.total_cost,
+    full_tank: input.full_tank ? 1 : 0,
+    notes: input.notes?.trim() || null,
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.refills.put(record);
+  void syncWithServer();
+  return record;
+}
+
+export async function deleteRefill(id: string): Promise<void> {
+  const existing = await localDb.refills.get(id);
+  if (!existing || existing.deleted === 1) return;
+
+  await localDb.refills.put({
+    ...existing,
+    deleted: 1,
+    updated_at: Date.now(),
+    synced: 0,
+  });
+  void syncWithServer();
+}
