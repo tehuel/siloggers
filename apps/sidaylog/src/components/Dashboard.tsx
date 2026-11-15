@@ -39,13 +39,16 @@ export function Dashboard({ onToast }: DashboardProps) {
 
   return (
     <>
-      <div className="d-flex align-items-center justify-content-end gap-2 mb-4">
+      <div className="d-flex align-items-center justify-content-between gap-2 mb-4">
         {tracks.length > 0 && (
-          <div className="input-group input-group-sm" style={{ maxWidth: "15rem" }}>
+          <div
+            className="input-group input-group-sm bg-body rounded-3 overflow-hidden"
+            style={{ maxWidth: "15rem" }}
+          >
             <input
               ref={searchRef}
               type="search"
-              className="form-control"
+              className="form-control border-0 bg-body shadow-none"
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchPlaceholder")}
               value={query}
@@ -54,7 +57,7 @@ export function Dashboard({ onToast }: DashboardProps) {
             {query ? (
               <button
                 type="button"
-                className="btn btn-outline-secondary d-flex align-items-center"
+                className="btn border-0 bg-body text-body-secondary d-flex align-items-center"
                 aria-label={t("clearSearch")}
                 title={t("clearSearch")}
                 onClick={handleClearSearch}
@@ -62,7 +65,7 @@ export function Dashboard({ onToast }: DashboardProps) {
                 <Icon name="x-lg" />
               </button>
             ) : (
-              <span className="input-group-text text-body-secondary">
+              <span className="input-group-text border-0 bg-body text-body-secondary">
                 <Icon name="search" />
               </span>
             )}
@@ -71,7 +74,7 @@ export function Dashboard({ onToast }: DashboardProps) {
 
         <button
           type="button"
-          className="btn btn-primary btn-sm d-flex align-items-center gap-1 flex-shrink-0"
+          className="btn btn-primary btn-sm d-flex align-items-center gap-1 flex-shrink-0 ms-auto"
           onClick={() => setCreateOpen(true)}
         >
           <Icon name="plus-lg" />
