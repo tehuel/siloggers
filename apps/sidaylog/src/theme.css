@@ -1,0 +1,38 @@
+@import "bootstrap/dist/css/bootstrap.min.css";
+
+[data-bs-theme="dark"] {
+  --bs-primary: #198754;
+  --bs-primary-rgb: 25, 135, 84;
+  --bs-primary-text-emphasis: #75b798;
+  --bs-primary-bg-subtle: #051b11;
+  --bs-primary-border-subtle: #0f5132;
+  --bs-link-color: #75b798;
+  --bs-link-color-rgb: 117, 183, 152;
+  --bs-link-hover-color: #93c9b0;
+  --bs-link-hover-color-rgb: 147, 201, 176;
+  --bs-focus-ring-color: rgba(25, 135, 84, 0.25);
+}
+
+.btn-primary {
+  --bs-btn-bg: #198754;
+  --bs-btn-border-color: #198754;
+  --bs-btn-hover-bg: #157347;
+  --bs-btn-hover-border-color: #146c43;
+  --bs-btn-active-bg: #146c43;
+  --bs-btn-active-border-color: #13653f;
+  --bs-btn-disabled-bg: #198754;
+  --bs-btn-disabled-border-color: #198754;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #75b798;
+  --bs-btn-border-color: #198754;
+  --bs-btn-hover-bg: #198754;
+  --bs-btn-hover-border-color: #198754;
+  --bs-btn-active-bg: #146c43;
+  --bs-btn-active-border-color: #13653f;
+}
+
+.app-navbar {
+  border-top: 3px solid var(--bs-primary);
+}
