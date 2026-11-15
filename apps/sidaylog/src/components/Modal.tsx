@@ -1,4 +1,5 @@
-import React, { useEffect, useId } from "react";
+import React, { useId } from "react";
+import { useEscapeKey } from "../hooks/useDismiss.ts";
 import { t } from "../i18n/es.ts";
 
 interface ModalProps {
@@ -21,14 +22,7 @@ export function Modal({
   children,
 }: ModalProps) {
   const titleId = useId();
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !disableClose) onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, disableClose, onClose]);
+  useEscapeKey(open && !disableClose, onClose);
 
   if (!open) return null;
 
