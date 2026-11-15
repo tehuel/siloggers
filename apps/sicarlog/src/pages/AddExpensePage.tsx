@@ -1,0 +1,150 @@
+import React, { useState } from "react";
+import type {
+  ExpenseRecord,
+  SaveExpenseInput,
+  VehicleRecord,
+} from "../db.ts";
+import { t } from "../i18n/es.ts";
+import {
+  EXPENSE_CATEGORIES,
+  getExpenseCategoryLabel,
+  todayISO,
+  type ExpenseCategory,
+} from "../types.ts";
+import { PageHeader } from "../components/PageHeader.tsx";
+
+interface AddExpensePageProps {
+  vehicle: VehicleRecord;
+  initialExpense?: ExpenseRecord;
+  onSaveExpense: (input: SaveExpenseInput, id?: string) => Promise<void>;
+}
+
+export function AddExpensePage({
+  vehicle,
+  initialExpense,
+  onSaveExpense,
+}: AddExpensePageProps) {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    const fd = new FormData(e.currentTarget);
+    const amount = Number(fd.get("amount"));
+    const description = String(fd.get("description") || "").trim();
+    const odometerRaw = String(fd.get("odometer") || "").trim();
+    if (Number.isNaN(amount) || amount <= 0 || !description) return;
+
+    setSubmitting(true);
+    try {
+      await onSaveExpense(
+        {
+          vehicle_id: vehicle.id,
+          date: String(fd.get("date") || "") || todayISO(),
+          category:
+            (fd.get("category") as ExpenseCategory) || "maintenance",
+          amount,
+          odometer: odometerRaw ? Number(odometerRaw) : null,
+          description,
+        },
+        initialExpense?.id
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <section>
+      <PageHeader
+        title={initialExpense ? t("editExpenseTitle") : t("newExpenseTitle")}
+        actionHref={initialExpense ? "#expenses" : "#stats"}
+        actionLabel={t("cancel")}
+        actionVariant="cancel"
+      />
+
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        className="card border-0 bg-body rounded-3 card-body p-4"
+      >
+        <div className="row g-3 mb-3">
+          <div className="col-6">
+            <label className="form-label small text-body-secondary">
+              {t("dateLabel")}
+            </label>
+            <input
+              type="date"
+              name="date"
+              className="form-control"
+              defaultValue={initialExpense?.date ?? todayISO()}
+              required
+            />
+          </div>
+          <div className="col-6">
+            <label className="form-label small text-body-secondary">
+              {t("categoryLabel")}
+            </label>
+            <select
+              name="category"
+              className="form-select"
+              defaultValue={initialExpense?.category ?? "maintenance"}
+            >
+              {EXPENSE_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {getExpenseCategoryLabel(cat)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="col-6">
+            <label className="form-label small text-body-secondary">
+              {t("amountWithCurrencyLabel", vehicle.currency || "$")}
+            </label>
+            <input
+              type="number"
+              name="amount"
+              step="0.01"
+              className="form-control"
+              placeholder="120.00"
+              defaultValue={initialExpense?.amount}
+              required
+            />
+          </div>
+          <div className="col-6">
+            <label className="form-label small text-body-secondary">
+              {t("odometerOptionalLabel", vehicle.distance_unit || "km")}
+            </label>
+            <input
+              type="number"
+              name="odometer"
+              step="1"
+              className="form-control"
+              placeholder="45000"
+              defaultValue={initialExpense?.odometer ?? ""}
+            />
+          </div>
+        </div>
+        <div className="mb-3">
+          <input
+            type="text"
+            name="description"
+            className="form-control"
+            placeholder={t("descriptionPlaceholder")}
+            defaultValue={initialExpense?.description ?? ""}
+            required
+          />
+        </div>
+        <div className="text-end">
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting}
+          >
+            {t("saveExpense")}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}

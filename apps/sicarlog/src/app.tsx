@@ -11,14 +11,18 @@ import {
   useToast,
 } from "@siloggers/core/ui";
 import {
+  deleteExpense,
   deleteRefill,
   deleteVehicle,
   localDb,
+  saveExpense,
   saveRefill,
   saveVehicle,
   syncTables,
   syncWithServer,
+  type ExpenseRecord,
   type RefillRecord,
+  type SaveExpenseInput,
   type SaveRefillInput,
   type SaveVehicleInput,
   type VehicleRecord,
@@ -27,8 +31,10 @@ import { VehicleDropdown } from "./components/VehicleDropdown.tsx";
 import { useActiveVehicle } from "./hooks/useActiveVehicle.ts";
 import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { t } from "./i18n/es.ts";
+import { AddExpensePage } from "./pages/AddExpensePage.tsx";
 import { AddFuelPage } from "./pages/AddFuelPage.tsx";
 import { AddVehiclePage } from "./pages/AddVehiclePage.tsx";
+import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
 import { VehicleListPage } from "./pages/VehicleListPage.tsx";
 import type { PageName } from "./types.ts";
@@ -36,6 +42,7 @@ import type { PageName } from "./types.ts";
 type ConfirmDeleteTarget =
   | { type: "vehicle"; vehicle: VehicleRecord }
   | { type: "refill"; refill: RefillRecord }
+  | { type: "expense"; expense: ExpenseRecord }
   | null;
 
 export function SicarlogApp() {
@@ -85,6 +92,21 @@ export function SicarlogApp() {
     [] as RefillRecord[]
   );
 
+  const expenses = useLiveQuery(
+    async () => {
+      if (!activeVehicleId) return [] as ExpenseRecord[];
+      const rows = await localDb.expenses
+        .where("vehicle_id")
+        .equals(activeVehicleId)
+        .filter((e) => e.deleted === 0)
+        .toArray();
+      rows.sort((a, b) => b.date.localeCompare(a.date));
+      return rows;
+    },
+    [activeVehicleId],
+    [] as ExpenseRecord[]
+  );
+
   const editingVehicle = useMemo(
     () => (editId ? vehicles.find((v) => v.id === editId) : undefined),
     [vehicles, editId]
@@ -93,6 +115,11 @@ export function SicarlogApp() {
   const editingFuelLog = useMemo(
     () => (editId ? fuelLogs.find((l) => l.id === editId) : undefined),
     [fuelLogs, editId]
+  );
+
+  const editingExpense = useMemo(
+    () => (editId ? expenses.find((e) => e.id === editId) : undefined),
+    [expenses, editId]
   );
 
   const handleSaveVehicle = async (input: SaveVehicleInput, id?: string) => {
@@ -106,6 +133,12 @@ export function SicarlogApp() {
     await saveRefill(input, id);
     showToast(t("refillSavedToast"));
     window.location.hash = "#fuel";
+  };
+
+  const handleSaveExpense = async (input: SaveExpenseInput, id?: string) => {
+    await saveExpense(input, id);
+    showToast(t("expenseSavedToast"));
+    window.location.hash = "#expenses";
   };
 
   if (!user) {
@@ -160,6 +193,25 @@ export function SicarlogApp() {
           />
         )}
 
+        {activeVehicle && currentPage === "expenses" && (
+          <ExpenseListPage
+            vehicle={activeVehicle}
+            expenses={expenses}
+            onRemoveExpense={(expense) =>
+              setConfirmTarget({ type: "expense", expense })
+            }
+          />
+        )}
+
+        {activeVehicle && currentPage === "add-expense" && (
+          <AddExpensePage
+            key={editingExpense?.id ?? "new-expense"}
+            vehicle={activeVehicle}
+            initialExpense={editingExpense}
+            onSaveExpense={handleSaveExpense}
+          />
+        )}
+
         {(currentPage === "vehicles" || currentPage === "stats") && (
           <VehicleListPage
             vehicles={vehicles}
@@ -185,7 +237,9 @@ export function SicarlogApp() {
         question={
           confirmTarget?.type === "vehicle"
             ? t("confirmDeleteVehicle", confirmTarget.vehicle.name)
-            : t("confirmDeleteRefill")
+            : confirmTarget?.type === "refill"
+              ? t("confirmDeleteRefill")
+              : t("confirmDeleteExpense")
         }
         onClose={() => setConfirmTarget(null)}
         onConfirm={async () => {
@@ -193,9 +247,12 @@ export function SicarlogApp() {
           if (confirmTarget.type === "vehicle") {
             await deleteVehicle(confirmTarget.vehicle.id);
             showToast(t("vehicleDeletedToast"));
-          } else {
+          } else if (confirmTarget.type === "refill") {
             await deleteRefill(confirmTarget.refill.id);
             showToast(t("refillDeletedToast"));
+          } else {
+            await deleteExpense(confirmTarget.expense.id);
+            showToast(t("expenseDeletedToast"));
           }
         }}
       />
