@@ -11,6 +11,7 @@ import {
 } from "./db.ts";
 import { AuthGate } from "./components/AuthGate.tsx";
 import { Dashboard } from "./components/Dashboard.tsx";
+import { Footer } from "./components/Footer.tsx";
 import { Navbar } from "./components/Navbar.tsx";
 import { Toast, useToast } from "./components/Toast.tsx";
 import { TrackDetail } from "./components/TrackDetail.tsx";
@@ -114,6 +115,7 @@ export function SidaylogApp() {
           <Dashboard onToast={showToast} />
         )}
       </main>
+      <Footer />
       <Toast message={toastMessage} onDismiss={dismissToast} />
     </>
   );
