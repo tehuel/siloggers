@@ -65,8 +65,7 @@ export const es = {
   exportJson: "Exportar JSON",
   switchToLight: "Tema claro",
   switchToDark: "Tema oscuro",
-  moveTrackUp: "Subir track",
-  moveTrackDown: "Bajar track",
+  reorderTrack: "Reordenar track",
 } as const;
 
 export const t = createTranslator(es);

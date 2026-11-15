@@ -1,4 +1,19 @@
 import React, { useMemo, useRef, useState } from "react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+  sortableKeyboardCoordinates,
+} from "@dnd-kit/sortable";
 import { useLiveQuery } from "dexie-react-hooks";
 import { localDb, reorderTracks, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
@@ -13,9 +28,16 @@ interface DashboardProps {
 export function Dashboard({ onToast }: DashboardProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [draggedId, setDraggedId] = useState<string | null>(null);
-  const [dragOverId, setDragOverId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 5 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   const tracks = useLiveQuery(
     async () => {
@@ -49,31 +71,14 @@ export function Dashboard({ onToast }: DashboardProps) {
 
   const canReorder = !trimmedQuery && tracks.length > 1;
 
-  const moveTrack = (fromIndex: number, toIndex: number) => {
-    if (
-      fromIndex < 0 ||
-      toIndex < 0 ||
-      fromIndex === toIndex ||
-      fromIndex >= tracks.length ||
-      toIndex >= tracks.length
-    ) {
-      return;
-    }
-    const next = [...tracks];
-    const [moved] = next.splice(fromIndex, 1);
-    if (!moved) return;
-    next.splice(toIndex, 0, moved);
-    void reorderTracks(next.map((track) => track.id));
-  };
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const oldIndex = tracks.findIndex((track) => track.id === active.id);
+    const newIndex = tracks.findIndex((track) => track.id === over.id);
+    if (oldIndex < 0 || newIndex < 0) return;
 
-  const handleDropOn = (targetId: string) => {
-    if (draggedId && draggedId !== targetId) {
-      const fromIndex = tracks.findIndex((t) => t.id === draggedId);
-      const toIndex = tracks.findIndex((t) => t.id === targetId);
-      moveTrack(fromIndex, toIndex);
-    }
-    setDraggedId(null);
-    setDragOverId(null);
+    const next = arrayMove(tracks, oldIndex, newIndex);
+    void reorderTracks(next.map((track) => track.id));
   };
 
   return (
@@ -153,31 +158,27 @@ export function Dashboard({ onToast }: DashboardProps) {
           </div>
         </div>
       ) : (
-        <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
-          {filteredTracks.map((track, index) => (
-            <TrackCard
-              key={track.id}
-              track={track}
-              onToast={onToast}
-              canReorder={canReorder}
-              isDragging={draggedId === track.id}
-              isDragOver={dragOverId === track.id && draggedId !== track.id}
-              canMoveUp={index > 0}
-              canMoveDown={index < filteredTracks.length - 1}
-              onDragStart={() => setDraggedId(track.id)}
-              onDragOver={() => {
-                if (dragOverId !== track.id) setDragOverId(track.id);
-              }}
-              onDrop={() => handleDropOn(track.id)}
-              onDragEnd={() => {
-                setDraggedId(null);
-                setDragOverId(null);
-              }}
-              onMoveUp={() => moveTrack(index, index - 1)}
-              onMoveDown={() => moveTrack(index, index + 1)}
-            />
-          ))}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEnd}
+        >
+          <SortableContext
+            items={filteredTracks.map((track) => track.id)}
+            strategy={rectSortingStrategy}
+          >
+            <div className="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+              {filteredTracks.map((track) => (
+                <TrackCard
+                  key={track.id}
+                  track={track}
+                  onToast={onToast}
+                  canReorder={canReorder}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       )}
 
       <TrackFormModal open={createOpen} onClose={() => setCreateOpen(false)} />

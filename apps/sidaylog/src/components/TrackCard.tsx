@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { createEntry, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
@@ -8,35 +10,28 @@ interface TrackCardProps {
   track: TrackRecord;
   onToast: (message: string) => void;
   canReorder?: boolean;
-  isDragging?: boolean;
-  isDragOver?: boolean;
-  canMoveUp?: boolean;
-  canMoveDown?: boolean;
-  onDragStart?: () => void;
-  onDragOver?: () => void;
-  onDrop?: () => void;
-  onDragEnd?: () => void;
-  onMoveUp?: () => void;
-  onMoveDown?: () => void;
 }
 
 export function TrackCard({
   track,
   onToast,
   canReorder = false,
-  isDragging = false,
-  isDragOver = false,
-  canMoveUp = false,
-  canMoveDown = false,
-  onDragStart,
-  onDragOver,
-  onDrop,
-  onDragEnd,
-  onMoveUp,
-  onMoveDown,
 }: TrackCardProps) {
   const [inputValue, setInputValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: track.id,
+    disabled: !canReorder,
+  });
 
   const icon = getTrackIcon(track.type);
   const typeLabel = getTrackTypeLabel(track.type);
@@ -82,36 +77,36 @@ export function TrackCard({
     }
   };
 
-  const cardClassName = [
-    "card h-100 bg-body rounded-3",
-    isDragOver ? "border border-primary" : "border-0",
-    isDragging ? "opacity-50" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const colStyle: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 3 : undefined,
+  };
 
   return (
-    <div
-      className="col"
-      draggable={canReorder}
-      onDragStart={onDragStart}
-      onDragOver={(e) => {
-        if (!canReorder) return;
-        e.preventDefault();
-        onDragOver?.();
-      }}
-      onDrop={(e) => {
-        if (!canReorder) return;
-        e.preventDefault();
-        onDrop?.();
-      }}
-      onDragEnd={onDragEnd}
-    >
-      <div className={cardClassName} style={canReorder ? { cursor: "grab" } : undefined}>
+    <div ref={setNodeRef} style={colStyle} className="col">
+      <div className={`card h-100 border-0 bg-body rounded-3 ${isDragging ? "opacity-50 shadow-sm" : ""}`.trim()}>
         <div className="card-body p-3 d-flex flex-column justify-content-between">
           <div>
             <div className="d-flex align-items-center justify-content-between gap-2">
               <div className="d-flex align-items-center gap-2 text-truncate flex-grow-1">
+                {canReorder && (
+                  <button
+                    ref={setActivatorNodeRef}
+                    type="button"
+                    className="btn btn-link btn-sm p-0 text-body-secondary lh-1 flex-shrink-0"
+                    aria-label={t("reorderTrack")}
+                    title={t("reorderTrack")}
+                    style={{
+                      cursor: isDragging ? "grabbing" : "grab",
+                      touchAction: "none",
+                    }}
+                    {...attributes}
+                    {...listeners}
+                  >
+                    <Icon name="grip-vertical" />
+                  </button>
+                )}
                 {track.color && (
                   <span
                     className="rounded-circle flex-shrink-0 d-inline-block"
@@ -131,33 +126,9 @@ export function TrackCard({
                   </a>
                 </h2>
               </div>
-              <div className="d-flex align-items-center gap-2 flex-shrink-0">
-                {canReorder && (
-                  <div className="d-flex d-md-none align-items-center gap-1">
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0 text-body-secondary lh-1"
-                      aria-label={t("moveTrackUp")}
-                      disabled={!canMoveUp}
-                      onClick={onMoveUp}
-                    >
-                      <Icon name="arrow-up" />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0 text-body-secondary lh-1"
-                      aria-label={t("moveTrackDown")}
-                      disabled={!canMoveDown}
-                      onClick={onMoveDown}
-                    >
-                      <Icon name="arrow-down" />
-                    </button>
-                  </div>
-                )}
-                <span className="text-body-secondary lh-1" title={typeLabel}>
-                  <Icon name={icon} className="fs-5" />
-                </span>
-              </div>
+              <span className="text-body-secondary lh-1 flex-shrink-0" title={typeLabel}>
+                <Icon name={icon} className="fs-5" />
+              </span>
             </div>
 
             {track.description && (

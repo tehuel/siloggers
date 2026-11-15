@@ -15,8 +15,7 @@ export type IconName =
   | "download"
   | "person-circle"
   | "box-arrow-right"
-  | "arrow-up"
-  | "arrow-down";
+  | "grip-vertical";
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   activity: (
@@ -94,17 +93,8 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
       />
     </>
   ),
-  "arrow-up": (
-    <path
-      fillRule="evenodd"
-      d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"
-    />
-  ),
-  "arrow-down": (
-    <path
-      fillRule="evenodd"
-      d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"
-    />
+  "grip-vertical": (
+    <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0" />
   ),
 };
 
