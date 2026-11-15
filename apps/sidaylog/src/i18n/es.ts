@@ -54,6 +54,14 @@ export const es = {
   editTrackTitle: "Editar track",
   saveChanges: "Guardar cambios",
   trackUpdatedToast: "Track actualizado",
+  deleteAction: "Eliminar",
+  confirmTitle: "Confirmar",
+  confirmDeleteEntry: "¿Eliminar entrada?",
+  confirmDeleteTrack: (name: string) =>
+    `¿Eliminar "${name}" y todas sus entradas?`,
+  deleteEntryLabel: "Eliminar entrada",
+  entryDeletedToast: "Entrada eliminada",
+  trackDeletedToast: "Track eliminado",
 } as const;
 
 export const t = createTranslator(es);

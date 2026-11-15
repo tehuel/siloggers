@@ -44,11 +44,11 @@ Migrate `track/` functionality into `siloggers/apps/sidaylog` using **small vert
 
 ## Iteration 6: Delete Entries & Delete Tracks (Soft-Delete Cascade)
 **Result:** You can safely delete individual entries or entire tracks with confirmation, syncing tombstones cleanly.
-- [ ] **`src/db.ts`**: Add `deleteEntry(entryId)` and `deleteTrack(id)` (Dexie `rw` transaction soft-deleting the track and all its non-deleted `entries`).
-- [ ] **`src/i18n/es.ts`**: Add confirmation prompts and delete toast messages.
-- [ ] **`src/components/ConfirmModal.tsx`**: Reusable controlled confirmation modal.
-- [ ] **`src/components/TrackDetail.tsx`**: Wire entry delete buttons and track `"Eliminar"` button (navigating back to `#/` after delete).
-- [ ] **`test/schema.test.ts`**: Verify soft-deleted tracks and entries sync via `/api/sync` without foreign-key errors.
+- [x] **`src/db.ts`**: Add `deleteEntry(entryId)` and `deleteTrack(id)` (Dexie `rw` transaction soft-deleting the track and all its non-deleted `entries`).
+- [x] **`src/i18n/es.ts`**: Add confirmation prompts and delete toast messages.
+- [x] **`src/components/ConfirmModal.tsx`**: Reusable controlled confirmation modal.
+- [x] **`src/components/TrackDetail.tsx`**: Wire entry delete buttons and track `"Eliminar"` button (navigating back to `#/` after delete).
+- [x] **`test/schema.test.ts`**: Verify soft-deleted tracks and entries sync via `/api/sync` without foreign-key errors.
 
 ## Iteration 7: Dashboard Search & Empty States
 **Result:** You can filter tracks live by name or description and see clear empty states.

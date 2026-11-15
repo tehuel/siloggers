@@ -144,3 +144,49 @@ export async function createEntry(input: CreateEntryInput): Promise<EntryRecord>
   void syncWithServer();
   return record;
 }
+
+export async function deleteEntry(entryId: string): Promise<void> {
+  const existing = await localDb.entries.get(entryId);
+  if (!existing || existing.deleted === 1) return;
+
+  await localDb.entries.put({
+    ...existing,
+    deleted: 1,
+    updated_at: Date.now(),
+    synced: 0,
+  });
+  void syncWithServer();
+}
+
+export async function deleteTrack(id: string): Promise<void> {
+  const now = Date.now();
+  await localDb.transaction("rw", localDb.tracks, localDb.entries, async () => {
+    const existing = await localDb.tracks.get(id);
+    if (!existing || existing.deleted === 1) return;
+
+    await localDb.tracks.put({
+      ...existing,
+      deleted: 1,
+      updated_at: now,
+      synced: 0,
+    });
+
+    const entries = await localDb.entries
+      .where("track_id")
+      .equals(id)
+      .filter((e) => e.deleted === 0)
+      .toArray();
+
+    if (entries.length > 0) {
+      await localDb.entries.bulkPut(
+        entries.map((e) => ({
+          ...e,
+          deleted: 1,
+          updated_at: now,
+          synced: 0,
+        }))
+      );
+    }
+  });
+  void syncWithServer();
+}

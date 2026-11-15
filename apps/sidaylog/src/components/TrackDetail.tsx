@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { localDb, type EntryRecord } from "../db.ts";
+import { deleteEntry, deleteTrack, localDb, type EntryRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackIcon, type TrackType } from "../types.ts";
+import { ConfirmModal } from "./ConfirmModal.tsx";
 import { Icon } from "./Icon.tsx";
 import { LogEntryModal } from "./LogEntryModal.tsx";
 import { TrackFormModal } from "./TrackFormModal.tsx";
@@ -34,9 +35,15 @@ interface TrackDetailProps {
   onToast: (message: string) => void;
 }
 
+type ConfirmTarget =
+  | { type: "track" }
+  | { type: "entry"; entryId: string }
+  | null;
+
 export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
   const [logOpen, setLogOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
   const track = useLiveQuery(
     async () => {
       const found = await localDb.tracks.get(trackId);
@@ -105,14 +112,24 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
           )}
         </div>
 
-        <button
-          type="button"
-          className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 flex-shrink-0"
-          onClick={() => setEditOpen(true)}
-        >
-          <Icon name="pencil" />
-          <span>{t("editTrack")}</span>
-        </button>
+        <div className="d-flex align-items-center gap-2 flex-shrink-0">
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1"
+            onClick={() => setEditOpen(true)}
+          >
+            <Icon name="pencil" />
+            <span>{t("editTrack")}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm d-flex align-items-center gap-1"
+            onClick={() => setConfirmTarget({ type: "track" })}
+          >
+            <Icon name="trash3" />
+            <span>{t("deleteAction")}</span>
+          </button>
+        </div>
       </div>
 
       <div className="mb-4">
@@ -161,6 +178,16 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
                   )}
                   {entry.note && <span className="text-break">{entry.note}</span>}
                 </div>
+
+                <button
+                  type="button"
+                  className="btn btn-link link-danger p-1 text-decoration-none lh-1 flex-shrink-0"
+                  title={t("deleteEntryLabel")}
+                  aria-label={t("deleteEntryLabel")}
+                  onClick={() => setConfirmTarget({ type: "entry", entryId: entry.id })}
+                >
+                  <Icon name="trash3" />
+                </button>
               </div>
             ))}
           </div>
@@ -179,6 +206,27 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         open={editOpen}
         onClose={() => setEditOpen(false)}
         onToast={onToast}
+      />
+
+      <ConfirmModal
+        open={confirmTarget !== null}
+        question={
+          confirmTarget?.type === "track"
+            ? t("confirmDeleteTrack", track.name)
+            : t("confirmDeleteEntry")
+        }
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={async () => {
+          if (!confirmTarget) return;
+          if (confirmTarget.type === "track") {
+            await deleteTrack(track.id);
+            onToast(t("trackDeletedToast"));
+            window.location.hash = "#/";
+          } else {
+            await deleteEntry(confirmTarget.entryId);
+            onToast(t("entryDeletedToast"));
+          }
+        }}
       />
     </div>
   );

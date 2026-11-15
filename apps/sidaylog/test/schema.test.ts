@@ -58,4 +58,98 @@ describe("sidaylog schema & sync", () => {
     expect(data.tables.tracks).toHaveLength(1);
     expect(data.tables.entries).toHaveLength(1);
   });
+
+  test("syncs soft-deleted tracks and entries without foreign key errors", async () => {
+    const db = openDatabase(":memory:");
+    initSidaylogSchema(db);
+
+    const app = new Hono();
+    app.route("/api", createSyncRouter(db, SIDAYLOG_SYNC_TABLES));
+
+    const createRes = await app.request("/api/sync", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Remote-User": "alice",
+      },
+      body: JSON.stringify({
+        since: 0,
+        tables: {
+          tracks: [
+            {
+              id: "meditar",
+              name: "Meditar",
+              type: "habit",
+              chart_dashboard: "grid",
+              chart_7d: "grid",
+              chart_30d: "grid",
+              chart_12m: "grid",
+              created_at: "2026-11-14T00:00:00.000Z",
+              updated_at: 1000,
+              deleted: 0,
+            },
+          ],
+          entries: [
+            {
+              id: "ev1",
+              track_id: "meditar",
+              value: null,
+              note: "10m",
+              timestamp: "2026-11-14T08:00:00.000Z",
+              updated_at: 1000,
+              deleted: 0,
+            },
+          ],
+        },
+      }),
+    });
+    expect(createRes.status).toBe(200);
+
+    const deleteRes = await app.request("/api/sync", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Remote-User": "alice",
+      },
+      body: JSON.stringify({
+        since: 1000,
+        tables: {
+          tracks: [
+            {
+              id: "meditar",
+              name: "Meditar",
+              type: "habit",
+              chart_dashboard: "grid",
+              chart_7d: "grid",
+              chart_30d: "grid",
+              chart_12m: "grid",
+              created_at: "2026-11-14T00:00:00.000Z",
+              updated_at: 2000,
+              deleted: 1,
+            },
+          ],
+          entries: [
+            {
+              id: "ev1",
+              track_id: "meditar",
+              value: null,
+              note: "10m",
+              timestamp: "2026-11-14T08:00:00.000Z",
+              updated_at: 2000,
+              deleted: 1,
+            },
+          ],
+        },
+      }),
+    });
+    expect(deleteRes.status).toBe(200);
+    const deleteData = (await deleteRes.json()) as {
+      tables: {
+        tracks: Array<{ id: string; deleted: number }>;
+        entries: Array<{ id: string; deleted: number }>;
+      };
+    };
+    expect(deleteData.tables.tracks[0]?.deleted).toBe(1);
+    expect(deleteData.tables.entries[0]?.deleted).toBe(1);
+  });
 });
