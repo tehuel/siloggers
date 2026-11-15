@@ -1,19 +1,8 @@
 import React, { useState } from "react";
 import { createEntry, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { getTrackIcon, type TrackType } from "../types.ts";
+import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
 import { Icon } from "./Icon.tsx";
-
-function getTrackTypeLabel(type: TrackType): string {
-  switch (type) {
-    case "habit":
-      return t("trackTypeHabit");
-    case "numeric":
-      return t("trackTypeNumeric");
-    case "text":
-      return t("trackTypeText");
-  }
-}
 
 interface TrackCardProps {
   track: TrackRecord;

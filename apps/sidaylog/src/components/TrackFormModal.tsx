@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { createTrack, updateTrack, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
+  getTrackTypeLabel,
   TRACK_COLORS,
   TRACK_TYPES,
   type TrackType,
@@ -13,17 +14,6 @@ interface TrackFormModalProps {
   onClose: () => void;
   track?: TrackRecord;
   onToast?: (message: string) => void;
-}
-
-function getTypeLabel(type: TrackType): string {
-  switch (type) {
-    case "habit":
-      return t("trackTypeHabit");
-    case "numeric":
-      return t("trackTypeNumeric");
-    case "text":
-      return t("trackTypeText");
-  }
 }
 
 export function TrackFormModal({ open, onClose, track, onToast }: TrackFormModalProps) {
@@ -150,7 +140,7 @@ export function TrackFormModal({ open, onClose, track, onToast }: TrackFormModal
                             htmlFor={`track-type-${item.value}`}
                           >
                             <Icon name={item.icon} />
-                            <span>{getTypeLabel(item.value)}</span>
+                            <span>{getTrackTypeLabel(item.value)}</span>
                           </label>
                         </React.Fragment>
                       ))}

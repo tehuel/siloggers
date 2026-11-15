@@ -2,22 +2,11 @@ import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { deleteEntry, deleteTrack, localDb, type EntryRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { getTrackIcon, type TrackType } from "../types.ts";
+import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
 import { ConfirmModal } from "./ConfirmModal.tsx";
 import { Icon } from "./Icon.tsx";
 import { LogEntryModal } from "./LogEntryModal.tsx";
 import { TrackFormModal } from "./TrackFormModal.tsx";
-
-function getTrackTypeLabel(type: TrackType): string {
-  switch (type) {
-    case "habit":
-      return t("trackTypeHabit");
-    case "numeric":
-      return t("trackTypeNumeric");
-    case "text":
-      return t("trackTypeText");
-  }
-}
 
 function formatEntryDate(timestamp: string): string {
   const date = new Date(timestamp);

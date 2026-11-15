@@ -1,3 +1,5 @@
+import { t } from "./i18n/es.ts";
+
 export type TrackType = "habit" | "numeric" | "text";
 
 export type ChartMode = "grid" | "bars" | "line";
@@ -35,4 +37,15 @@ export function parseTrackColor(raw: unknown): string | null {
 
 export function getTrackIcon(type: TrackType): string {
   return TRACK_TYPES.find((t) => t.value === type)?.icon ?? "activity";
+}
+
+export function getTrackTypeLabel(type: TrackType): string {
+  switch (type) {
+    case "habit":
+      return t("trackTypeHabit");
+    case "numeric":
+      return t("trackTypeNumeric");
+    case "text":
+      return t("trackTypeText");
+  }
 }
