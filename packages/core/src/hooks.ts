@@ -1,0 +1,143 @@
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import type { Table } from "dexie";
+import { useLiveQuery } from "dexie-react-hooks";
+import {
+  clearLocalSession,
+  getCachedUser,
+  syncAuthSession,
+} from "./sync.ts";
+
+/**
+ * Manages cached/verified user session, online/offline state,
+ * manual/automatic sync, and unsynced local record count across Dexie tables.
+ */
+export function useAuthSync(
+  tables: readonly Table<any, string>[],
+  syncWithServer: () => Promise<boolean>
+) {
+  const [user, setUser] = useState<string | null>(() => getCachedUser());
+  const [authChecked, setAuthChecked] = useState(false);
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const unsyncedCount = useLiveQuery(
+    async () => {
+      const counts = await Promise.all(
+        tables.map((table) => table.where("synced").equals(0).count())
+      );
+      return counts.reduce((sum, c) => sum + c, 0);
+    },
+    [tables],
+    0
+  );
+
+  const triggerSync = useCallback(async () => {
+    setIsSyncing(true);
+    await syncWithServer();
+    setIsSyncing(false);
+  }, [syncWithServer]);
+
+  const checkSession = useCallback(async () => {
+    const nextUser = await syncAuthSession(tables);
+    setUser(nextUser);
+    setAuthChecked(true);
+    if (nextUser) {
+      void triggerSync();
+    }
+  }, [tables, triggerSync]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      setIsOnline(true);
+      void checkSession();
+    };
+    const onOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    void checkSession();
+
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [checkSession]);
+
+  const logout = useCallback(async () => {
+    await clearLocalSession(tables);
+    setUser(null);
+  }, [tables]);
+
+  return {
+    user,
+    authChecked,
+    isOnline,
+    isSyncing,
+    unsyncedCount,
+    triggerSync,
+    checkSession,
+    logout,
+  };
+}
+
+export type Theme = "dark" | "light";
+
+/**
+ * Persists and applies the Bootstrap color theme (`data-bs-theme`).
+ */
+export function useTheme() {
+  const [theme, setTheme] = useState<Theme>(() =>
+    localStorage.getItem("theme") === "light" ? "light" : "dark"
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-bs-theme", theme);
+    localStorage.setItem("theme", theme);
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }, []);
+
+  return { theme, toggleTheme };
+}
+
+/**
+ * Calls `onEscape` when the Escape key is pressed while `active` is true.
+ */
+export function useEscapeKey(active: boolean, onEscape: () => void) {
+  const onEscapeRef = useRef(onEscape);
+  onEscapeRef.current = onEscape;
+
+  useEffect(() => {
+    if (!active) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onEscapeRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [active]);
+}
+
+/**
+ * Calls `onClickOutside` on pointerdown outside `ref` while `active` is true.
+ */
+export function useClickOutside(
+  ref: RefObject<HTMLElement | null>,
+  active: boolean,
+  onClickOutside: () => void
+) {
+  const onClickOutsideRef = useRef(onClickOutside);
+  onClickOutsideRef.current = onClickOutside;
+
+  useEffect(() => {
+    if (!active) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        onClickOutsideRef.current();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [ref, active]);
+}

@@ -1,10 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import {
-  clearLocalSession,
-  createSync,
-  syncAuthSession,
-  type SyncRecord,
-} from "@siloggers/core/sync";
+import { createSync, type SyncRecord } from "@siloggers/core/sync";
 import { defaultChartMode, type TrackType } from "./types.ts";
 
 export interface TrackRecord extends SyncRecord {
@@ -44,8 +39,6 @@ export const localDb = new SidaylogDatabase();
 export const syncTables = [localDb.tracks, localDb.entries] as const;
 
 export const syncWithServer = createSync(syncTables);
-export const refreshAuthSession = () => syncAuthSession(syncTables);
-export const clearSession = () => clearLocalSession(syncTables);
 
 function slugify(text: string): string {
   const slug = text

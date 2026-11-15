@@ -1,15 +1,15 @@
 import "./theme.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { useAuthSync, useTheme } from "@siloggers/core/hooks";
 import { AuthGate } from "./components/AuthGate.tsx";
 import { Dashboard } from "./components/Dashboard.tsx";
 import { Footer } from "./components/Footer.tsx";
 import { Navbar } from "./components/Navbar.tsx";
 import { Toast, useToast } from "./components/Toast.tsx";
 import { TrackDetail } from "./components/TrackDetail.tsx";
-import { useAuthSync } from "./hooks/useAuthSync.ts";
+import { syncTables, syncWithServer } from "./db.ts";
 import { useHashTrackId } from "./hooks/useHashRoute.ts";
-import { useTheme } from "./hooks/useTheme.ts";
 
 export function SidaylogApp() {
   const {
@@ -21,7 +21,7 @@ export function SidaylogApp() {
     triggerSync,
     checkSession,
     logout,
-  } = useAuthSync();
+  } = useAuthSync(syncTables, syncWithServer);
   const { theme, toggleTheme } = useTheme();
   const activeTrackId = useHashTrackId();
   const { message: toastMessage, showToast, dismissToast } = useToast();

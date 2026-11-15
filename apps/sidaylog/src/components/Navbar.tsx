@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { useClickOutside, useEscapeKey } from "../hooks/useDismiss.ts";
+import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
 import { t } from "../i18n/es.ts";
 import { Icon } from "./Icon.tsx";
 

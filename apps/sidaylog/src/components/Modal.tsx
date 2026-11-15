@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { useEscapeKey } from "../hooks/useDismiss.ts";
+import { useEscapeKey } from "@siloggers/core/hooks";
 import { t } from "../i18n/es.ts";
 
 interface ModalProps {
