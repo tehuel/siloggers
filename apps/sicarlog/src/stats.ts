@@ -12,9 +12,13 @@ export function calcConsumption(
   consumptionUnit: ConsumptionUnit = "L/100km"
 ): number | null {
   if (distance <= 0 || volume <= 0) return null;
-  return consumptionUnit === "L/100km"
-    ? (volume / distance) * 100
-    : distance / volume;
+  switch (consumptionUnit) {
+    case "L/100km":
+      return (volume / distance) * 100;
+    case "km/L":
+    case "MPG":
+      return distance / volume;
+  }
 }
 
 export interface RefillMetrics {

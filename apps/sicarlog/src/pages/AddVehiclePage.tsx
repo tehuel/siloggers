@@ -3,7 +3,7 @@ import type { SaveVehicleInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
   CONSUMPTION_UNITS,
-  type ConsumptionUnit,
+  parseConsumptionUnit,
   type DistanceUnit,
   type VolumeUnit,
 } from "../types.ts";
@@ -51,11 +51,9 @@ export function AddVehiclePage({
                     : "km",
                 volume_unit:
                   (fd.get("volumeUnit") as VolumeUnit) === "gal" ? "gal" : "L",
-                consumption_unit: CONSUMPTION_UNITS.includes(
-                  fd.get("consumptionUnit") as ConsumptionUnit
-                )
-                  ? (fd.get("consumptionUnit") as ConsumptionUnit)
-                  : "L/100km",
+                consumption_unit: parseConsumptionUnit(
+                  fd.get("consumptionUnit")
+                ),
                 currency: String(fd.get("currency") || "").trim() || "$",
               }),
         },

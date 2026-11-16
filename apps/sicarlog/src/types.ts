@@ -18,6 +18,13 @@ export type VolumeUnit = "L" | "gal";
 export const CONSUMPTION_UNITS = ["L/100km", "km/L", "MPG"] as const;
 export type ConsumptionUnit = (typeof CONSUMPTION_UNITS)[number];
 
+export function parseConsumptionUnit(raw: unknown): ConsumptionUnit {
+  const val = String(raw ?? "").trim();
+  return CONSUMPTION_UNITS.includes(val as ConsumptionUnit)
+    ? (val as ConsumptionUnit)
+    : "L/100km";
+}
+
 export const EXPENSE_CATEGORIES = [
   "maintenance",
   "repair",
@@ -30,8 +37,8 @@ export const EXPENSE_CATEGORIES = [
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
-export function getExpenseCategoryLabel(category: string): string {
-  switch (category as ExpenseCategory) {
+export function getExpenseCategoryLabel(category: ExpenseCategory): string {
+  switch (category) {
     case "maintenance":
       return t("categoryMaintenance");
     case "repair":
@@ -45,7 +52,6 @@ export function getExpenseCategoryLabel(category: string): string {
     case "parking":
       return t("categoryParking");
     case "other":
-    default:
       return t("categoryOther");
   }
 }
