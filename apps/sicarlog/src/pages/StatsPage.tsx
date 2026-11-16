@@ -47,7 +47,7 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
           />
           <StatCard
             label={t("totalFuelCostLabel")}
-            value={`${vehicle.currency}${stats.fuelCost.toFixed(2)}`}
+            value={`$${stats.fuelCost.toFixed(2)}`}
           />
           <StatCard
             label={t("totalVolumeLabel")}
@@ -71,7 +71,7 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
         <div className="row g-3">
           <StatCard
             label={t("totalExpensesLabel")}
-            value={`${vehicle.currency}${stats.expenseCost.toFixed(2)}`}
+            value={`$${stats.expenseCost.toFixed(2)}`}
           />
           <StatCard
             label={t("loggedExpensesLabel")}

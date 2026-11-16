@@ -30,22 +30,16 @@ export function AddVehiclePage({
     const name = String(fd.get("name") || "").trim();
     if (!name) return;
 
-    const yearRaw = Number(fd.get("year"));
-
     setSubmitting(true);
     try {
       await onSaveVehicle(
         {
           name,
-          make: String(fd.get("make") || "").trim() || null,
-          model: String(fd.get("model") || "").trim() || null,
-          year: Number.isFinite(yearRaw) && yearRaw > 0 ? yearRaw : null,
           ...(isEdit
             ? {}
             : {
                 consumption_unit:
                   (fd.get("consumptionUnit") as ConsumptionUnit) || "L/100km",
-                currency: String(fd.get("currency") || "").trim() || "$",
               }),
         },
         initialVehicle?.id
@@ -71,7 +65,7 @@ export function AddVehiclePage({
         className="card border-0 bg-body rounded-3 card-body p-4"
       >
         <div className="row g-3 mb-3">
-          <div className="col-12 col-sm-6">
+          <div className={isEdit ? "col-12" : "col-12 col-sm-6"}>
             <label className="form-label small text-body-secondary">
               {t("vehicleNameLabel")}
             </label>
@@ -84,80 +78,26 @@ export function AddVehiclePage({
               required
             />
           </div>
-          <div className="col-12 col-sm-6">
-            <label className="form-label small text-body-secondary">
-              {t("yearLabel")}
-            </label>
-            <input
-              type="number"
-              name="year"
-              className="form-control"
-              placeholder={String(new Date().getFullYear())}
-              defaultValue={
-                initialVehicle
-                  ? (initialVehicle.year ?? "")
-                  : String(new Date().getFullYear())
-              }
-            />
-          </div>
-          <div className="col-12 col-sm-6">
-            <label className="form-label small text-body-secondary">
-              {t("makeLabel")}
-            </label>
-            <input
-              type="text"
-              name="make"
-              className="form-control"
-              placeholder={t("makePlaceholder")}
-              defaultValue={initialVehicle?.make ?? ""}
-            />
-          </div>
-          <div className="col-12 col-sm-6">
-            <label className="form-label small text-body-secondary">
-              {t("modelLabel")}
-            </label>
-            <input
-              type="text"
-              name="model"
-              className="form-control"
-              placeholder={t("modelPlaceholder")}
-              defaultValue={initialVehicle?.model ?? ""}
-            />
-          </div>
           {!isEdit && (
-            <>
-              <div className="col-12 col-sm-6">
-                <label className="form-label small text-body-secondary">
-                  {t("consumptionUnitLabel")}
-                </label>
-                <select
-                  name="consumptionUnit"
-                  className="form-select"
-                  defaultValue="L/100km"
-                >
-                  {CONSUMPTION_UNITS.map((unit) => {
-                    const { distance, volume } = getVehicleUnits(unit);
-                    return (
-                      <option key={unit} value={unit}>
-                        {`${distance}, ${volume} (${unit})`}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-              <div className="col-12 col-sm-6">
-                <label className="form-label small text-body-secondary">
-                  {t("currencyLabel")}
-                </label>
-                <input
-                  type="text"
-                  name="currency"
-                  className="form-control"
-                  placeholder="$"
-                  defaultValue="$"
-                />
-              </div>
-            </>
+            <div className="col-12 col-sm-6">
+              <label className="form-label small text-body-secondary">
+                {t("consumptionUnitLabel")}
+              </label>
+              <select
+                name="consumptionUnit"
+                className="form-select"
+                defaultValue="L/100km"
+              >
+                {CONSUMPTION_UNITS.map((unit) => {
+                  const { distance, volume } = getVehicleUnits(unit);
+                  return (
+                    <option key={unit} value={unit}>
+                      {`${distance}, ${volume} (${unit})`}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
           )}
         </div>
         <div className="text-end">

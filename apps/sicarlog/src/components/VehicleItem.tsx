@@ -32,10 +32,7 @@ export function VehicleItem({
           )}
         </div>
         <small className="text-body-secondary">
-          {[vehicle.year, vehicle.make, vehicle.model]
-            .filter(Boolean)
-            .join(" ") ||
-            `${vehicle.consumption_unit} · ${vehicle.currency}`}
+          {vehicle.consumption_unit}
         </small>
       </div>
       <div className="d-inline-flex align-items-center gap-1 flex-shrink-0">

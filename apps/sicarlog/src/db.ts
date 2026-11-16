@@ -4,11 +4,7 @@ import type { ConsumptionUnit, ExpenseCategory } from "./types.ts";
 
 export interface VehicleRecord extends SyncRecord {
   name: string;
-  make?: string | null;
-  model?: string | null;
-  year?: number | null;
   consumption_unit: ConsumptionUnit;
-  currency: string;
 }
 
 export interface RefillRecord extends SyncRecord {
@@ -56,11 +52,7 @@ export const syncWithServer = createSync(syncTables);
 
 export interface SaveVehicleInput {
   name: string;
-  make?: string | null;
-  model?: string | null;
-  year?: number | null;
   consumption_unit?: ConsumptionUnit;
-  currency?: string;
 }
 
 export async function saveVehicle(
@@ -74,15 +66,9 @@ export async function saveVehicle(
   const record: VehicleRecord = {
     id: existingId || crypto.randomUUID(),
     name: input.name.trim(),
-    make: input.make?.trim() || null,
-    model: input.model?.trim() || null,
-    year: input.year ?? null,
     consumption_unit: existing
       ? existing.consumption_unit
       : (input.consumption_unit ?? "L/100km"),
-    currency: existing
-      ? existing.currency
-      : (input.currency?.trim() || "$"),
     updated_at: now,
     deleted: 0,
     synced: 0,

@@ -39,7 +39,7 @@ export function ExpenseItem({ expense, vehicle, onRemove }: ExpenseItemProps) {
       </td>
 
       <td className="py-3 text-end">
-        <strong className="fs-6">{`${vehicle.currency}${expense.amount.toFixed(2)}`}</strong>
+        <strong className="fs-6">{`$${expense.amount.toFixed(2)}`}</strong>
       </td>
 
       <td className="pe-0 py-3 text-end">

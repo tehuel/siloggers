@@ -101,7 +101,7 @@ export function AddExpensePage({
           </div>
           <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
-              {t("amountWithCurrencyLabel", vehicle.currency || "$")}
+              {t("amountLabel")}
             </label>
             <input
               type="number"

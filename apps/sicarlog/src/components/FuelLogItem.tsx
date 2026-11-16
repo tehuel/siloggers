@@ -42,7 +42,7 @@ export function FuelLogItem({
         <div className="fw-semibold">{`${log.volume} ${units.volume}`}</div>
         <div className="small text-body-secondary">
           {pricePerUnit !== null
-            ? `${vehicle.currency}${pricePerUnit.toFixed(2)}/${units.volume}`
+            ? `$${pricePerUnit.toFixed(2)}/${units.volume}`
             : "—"}
         </div>
       </td>
@@ -64,13 +64,13 @@ export function FuelLogItem({
         </div>
         <div className="small text-body-secondary">
           {pricePerDistance !== null
-            ? `${vehicle.currency}${pricePerDistance.toFixed(2)}/${units.distance}`
+            ? `$${pricePerDistance.toFixed(2)}/${units.distance}`
             : "—"}
         </div>
       </td>
 
       <td className="py-3 text-end">
-        <strong className="fs-6">{`${vehicle.currency}${log.total_cost.toFixed(2)}`}</strong>
+        <strong className="fs-6">{`$${log.total_cost.toFixed(2)}`}</strong>
       </td>
 
       <td className="pe-0 py-3 text-end">

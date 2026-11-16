@@ -103,7 +103,7 @@ export function AddFuelPage({
           </div>
           <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
-              {t("totalCostLabel", vehicle.currency || "$")}
+              {t("totalCostLabel")}
             </label>
             <input
               type="number"
