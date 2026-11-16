@@ -2,7 +2,7 @@ import React from "react";
 import { Icon } from "@siloggers/core/ui";
 import type { ExpenseRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { getExpenseCategoryLabel } from "../types.ts";
+import { getExpenseCategoryLabel, getVehicleUnits } from "../types.ts";
 
 interface ExpenseItemProps {
   expense: ExpenseRecord;
@@ -11,6 +11,8 @@ interface ExpenseItemProps {
 }
 
 export function ExpenseItem({ expense, vehicle, onRemove }: ExpenseItemProps) {
+  const units = getVehicleUnits(vehicle.consumption_unit);
+
   return (
     <tr className="text-nowrap">
       <td className="ps-0 py-3">
@@ -32,7 +34,7 @@ export function ExpenseItem({ expense, vehicle, onRemove }: ExpenseItemProps) {
 
       <td className="py-3">
         {expense.odometer
-          ? `${expense.odometer.toLocaleString()} ${vehicle.distance_unit}`
+          ? `${expense.odometer.toLocaleString()} ${units.distance}`
           : "—"}
       </td>
 

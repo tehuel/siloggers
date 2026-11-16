@@ -1,19 +1,12 @@
 import Dexie, { type Table } from "dexie";
 import { createSync, type SyncRecord } from "@siloggers/core/sync";
-import type {
-  ConsumptionUnit,
-  DistanceUnit,
-  ExpenseCategory,
-  VolumeUnit,
-} from "./types.ts";
+import type { ConsumptionUnit, ExpenseCategory } from "./types.ts";
 
 export interface VehicleRecord extends SyncRecord {
   name: string;
   make?: string | null;
   model?: string | null;
   year?: number | null;
-  distance_unit: DistanceUnit;
-  volume_unit: VolumeUnit;
   consumption_unit: ConsumptionUnit;
   currency: string;
 }
@@ -66,8 +59,6 @@ export interface SaveVehicleInput {
   make?: string | null;
   model?: string | null;
   year?: number | null;
-  distance_unit?: DistanceUnit;
-  volume_unit?: VolumeUnit;
   consumption_unit?: ConsumptionUnit;
   currency?: string;
 }
@@ -77,19 +68,15 @@ export async function saveVehicle(
   existingId?: string
 ): Promise<VehicleRecord> {
   const now = Date.now();
-  const existing = existingId ? await localDb.vehicles.get(existingId) : undefined;
+  const existing = existingId
+    ? await localDb.vehicles.get(existingId)
+    : undefined;
   const record: VehicleRecord = {
     id: existingId || crypto.randomUUID(),
     name: input.name.trim(),
     make: input.make?.trim() || null,
     model: input.model?.trim() || null,
     year: input.year ?? null,
-    distance_unit: existing
-      ? existing.distance_unit
-      : (input.distance_unit ?? "km"),
-    volume_unit: existing
-      ? existing.volume_unit
-      : (input.volume_unit ?? "L"),
     consumption_unit: existing
       ? existing.consumption_unit
       : (input.consumption_unit ?? "L/100km"),

@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import type { ExpenseRecord, RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { calcVehicleStats } from "../stats.ts";
+import { getVehicleUnits } from "../types.ts";
 import { StatCard } from "../components/StatCard.tsx";
 
 interface StatsPageProps {
@@ -11,10 +12,10 @@ interface StatsPageProps {
 }
 
 export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
-  const consumptionUnit = vehicle.consumption_unit || "L/100km";
+  const units = getVehicleUnits(vehicle.consumption_unit);
   const stats = useMemo(
-    () => calcVehicleStats(fuelLogs, expenses, consumptionUnit),
-    [fuelLogs, expenses, consumptionUnit]
+    () => calcVehicleStats(fuelLogs, expenses, units.consumption),
+    [fuelLogs, expenses, units.consumption]
   );
 
   return (
@@ -33,7 +34,7 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
         </div>
         <div className="row g-3">
           <StatCard
-            label={t("avgConsumptionLabel", consumptionUnit)}
+            label={t("avgConsumptionLabel", units.consumption)}
             value={
               stats.avgConsumption !== null
                 ? stats.avgConsumption.toFixed(2)
@@ -42,7 +43,7 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
           />
           <StatCard
             label={t("distanceTrackedLabel")}
-            value={`${stats.totalDistance.toLocaleString()} ${vehicle.distance_unit}`}
+            value={`${stats.totalDistance.toLocaleString()} ${units.distance}`}
           />
           <StatCard
             label={t("totalFuelCostLabel")}
@@ -50,7 +51,7 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
           />
           <StatCard
             label={t("totalVolumeLabel")}
-            value={`${stats.totalVolume.toFixed(2)} ${vehicle.volume_unit}`}
+            value={`${stats.totalVolume.toFixed(2)} ${units.volume}`}
           />
         </div>
       </section>

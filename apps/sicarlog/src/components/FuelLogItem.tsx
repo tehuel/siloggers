@@ -3,6 +3,7 @@ import { Icon } from "@siloggers/core/ui";
 import type { RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { calcRefillMetrics } from "../stats.ts";
+import { getVehicleUnits } from "../types.ts";
 
 interface FuelLogItemProps {
   log: RefillRecord;
@@ -17,9 +18,9 @@ export function FuelLogItem({
   vehicle,
   onRemove,
 }: FuelLogItemProps) {
-  const consumptionUnit = vehicle.consumption_unit || "L/100km";
+  const units = getVehicleUnits(vehicle.consumption_unit);
   const { pricePerUnit, distanceDelta, consumption, pricePerDistance } =
-    calcRefillMetrics(log, previousLog, consumptionUnit);
+    calcRefillMetrics(log, previousLog, units.consumption);
 
   return (
     <tr className="text-nowrap">
@@ -38,19 +39,19 @@ export function FuelLogItem({
       </td>
 
       <td className="py-3">
-        <div className="fw-semibold">{`${log.volume} ${vehicle.volume_unit}`}</div>
+        <div className="fw-semibold">{`${log.volume} ${units.volume}`}</div>
         <div className="small text-body-secondary">
           {pricePerUnit !== null
-            ? `${vehicle.currency}${pricePerUnit.toFixed(2)}/${vehicle.volume_unit}`
+            ? `${vehicle.currency}${pricePerUnit.toFixed(2)}/${units.volume}`
             : "—"}
         </div>
       </td>
 
       <td className="py-3">
-        <div className="fw-semibold">{`${log.odometer.toLocaleString()} ${vehicle.distance_unit}`}</div>
+        <div className="fw-semibold">{`${log.odometer.toLocaleString()} ${units.distance}`}</div>
         <div className="small text-body-secondary">
           {distanceDelta !== null
-            ? `+${distanceDelta.toLocaleString()} ${vehicle.distance_unit}`
+            ? `+${distanceDelta.toLocaleString()} ${units.distance}`
             : "—"}
         </div>
       </td>
@@ -58,12 +59,12 @@ export function FuelLogItem({
       <td className="py-3">
         <div className="fw-semibold">
           {consumption !== null
-            ? `${consumption.toFixed(2)} ${consumptionUnit}`
+            ? `${consumption.toFixed(2)} ${units.consumption}`
             : "—"}
         </div>
         <div className="small text-body-secondary">
           {pricePerDistance !== null
-            ? `${vehicle.currency}${pricePerDistance.toFixed(2)}/${vehicle.distance_unit}`
+            ? `${vehicle.currency}${pricePerDistance.toFixed(2)}/${units.distance}`
             : "—"}
         </div>
       </td>

@@ -24,8 +24,6 @@ describe("sicarlog schema & sync", () => {
             {
               id: "v1",
               name: "Mi Auto",
-              distance_unit: "km",
-              volume_unit: "L",
               consumption_unit: "km/L",
               currency: "$",
               updated_at: 1000,
@@ -93,8 +91,6 @@ describe("sicarlog schema & sync", () => {
             {
               id: "v1",
               name: "Mi Auto",
-              distance_unit: "km",
-              volume_unit: "L",
               consumption_unit: "km/L",
               currency: "$",
               updated_at: 1000,
@@ -144,8 +140,6 @@ describe("sicarlog schema & sync", () => {
             {
               id: "v1",
               name: "Mi Auto",
-              distance_unit: "km",
-              volume_unit: "L",
               consumption_unit: "km/L",
               currency: "$",
               updated_at: 2000,

@@ -3,9 +3,8 @@ import type { SaveVehicleInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
   CONSUMPTION_UNITS,
+  getVehicleUnits,
   type ConsumptionUnit,
-  type DistanceUnit,
-  type VolumeUnit,
 } from "../types.ts";
 import { PageHeader } from "../components/PageHeader.tsx";
 
@@ -21,7 +20,6 @@ export function AddVehiclePage({
   onSaveVehicle,
 }: AddVehiclePageProps) {
   const [submitting, setSubmitting] = useState(false);
-
   const isEdit = Boolean(initialVehicle);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -45,9 +43,6 @@ export function AddVehiclePage({
           ...(isEdit
             ? {}
             : {
-                distance_unit:
-                  (fd.get("distanceUnit") as DistanceUnit) || "km",
-                volume_unit: (fd.get("volumeUnit") as VolumeUnit) || "L",
                 consumption_unit:
                   (fd.get("consumptionUnit") as ConsumptionUnit) || "L/100km",
                 currency: String(fd.get("currency") || "").trim() || "$",
@@ -123,33 +118,7 @@ export function AddVehiclePage({
         </div>
         {!isEdit && (
           <div className="row g-2 mb-3">
-            <div className="col-6 col-sm-3">
-              <label className="form-label small text-body-secondary">
-                {t("distanceUnitLabel")}
-              </label>
-              <select
-                name="distanceUnit"
-                className="form-select"
-                defaultValue="km"
-              >
-                <option value="km">km</option>
-                <option value="mi">mi</option>
-              </select>
-            </div>
-            <div className="col-6 col-sm-3">
-              <label className="form-label small text-body-secondary">
-                {t("volumeUnitLabel")}
-              </label>
-              <select
-                name="volumeUnit"
-                className="form-select"
-                defaultValue="L"
-              >
-                <option value="L">{t("volumeUnitLiters")}</option>
-                <option value="gal">{t("volumeUnitGallons")}</option>
-              </select>
-            </div>
-            <div className="col-6 col-sm-3">
+            <div className="col-8">
               <label className="form-label small text-body-secondary">
                 {t("consumptionUnitLabel")}
               </label>
@@ -158,14 +127,17 @@ export function AddVehiclePage({
                 className="form-select"
                 defaultValue="L/100km"
               >
-                {CONSUMPTION_UNITS.map((unit) => (
-                  <option key={unit} value={unit}>
-                    {unit}
-                  </option>
-                ))}
+                {CONSUMPTION_UNITS.map((unit) => {
+                  const { distance, volume } = getVehicleUnits(unit);
+                  return (
+                    <option key={unit} value={unit}>
+                      {`${unit} (${distance}, ${volume})`}
+                    </option>
+                  );
+                })}
               </select>
             </div>
-            <div className="col-6 col-sm-3">
+            <div className="col-4">
               <label className="form-label small text-body-secondary">
                 {t("currencyLabel")}
               </label>

@@ -8,6 +8,7 @@ import { t } from "../i18n/es.ts";
 import {
   EXPENSE_CATEGORIES,
   getExpenseCategoryLabel,
+  getVehicleUnits,
   todayISO,
   type ExpenseCategory,
 } from "../types.ts";
@@ -25,6 +26,7 @@ export function AddExpensePage({
   onSaveExpense,
 }: AddExpensePageProps) {
   const [submitting, setSubmitting] = useState(false);
+  const units = getVehicleUnits(vehicle.consumption_unit);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -113,7 +115,7 @@ export function AddExpensePage({
           </div>
           <div className="col-6">
             <label className="form-label small text-body-secondary">
-              {t("odometerOptionalLabel", vehicle.distance_unit || "km")}
+              {t("odometerOptionalLabel", units.distance)}
             </label>
             <input
               type="number"

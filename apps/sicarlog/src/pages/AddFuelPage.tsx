@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import type { RefillRecord, SaveRefillInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { todayISO } from "../types.ts";
+import { getVehicleUnits, todayISO } from "../types.ts";
 import { PageHeader } from "../components/PageHeader.tsx";
 
 interface AddFuelPageProps {
@@ -16,6 +16,7 @@ export function AddFuelPage({
   onSaveRefill,
 }: AddFuelPageProps) {
   const [submitting, setSubmitting] = useState(false);
+  const units = getVehicleUnits(vehicle.consumption_unit);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -74,7 +75,7 @@ export function AddFuelPage({
           </div>
           <div className="col-6">
             <label className="form-label small text-body-secondary">
-              {t("odometerUnitLabel", vehicle.distance_unit || "km")}
+              {t("odometerUnitLabel", units.distance)}
             </label>
             <input
               type="number"
@@ -88,7 +89,7 @@ export function AddFuelPage({
           </div>
           <div className="col-6">
             <label className="form-label small text-body-secondary">
-              {t("volumeWithUnitLabel", vehicle.volume_unit || "L")}
+              {t("volumeWithUnitLabel", units.volume)}
             </label>
             <input
               type="number"

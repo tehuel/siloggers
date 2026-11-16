@@ -12,11 +12,26 @@ export const PAGES = [
 
 export type PageName = (typeof PAGES)[number];
 
-export type DistanceUnit = "km" | "mi";
-export type VolumeUnit = "L" | "gal";
-
 export const CONSUMPTION_UNITS = ["L/100km", "km/L", "MPG"] as const;
 export type ConsumptionUnit = (typeof CONSUMPTION_UNITS)[number];
+
+export function getVehicleUnits(consumptionUnit: ConsumptionUnit = "L/100km") {
+  switch (consumptionUnit) {
+    case "L/100km":
+    case "km/L":
+      return {
+        distance: "km",
+        volume: "L",
+        consumption: consumptionUnit,
+      } as const;
+    case "MPG":
+      return {
+        distance: "mi",
+        volume: "gal",
+        consumption: "MPG",
+      } as const;
+  }
+}
 
 export const EXPENSE_CATEGORIES = [
   "maintenance",
