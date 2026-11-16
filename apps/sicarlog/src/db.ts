@@ -1,6 +1,10 @@
 import Dexie, { type Table } from "dexie";
 import { createSync, type SyncRecord } from "@siloggers/core/sync";
-import type { ConsumptionUnit, ExpenseCategory } from "./types.ts";
+import type {
+  ConsumptionUnit,
+  ExpenseCategory,
+  FuelType,
+} from "./types.ts";
 
 export interface VehicleRecord extends SyncRecord {
   name: string;
@@ -14,6 +18,8 @@ export interface RefillRecord extends SyncRecord {
   volume: number;
   total_cost: number;
   full_tank: number;
+  fuel_type: FuelType;
+  station?: string | null;
   notes?: string | null;
 }
 
@@ -142,6 +148,8 @@ export interface SaveRefillInput {
   volume: number;
   total_cost: number;
   full_tank: boolean;
+  fuel_type: FuelType;
+  station?: string | null;
   notes?: string | null;
 }
 
@@ -158,6 +166,8 @@ export async function saveRefill(
     volume: input.volume,
     total_cost: input.total_cost,
     full_tank: input.full_tank ? 1 : 0,
+    fuel_type: input.fuel_type,
+    station: input.station?.trim() || null,
     notes: input.notes?.trim() || null,
     updated_at: now,
     deleted: 0,

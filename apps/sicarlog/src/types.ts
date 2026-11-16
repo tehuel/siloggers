@@ -33,6 +33,18 @@ export function getVehicleUnits(consumptionUnit: ConsumptionUnit = "L/100km") {
   }
 }
 
+export const FUEL_TYPES = ["regular", "premium"] as const;
+export type FuelType = (typeof FUEL_TYPES)[number];
+
+export function getFuelTypeLabel(fuelType: FuelType): string {
+  switch (fuelType) {
+    case "regular":
+      return t("fuelTypeRegular");
+    case "premium":
+      return t("fuelTypePremium");
+  }
+}
+
 export const EXPENSE_CATEGORIES = [
   "maintenance",
   "repair",
@@ -71,6 +83,14 @@ export function todayISO(): string {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000)
     .toISOString()
     .slice(0, 10);
+}
+
+export function toLocalDatetimeInputValue(raw?: string): string {
+  const parsed = raw ? new Date(raw) : new Date();
+  const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
 }
 
 function splitHashSegments(hash: string): string[] {

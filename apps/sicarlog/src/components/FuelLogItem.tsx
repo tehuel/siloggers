@@ -3,7 +3,20 @@ import { Icon } from "@siloggers/core/ui";
 import type { RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { calcRefillMetrics } from "../stats.ts";
-import { getVehicleUnits } from "../types.ts";
+import { getFuelTypeLabel, getVehicleUnits } from "../types.ts";
+
+function formatRefillDate(raw: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  return date.toLocaleString("es-AR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
 
 interface FuelLogItemProps {
   log: RefillRecord;
@@ -22,18 +35,23 @@ export function FuelLogItem({
   const { pricePerUnit, distanceDelta, consumption, pricePerDistance } =
     calcRefillMetrics(log, previousLog, units.consumption);
 
+  const metaParts = [
+    getFuelTypeLabel(log.fuel_type || "regular"),
+    log.station,
+    log.notes,
+    log.synced === 0 ? t("localBadge") : null,
+  ].filter(Boolean);
+
   return (
     <tr className="text-nowrap">
       <td className="ps-0 py-3">
-        <div className="fw-semibold">{log.date}</div>
-        {(log.notes || log.synced === 0) && (
+        <div className="fw-semibold">{formatRefillDate(log.date)}</div>
+        {metaParts.length > 0 && (
           <div
             className="small text-body-secondary text-truncate"
-            style={{ maxWidth: "10rem" }}
+            style={{ maxWidth: "14rem" }}
           >
-            {log.notes}
-            {log.notes && log.synced === 0 && " · "}
-            {log.synced === 0 && t("localBadge")}
+            {metaParts.join(" · ")}
           </div>
         )}
       </td>
