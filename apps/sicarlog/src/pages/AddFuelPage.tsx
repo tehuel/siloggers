@@ -207,25 +207,18 @@ export function AddFuelPage({
           </div>
         </div>
 
-        {!showOptional && (
-          <div className="mb-3">
-            <button
-              type="button"
-              className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0"
-              onClick={() => setShowOptional(true)}
-            >
-              {t("moreDetailsAction")}
-            </button>
-          </div>
-        )}
+        <div className="mb-3">
+          <button
+            type="button"
+            className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0"
+            aria-expanded={showOptional}
+            onClick={() => setShowOptional((prev) => !prev)}
+          >
+            {`${showOptional ? "−" : "+"} ${t("moreDetailsAction")}`}
+          </button>
+        </div>
 
-        <div
-          className={
-            showOptional
-              ? "row g-3 mb-3 bg-body-tertiary rounded-3 p-3 mx-0"
-              : "d-none"
-          }
-        >
+        <div className={showOptional ? "row g-3 mb-3" : "d-none"}>
           <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("fuelTypeLabel")}

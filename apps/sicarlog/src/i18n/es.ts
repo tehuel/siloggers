@@ -35,7 +35,7 @@ export const es = {
   fuelTypeNone: "Sin especificar",
   fuelTypeRegular: "Regular / Súper",
   fuelTypePremium: "Premium",
-  moreDetailsAction: "+ Más detalles",
+  moreDetailsAction: "Más detalles",
   stationLabel: "Estación",
   stationPlaceholder: "Ej: YPF, Shell...",
   notesLabel: "Notas",
