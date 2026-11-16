@@ -29,8 +29,8 @@ export interface RefillMetrics {
 }
 
 export function calcRefillMetrics(
-  log: Pick<RefillRecord, "odometer" | "volume" | "total_cost">,
-  previousLog?: Pick<RefillRecord, "odometer">,
+  log: Pick<RefillRecord, "odometer" | "volume" | "total_cost" | "full_tank">,
+  previousLog?: Pick<RefillRecord, "odometer" | "full_tank">,
   consumptionUnit: ConsumptionUnit = "L/100km"
 ): RefillMetrics {
   const pricePerUnit = log.volume > 0 ? log.total_cost / log.volume : null;
@@ -38,14 +38,16 @@ export function calcRefillMetrics(
     previousLog && log.odometer > previousLog.odometer
       ? log.odometer - previousLog.odometer
       : null;
-  const consumption =
-    distanceDelta !== null
-      ? calcConsumption(log.volume, distanceDelta, consumptionUnit)
-      : null;
-  const pricePerDistance =
-    distanceDelta !== null && distanceDelta > 0
-      ? log.total_cost / distanceDelta
-      : null;
+  const canCalcConsumption =
+    distanceDelta !== null &&
+    Boolean(log.full_tank) &&
+    Boolean(previousLog?.full_tank);
+  const consumption = canCalcConsumption
+    ? calcConsumption(log.volume, distanceDelta, consumptionUnit)
+    : null;
+  const pricePerDistance = canCalcConsumption
+    ? log.total_cost / distanceDelta
+    : null;
 
   return {
     pricePerUnit,
@@ -66,9 +68,14 @@ export interface VehicleStats {
 /**
  * Aggregates fuel and expense totals across a vehicle's history.
  * Expects `fuelLogs` ordered by `odometer` descending (most recent first).
+ * Only consecutive full-tank intervals (`log.full_tank && prev.full_tank`) are
+ * included in `avgConsumption`.
  */
 export function calcVehicleStats(
-  fuelLogs: readonly Pick<RefillRecord, "odometer" | "volume" | "total_cost">[],
+  fuelLogs: readonly Pick<
+    RefillRecord,
+    "odometer" | "volume" | "total_cost" | "full_tank"
+  >[],
   expenses: readonly Pick<ExpenseRecord, "amount">[],
   consumptionUnit: ConsumptionUnit = "L/100km"
 ): VehicleStats {
@@ -89,15 +96,31 @@ export function calcVehicleStats(
   const latest = fuelLogs[0]!;
   const oldest = fuelLogs[fuelLogs.length - 1]!;
   const totalDistance = Math.max(0, latest.odometer - oldest.odometer);
-  const volumeUsed = fuelLogs
-    .slice(0, -1)
-    .reduce((sum, log) => sum + log.volume, 0);
+
+  let validDistance = 0;
+  let validVolume = 0;
+  for (let i = 0; i < fuelLogs.length - 1; i++) {
+    const current = fuelLogs[i]!;
+    const prev = fuelLogs[i + 1]!;
+    if (
+      Boolean(current.full_tank) &&
+      Boolean(prev.full_tank) &&
+      current.odometer > prev.odometer
+    ) {
+      validDistance += current.odometer - prev.odometer;
+      validVolume += current.volume;
+    }
+  }
 
   return {
     fuelCost,
     totalVolume,
     expenseCost,
     totalDistance,
-    avgConsumption: calcConsumption(volumeUsed, totalDistance, consumptionUnit),
+    avgConsumption: calcConsumption(
+      validVolume,
+      validDistance,
+      consumptionUnit
+    ),
   };
 }
