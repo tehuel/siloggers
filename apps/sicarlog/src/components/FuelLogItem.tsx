@@ -3,7 +3,12 @@ import { Icon } from "@siloggers/core/ui";
 import type { RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { calcRefillMetrics } from "../stats.ts";
-import { getFuelTypeLabel, getVehicleUnits } from "../types.ts";
+import {
+  formatCurrency,
+  formatNumber,
+  getFuelTypeLabel,
+  getVehicleUnits,
+} from "../types.ts";
 
 function formatShortDate(raw: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
@@ -64,38 +69,36 @@ export function FuelLogItem({
       </td>
 
       <td className="py-2">
-        <div className="fw-semibold">{log.volume}</div>
+        <div className="fw-semibold">{formatNumber(log.volume, 2)}</div>
         <div className="small text-body-secondary">
           {pricePerUnit !== null
-            ? `$${Math.round(pricePerUnit).toLocaleString()}/${units.volume}`
+            ? `${formatCurrency(pricePerUnit)}/${units.volume}`
             : "—"}
         </div>
       </td>
 
       <td className="py-2">
-        <div className="fw-semibold">{log.odometer.toLocaleString()}</div>
+        <div className="fw-semibold">{formatNumber(log.odometer)}</div>
         <div className="small text-body-secondary">
           {distanceDelta !== null
-            ? `+${distanceDelta.toLocaleString()}`
+            ? `+${formatNumber(distanceDelta)}`
             : "—"}
         </div>
       </td>
 
       <td className="py-2">
         <div className="fw-semibold">
-          {consumption !== null ? consumption.toFixed(1) : "—"}
+          {consumption !== null ? formatNumber(consumption, 1) : "—"}
         </div>
         <div className="small text-body-secondary">
           {pricePerDistance !== null
-            ? `$${Math.round(pricePerDistance).toLocaleString()}/${units.distance}`
+            ? `${formatCurrency(pricePerDistance)}/${units.distance}`
             : "—"}
         </div>
       </td>
 
       <td className="py-2 text-end">
-        <strong className="fs-6">
-          {`$${Math.round(log.total_cost).toLocaleString()}`}
-        </strong>
+        <strong className="fs-6">{formatCurrency(log.total_cost)}</strong>
       </td>
 
       <td className="pe-2 py-2 text-end">

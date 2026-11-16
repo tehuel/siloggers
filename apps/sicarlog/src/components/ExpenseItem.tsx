@@ -2,7 +2,11 @@ import React from "react";
 import { Icon } from "@siloggers/core/ui";
 import type { ExpenseRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { getExpenseCategoryLabel } from "../types.ts";
+import {
+  formatCurrency,
+  formatNumber,
+  getExpenseCategoryLabel,
+} from "../types.ts";
 
 function formatShortDate(raw: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
@@ -38,13 +42,11 @@ export function ExpenseItem({ expense, onRemove }: ExpenseItemProps) {
       </td>
 
       <td className="py-2">
-        {expense.odometer ? expense.odometer.toLocaleString() : "—"}
+        {expense.odometer ? formatNumber(expense.odometer) : "—"}
       </td>
 
       <td className="py-2 text-end">
-        <strong className="fs-6">
-          {`$${Math.round(expense.amount).toLocaleString()}`}
-        </strong>
+        <strong className="fs-6">{formatCurrency(expense.amount)}</strong>
       </td>
 
       <td className="pe-2 py-2 text-end">

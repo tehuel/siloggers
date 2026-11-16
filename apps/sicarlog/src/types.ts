@@ -78,6 +78,17 @@ export function getExpenseCategoryLabel(category: ExpenseCategory): string {
 
 export const PAGE_SIZE = 10;
 
+export function formatNumber(value: number, maxDecimals = 0): string {
+  return value.toLocaleString("es-AR", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxDecimals,
+  });
+}
+
+export function formatCurrency(value: number): string {
+  return `$${Math.round(value).toLocaleString("es-AR")}`;
+}
+
 export function todayISO(): string {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000)

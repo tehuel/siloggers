@@ -2,7 +2,11 @@ import React, { useMemo } from "react";
 import type { ExpenseRecord, RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { calcVehicleStats } from "../stats.ts";
-import { getVehicleUnits } from "../types.ts";
+import {
+  formatCurrency,
+  formatNumber,
+  getVehicleUnits,
+} from "../types.ts";
 import { StatCard } from "../components/StatCard.tsx";
 
 interface StatsPageProps {
@@ -37,21 +41,21 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
             label={t("avgConsumptionLabel", units.consumption)}
             value={
               stats.avgConsumption !== null
-                ? stats.avgConsumption.toFixed(1)
+                ? formatNumber(stats.avgConsumption, 1)
                 : "—"
             }
           />
           <StatCard
             label={t("distanceTrackedLabel")}
-            value={`${stats.totalDistance.toLocaleString()} ${units.distance}`}
+            value={`${formatNumber(stats.totalDistance)} ${units.distance}`}
           />
           <StatCard
             label={t("totalFuelCostLabel")}
-            value={`$${Math.round(stats.fuelCost).toLocaleString()}`}
+            value={formatCurrency(stats.fuelCost)}
           />
           <StatCard
             label={t("totalVolumeLabel")}
-            value={`${Math.round(stats.totalVolume).toLocaleString()} ${units.volume}`}
+            value={`${formatNumber(stats.totalVolume)} ${units.volume}`}
           />
         </div>
       </section>
@@ -71,7 +75,7 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
         <div className="row g-3">
           <StatCard
             label={t("totalExpensesLabel")}
-            value={`$${Math.round(stats.expenseCost).toLocaleString()}`}
+            value={formatCurrency(stats.expenseCost)}
           />
           <StatCard
             label={t("loggedExpensesLabel")}
