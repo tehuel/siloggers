@@ -24,6 +24,9 @@ export function AddFuelPage({
   onSaveRefill,
 }: AddFuelPageProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [showOptional, setShowOptional] = useState(() =>
+    Boolean(initialLog?.fuel_type || initialLog?.station || initialLog?.notes)
+  );
   const units = getVehicleUnits(vehicle.consumption_unit);
 
   const [volume, setVolume] = useState(() =>
@@ -204,12 +207,25 @@ export function AddFuelPage({
           </div>
         </div>
 
-        <hr className="my-3 text-body-secondary opacity-25" />
-        <p className="small text-body-secondary mb-2">
-          {t("optionalSectionHeading")}
-        </p>
+        {!showOptional && (
+          <div className="mb-3">
+            <button
+              type="button"
+              className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0"
+              onClick={() => setShowOptional(true)}
+            >
+              {t("moreDetailsAction")}
+            </button>
+          </div>
+        )}
 
-        <div className="row g-3 mb-4">
+        <div
+          className={
+            showOptional
+              ? "row g-3 mb-3 bg-body-tertiary rounded-3 p-3 mx-0"
+              : "d-none"
+          }
+        >
           <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("fuelTypeLabel")}
