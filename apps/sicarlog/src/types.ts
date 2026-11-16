@@ -15,6 +15,9 @@ export type PageName = (typeof PAGES)[number];
 export type DistanceUnit = "km" | "mi";
 export type VolumeUnit = "L" | "gal";
 
+export const CONSUMPTION_UNITS = ["L/100km", "km/L", "MPG"] as const;
+export type ConsumptionUnit = (typeof CONSUMPTION_UNITS)[number];
+
 export const EXPENSE_CATEGORIES = [
   "maintenance",
   "repair",

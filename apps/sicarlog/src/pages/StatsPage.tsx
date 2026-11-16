@@ -11,12 +11,11 @@ interface StatsPageProps {
 }
 
 export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
+  const consumptionUnit = vehicle.consumption_unit || "L/100km";
   const stats = useMemo(
-    () => calcVehicleStats(fuelLogs, expenses),
-    [fuelLogs, expenses]
+    () => calcVehicleStats(fuelLogs, expenses, consumptionUnit),
+    [fuelLogs, expenses, consumptionUnit]
   );
-
-  const consumptionUnit = `${vehicle.volume_unit}/100${vehicle.distance_unit}`;
 
   return (
     <div className="d-flex flex-column gap-4">

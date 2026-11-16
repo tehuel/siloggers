@@ -1,6 +1,11 @@
 import Dexie, { type Table } from "dexie";
 import { createSync, type SyncRecord } from "@siloggers/core/sync";
-import type { DistanceUnit, ExpenseCategory, VolumeUnit } from "./types.ts";
+import type {
+  ConsumptionUnit,
+  DistanceUnit,
+  ExpenseCategory,
+  VolumeUnit,
+} from "./types.ts";
 
 export interface VehicleRecord extends SyncRecord {
   name: string;
@@ -9,6 +14,7 @@ export interface VehicleRecord extends SyncRecord {
   year?: number | null;
   distance_unit: DistanceUnit;
   volume_unit: VolumeUnit;
+  consumption_unit: ConsumptionUnit;
   currency: string;
 }
 
@@ -62,6 +68,7 @@ export interface SaveVehicleInput {
   year?: number | null;
   distance_unit?: DistanceUnit;
   volume_unit?: VolumeUnit;
+  consumption_unit?: ConsumptionUnit;
   currency?: string;
 }
 
@@ -83,6 +90,9 @@ export async function saveVehicle(
     volume_unit: existing
       ? existing.volume_unit
       : (input.volume_unit ?? "L"),
+    consumption_unit: existing
+      ? existing.consumption_unit
+      : (input.consumption_unit ?? "L/100km"),
     currency: existing
       ? existing.currency
       : (input.currency?.trim() || "$"),

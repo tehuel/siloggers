@@ -17,12 +17,9 @@ export function FuelLogItem({
   vehicle,
   onRemove,
 }: FuelLogItemProps) {
-  const {
-    pricePerUnit,
-    distanceDelta,
-    volumePer100Distance,
-    pricePerDistance,
-  } = calcRefillMetrics(log, previousLog);
+  const consumptionUnit = vehicle.consumption_unit || "L/100km";
+  const { pricePerUnit, distanceDelta, consumption, pricePerDistance } =
+    calcRefillMetrics(log, previousLog, consumptionUnit);
 
   return (
     <tr className="text-nowrap">
@@ -60,8 +57,8 @@ export function FuelLogItem({
 
       <td className="py-3">
         <div className="fw-semibold">
-          {volumePer100Distance !== null
-            ? `${volumePer100Distance.toFixed(2)} ${vehicle.volume_unit}/100${vehicle.distance_unit}`
+          {consumption !== null
+            ? `${consumption.toFixed(2)} ${consumptionUnit}`
             : "—"}
         </div>
         <div className="small text-body-secondary">

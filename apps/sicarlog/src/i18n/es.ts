@@ -16,6 +16,7 @@ export const es = {
   yearPlaceholder: "Año",
   distanceUnitLabel: "Distancia",
   volumeUnitLabel: "Volumen",
+  consumptionUnitLabel: "Consumo",
   volumeUnitLiters: "Litros (L)",
   volumeUnitGallons: "Galones (gal)",
   currencyLabel: "Moneda",

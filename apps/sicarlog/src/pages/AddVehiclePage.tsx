@@ -1,7 +1,12 @@
 import React, { useState } from "react";
 import type { SaveVehicleInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import type { DistanceUnit, VolumeUnit } from "../types.ts";
+import {
+  CONSUMPTION_UNITS,
+  type ConsumptionUnit,
+  type DistanceUnit,
+  type VolumeUnit,
+} from "../types.ts";
 import { PageHeader } from "../components/PageHeader.tsx";
 
 interface AddVehiclePageProps {
@@ -46,6 +51,11 @@ export function AddVehiclePage({
                     : "km",
                 volume_unit:
                   (fd.get("volumeUnit") as VolumeUnit) === "gal" ? "gal" : "L",
+                consumption_unit: CONSUMPTION_UNITS.includes(
+                  fd.get("consumptionUnit") as ConsumptionUnit
+                )
+                  ? (fd.get("consumptionUnit") as ConsumptionUnit)
+                  : "L/100km",
                 currency: String(fd.get("currency") || "").trim() || "$",
               }),
         },
@@ -119,7 +129,7 @@ export function AddVehiclePage({
         </div>
         {!isEdit && (
           <div className="row g-2 mb-3">
-            <div className="col-5">
+            <div className="col-6 col-sm-3">
               <label className="form-label small text-body-secondary">
                 {t("distanceUnitLabel")}
               </label>
@@ -132,7 +142,7 @@ export function AddVehiclePage({
                 <option value="mi">mi</option>
               </select>
             </div>
-            <div className="col-4">
+            <div className="col-6 col-sm-3">
               <label className="form-label small text-body-secondary">
                 {t("volumeUnitLabel")}
               </label>
@@ -145,7 +155,23 @@ export function AddVehiclePage({
                 <option value="gal">{t("volumeUnitGallons")}</option>
               </select>
             </div>
-            <div className="col-3">
+            <div className="col-6 col-sm-3">
+              <label className="form-label small text-body-secondary">
+                {t("consumptionUnitLabel")}
+              </label>
+              <select
+                name="consumptionUnit"
+                className="form-select"
+                defaultValue="L/100km"
+              >
+                {CONSUMPTION_UNITS.map((unit) => (
+                  <option key={unit} value={unit}>
+                    {unit}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-6 col-sm-3">
               <label className="form-label small text-body-secondary">
                 {t("currencyLabel")}
               </label>

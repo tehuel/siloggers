@@ -35,7 +35,7 @@ export function VehicleItem({
           {[vehicle.year, vehicle.make, vehicle.model]
             .filter(Boolean)
             .join(" ") ||
-            `${vehicle.distance_unit} · ${vehicle.volume_unit} · ${vehicle.currency}`}
+            `${vehicle.distance_unit} · ${vehicle.volume_unit} · ${vehicle.consumption_unit || "L/100km"} · ${vehicle.currency}`}
         </small>
       </div>
       <div className="d-inline-flex align-items-center gap-1 flex-shrink-0">

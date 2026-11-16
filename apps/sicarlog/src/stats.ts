@@ -1,33 +1,43 @@
 import type { ExpenseRecord, RefillRecord } from "./db.ts";
+import type { ConsumptionUnit } from "./types.ts";
 
 /**
- * Unit-independent consumption: volume per 100 distance units (`(volume / distance) * 100`).
+ * Calculates fuel consumption according to the vehicle's configured `consumptionUnit`:
+ * - `"L/100km"`: `(volume / distance) * 100`
+ * - `"km/L"` or `"MPG"`: `distance / volume`
  */
 export function calcConsumption(
   volume: number,
-  distance: number
+  distance: number,
+  consumptionUnit: ConsumptionUnit = "L/100km"
 ): number | null {
-  return distance > 0 && volume > 0 ? (volume / distance) * 100 : null;
+  if (distance <= 0 || volume <= 0) return null;
+  return consumptionUnit === "L/100km"
+    ? (volume / distance) * 100
+    : distance / volume;
 }
 
 export interface RefillMetrics {
   pricePerUnit: number | null;
   distanceDelta: number | null;
-  volumePer100Distance: number | null;
+  consumption: number | null;
   pricePerDistance: number | null;
 }
 
 export function calcRefillMetrics(
   log: Pick<RefillRecord, "odometer" | "volume" | "total_cost">,
-  previousLog?: Pick<RefillRecord, "odometer">
+  previousLog?: Pick<RefillRecord, "odometer">,
+  consumptionUnit: ConsumptionUnit = "L/100km"
 ): RefillMetrics {
   const pricePerUnit = log.volume > 0 ? log.total_cost / log.volume : null;
   const distanceDelta =
     previousLog && log.odometer > previousLog.odometer
       ? log.odometer - previousLog.odometer
       : null;
-  const volumePer100Distance =
-    distanceDelta !== null ? calcConsumption(log.volume, distanceDelta) : null;
+  const consumption =
+    distanceDelta !== null
+      ? calcConsumption(log.volume, distanceDelta, consumptionUnit)
+      : null;
   const pricePerDistance =
     distanceDelta !== null && distanceDelta > 0
       ? log.total_cost / distanceDelta
@@ -36,7 +46,7 @@ export function calcRefillMetrics(
   return {
     pricePerUnit,
     distanceDelta,
-    volumePer100Distance,
+    consumption,
     pricePerDistance,
   };
 }
@@ -55,7 +65,8 @@ export interface VehicleStats {
  */
 export function calcVehicleStats(
   fuelLogs: readonly Pick<RefillRecord, "odometer" | "volume" | "total_cost">[],
-  expenses: readonly Pick<ExpenseRecord, "amount">[]
+  expenses: readonly Pick<ExpenseRecord, "amount">[],
+  consumptionUnit: ConsumptionUnit = "L/100km"
 ): VehicleStats {
   const fuelCost = fuelLogs.reduce((sum, l) => sum + l.total_cost, 0);
   const totalVolume = fuelLogs.reduce((sum, l) => sum + l.volume, 0);
@@ -83,6 +94,6 @@ export function calcVehicleStats(
     totalVolume,
     expenseCost,
     totalDistance,
-    avgConsumption: calcConsumption(volumeUsed, totalDistance),
+    avgConsumption: calcConsumption(volumeUsed, totalDistance, consumptionUnit),
   };
 }

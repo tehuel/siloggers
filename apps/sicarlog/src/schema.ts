@@ -12,6 +12,7 @@ export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
       "year",
       "distance_unit",
       "volume_unit",
+      "consumption_unit",
       "currency",
     ],
   },
@@ -53,6 +54,7 @@ export function initSicarlogSchema(db: Database): void {
       year INTEGER,
       distance_unit TEXT NOT NULL DEFAULT 'km',
       volume_unit TEXT NOT NULL DEFAULT 'L',
+      consumption_unit TEXT NOT NULL DEFAULT 'L/100km',
       currency TEXT NOT NULL DEFAULT '$',
       updated_at INTEGER NOT NULL,
       deleted INTEGER NOT NULL DEFAULT 0
@@ -91,4 +93,13 @@ export function initSicarlogSchema(db: Database): void {
     CREATE INDEX IF NOT EXISTS idx_expenses_vehicle_date ON expenses(vehicle_id, date DESC);
     CREATE INDEX IF NOT EXISTS idx_expenses_user_updated ON expenses(user_id, updated_at);
   `);
+
+  const cols = db
+    .query<{ name: string }, []>("PRAGMA table_info(vehicles)")
+    .all();
+  if (!cols.some((c) => c.name === "consumption_unit")) {
+    db.exec(
+      "ALTER TABLE vehicles ADD COLUMN consumption_unit TEXT NOT NULL DEFAULT 'L/100km';"
+    );
+  }
 }
