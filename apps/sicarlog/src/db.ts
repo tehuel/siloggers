@@ -60,9 +60,9 @@ export interface SaveVehicleInput {
   make?: string | null;
   model?: string | null;
   year?: number | null;
-  distance_unit: DistanceUnit;
-  volume_unit: VolumeUnit;
-  currency: string;
+  distance_unit?: DistanceUnit;
+  volume_unit?: VolumeUnit;
+  currency?: string;
 }
 
 export async function saveVehicle(
@@ -70,15 +70,22 @@ export async function saveVehicle(
   existingId?: string
 ): Promise<VehicleRecord> {
   const now = Date.now();
+  const existing = existingId ? await localDb.vehicles.get(existingId) : undefined;
   const record: VehicleRecord = {
     id: existingId || crypto.randomUUID(),
     name: input.name.trim(),
     make: input.make?.trim() || null,
     model: input.model?.trim() || null,
     year: input.year ?? null,
-    distance_unit: input.distance_unit,
-    volume_unit: input.volume_unit,
-    currency: input.currency.trim() || "$",
+    distance_unit: existing
+      ? existing.distance_unit
+      : (input.distance_unit ?? "km"),
+    volume_unit: existing
+      ? existing.volume_unit
+      : (input.volume_unit ?? "L"),
+    currency: existing
+      ? existing.currency
+      : (input.currency?.trim() || "$"),
     updated_at: now,
     deleted: 0,
     synced: 0,

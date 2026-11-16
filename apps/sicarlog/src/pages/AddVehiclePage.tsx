@@ -17,6 +17,8 @@ export function AddVehiclePage({
 }: AddVehiclePageProps) {
   const [submitting, setSubmitting] = useState(false);
 
+  const isEdit = Boolean(initialVehicle);
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;
@@ -35,11 +37,17 @@ export function AddVehiclePage({
           make: String(fd.get("make") || "").trim() || null,
           model: String(fd.get("model") || "").trim() || null,
           year: Number.isFinite(yearRaw) && yearRaw > 0 ? yearRaw : null,
-          distance_unit:
-            (fd.get("distanceUnit") as DistanceUnit) === "mi" ? "mi" : "km",
-          volume_unit:
-            (fd.get("volumeUnit") as VolumeUnit) === "gal" ? "gal" : "L",
-          currency: String(fd.get("currency") || "").trim() || "$",
+          ...(isEdit
+            ? {}
+            : {
+                distance_unit:
+                  (fd.get("distanceUnit") as DistanceUnit) === "mi"
+                    ? "mi"
+                    : "km",
+                volume_unit:
+                  (fd.get("volumeUnit") as VolumeUnit) === "gal" ? "gal" : "L",
+                currency: String(fd.get("currency") || "").trim() || "$",
+              }),
         },
         initialVehicle?.id
       );
@@ -109,46 +117,48 @@ export function AddVehiclePage({
             />
           </div>
         </div>
-        <div className="row g-2 mb-3">
-          <div className="col-5">
-            <label className="form-label small text-body-secondary">
-              {t("distanceUnitLabel")}
-            </label>
-            <select
-              name="distanceUnit"
-              className="form-select"
-              defaultValue={initialVehicle?.distance_unit ?? "km"}
-            >
-              <option value="km">km</option>
-              <option value="mi">mi</option>
-            </select>
+        {!isEdit && (
+          <div className="row g-2 mb-3">
+            <div className="col-5">
+              <label className="form-label small text-body-secondary">
+                {t("distanceUnitLabel")}
+              </label>
+              <select
+                name="distanceUnit"
+                className="form-select"
+                defaultValue="km"
+              >
+                <option value="km">km</option>
+                <option value="mi">mi</option>
+              </select>
+            </div>
+            <div className="col-4">
+              <label className="form-label small text-body-secondary">
+                {t("volumeUnitLabel")}
+              </label>
+              <select
+                name="volumeUnit"
+                className="form-select"
+                defaultValue="L"
+              >
+                <option value="L">{t("volumeUnitLiters")}</option>
+                <option value="gal">{t("volumeUnitGallons")}</option>
+              </select>
+            </div>
+            <div className="col-3">
+              <label className="form-label small text-body-secondary">
+                {t("currencyLabel")}
+              </label>
+              <input
+                type="text"
+                name="currency"
+                className="form-control"
+                placeholder="$"
+                defaultValue="$"
+              />
+            </div>
           </div>
-          <div className="col-4">
-            <label className="form-label small text-body-secondary">
-              {t("volumeUnitLabel")}
-            </label>
-            <select
-              name="volumeUnit"
-              className="form-select"
-              defaultValue={initialVehicle?.volume_unit ?? "L"}
-            >
-              <option value="L">{t("volumeUnitLiters")}</option>
-              <option value="gal">{t("volumeUnitGallons")}</option>
-            </select>
-          </div>
-          <div className="col-3">
-            <label className="form-label small text-body-secondary">
-              {t("currencyLabel")}
-            </label>
-            <input
-              type="text"
-              name="currency"
-              className="form-control"
-              placeholder="$"
-              defaultValue={initialVehicle?.currency ?? "$"}
-            />
-          </div>
-        </div>
+        )}
         <div className="text-end">
           <button
             type="submit"
