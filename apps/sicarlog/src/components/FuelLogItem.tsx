@@ -5,17 +5,23 @@ import { t } from "../i18n/es.ts";
 import { calcRefillMetrics } from "../stats.ts";
 import { getFuelTypeLabel, getVehicleUnits } from "../types.ts";
 
-function formatRefillDate(raw: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return raw;
-  return date.toLocaleString("es-AR", {
-    year: "numeric",
-    month: "2-digit",
+function formatShortDate(raw: string): { date: string; time: string | null } {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [y, m, d] = raw.split("-");
+    return { date: `${d}/${m}/${y!.slice(2)}`, time: null };
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return { date: raw, time: null };
+  const date = parsed.toLocaleDateString("es-AR", {
     day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
+  const time = parsed.toLocaleTimeString("es-AR", {
     hour: "2-digit",
     minute: "2-digit",
   });
+  return { date, time };
 }
 
 interface FuelLogItemProps {
@@ -35,7 +41,9 @@ export function FuelLogItem({
   const { pricePerUnit, distanceDelta, consumption, pricePerDistance } =
     calcRefillMetrics(log, previousLog, units.consumption);
 
+  const { date, time } = formatShortDate(log.date);
   const metaParts = [
+    time,
     log.fuel_type ? getFuelTypeLabel(log.fuel_type) : null,
     log.station,
     log.notes,
@@ -44,19 +52,19 @@ export function FuelLogItem({
 
   return (
     <tr className="text-nowrap">
-      <td className="ps-0 py-3">
-        <div className="fw-semibold">{formatRefillDate(log.date)}</div>
+      <td className="ps-3 py-2">
+        <div className="fw-semibold">{date}</div>
         {metaParts.length > 0 && (
           <div
             className="small text-body-secondary text-truncate"
-            style={{ maxWidth: "14rem" }}
+            style={{ maxWidth: "10rem" }}
           >
             {metaParts.join(" · ")}
           </div>
         )}
       </td>
 
-      <td className="py-3">
+      <td className="py-2">
         <div className="fw-semibold">{`${log.volume} ${units.volume}`}</div>
         <div className="small text-body-secondary">
           {pricePerUnit !== null
@@ -65,7 +73,7 @@ export function FuelLogItem({
         </div>
       </td>
 
-      <td className="py-3">
+      <td className="py-2">
         <div className="fw-semibold">{`${log.odometer.toLocaleString()} ${units.distance}`}</div>
         <div className="small text-body-secondary">
           {distanceDelta !== null
@@ -74,7 +82,7 @@ export function FuelLogItem({
         </div>
       </td>
 
-      <td className="py-3">
+      <td className="py-2">
         <div className="fw-semibold">
           {consumption !== null
             ? `${consumption.toFixed(2)} ${units.consumption}`
@@ -87,11 +95,11 @@ export function FuelLogItem({
         </div>
       </td>
 
-      <td className="py-3 text-end">
+      <td className="py-2 text-end">
         <strong className="fs-6">{`$${log.total_cost.toFixed(2)}`}</strong>
       </td>
 
-      <td className="pe-0 py-3 text-end">
+      <td className="pe-2 py-2 text-end">
         <div className="d-inline-flex align-items-center gap-1">
           <a
             href={`#add-fuel/${encodeURIComponent(log.id)}`}
