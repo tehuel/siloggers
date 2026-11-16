@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import type { RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { PAGE_SIZE } from "../types.ts";
+import { getVehicleUnits, PAGE_SIZE } from "../types.ts";
 import { EmptyState } from "../components/EmptyState.tsx";
 import { FuelLogItem } from "../components/FuelLogItem.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
@@ -19,6 +19,7 @@ export function FuelListPage({
   onRemoveRefill,
 }: FuelListPageProps) {
   const [page, setPage] = useState(1);
+  const units = getVehicleUnits(vehicle.consumption_unit);
 
   const totalPages = Math.max(1, Math.ceil(fuelLogs.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -45,16 +46,16 @@ export function FuelListPage({
                     {t("dateLabel")}
                   </th>
                   <th scope="col" className="py-2 fw-normal">
-                    {t("fuelCol")}
+                    {`${t("fuelCol")} (${units.volume})`}
                   </th>
                   <th scope="col" className="py-2 fw-normal">
-                    {t("distanceCol")}
+                    {`${t("distanceCol")} (${units.distance})`}
                   </th>
                   <th scope="col" className="py-2 fw-normal">
-                    {t("consumptionCol")}
+                    {`${t("consumptionCol")} (${units.consumption})`}
                   </th>
                   <th scope="col" className="py-2 text-end fw-normal">
-                    {t("totalCol")}
+                    {`${t("totalCol")} ($)`}
                   </th>
                   <th
                     scope="col"

@@ -37,7 +37,7 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
             label={t("avgConsumptionLabel", units.consumption)}
             value={
               stats.avgConsumption !== null
-                ? stats.avgConsumption.toFixed(2)
+                ? stats.avgConsumption.toFixed(1)
                 : "—"
             }
           />
@@ -47,11 +47,11 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
           />
           <StatCard
             label={t("totalFuelCostLabel")}
-            value={`$${stats.fuelCost.toFixed(2)}`}
+            value={`$${Math.round(stats.fuelCost).toLocaleString()}`}
           />
           <StatCard
             label={t("totalVolumeLabel")}
-            value={`${stats.totalVolume.toFixed(2)} ${units.volume}`}
+            value={`${Math.round(stats.totalVolume).toLocaleString()} ${units.volume}`}
           />
         </div>
       </section>
@@ -71,7 +71,7 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
         <div className="row g-3">
           <StatCard
             label={t("totalExpensesLabel")}
-            value={`$${stats.expenseCost.toFixed(2)}`}
+            value={`$${Math.round(stats.expenseCost).toLocaleString()}`}
           />
           <StatCard
             label={t("loggedExpensesLabel")}

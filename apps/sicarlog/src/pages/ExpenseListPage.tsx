@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import type { ExpenseRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { PAGE_SIZE } from "../types.ts";
+import { getVehicleUnits, PAGE_SIZE } from "../types.ts";
 import { EmptyState } from "../components/EmptyState.tsx";
 import { ExpenseItem } from "../components/ExpenseItem.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
@@ -19,6 +19,7 @@ export function ExpenseListPage({
   onRemoveExpense,
 }: ExpenseListPageProps) {
   const [page, setPage] = useState(1);
+  const units = getVehicleUnits(vehicle.consumption_unit);
 
   const totalPages = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -51,10 +52,10 @@ export function ExpenseListPage({
                     {t("categoryLabel")}
                   </th>
                   <th scope="col" className="py-2 fw-normal">
-                    {t("odometerLabel")}
+                    {`${t("odometerLabel")} (${units.distance})`}
                   </th>
                   <th scope="col" className="py-2 text-end fw-normal">
-                    {t("amountLabel")}
+                    {`${t("amountLabel")} ($)`}
                   </th>
                   <th
                     scope="col"
@@ -68,7 +69,6 @@ export function ExpenseListPage({
                   <ExpenseItem
                     key={exp.id}
                     expense={exp}
-                    vehicle={vehicle}
                     onRemove={onRemoveExpense}
                   />
                 ))}

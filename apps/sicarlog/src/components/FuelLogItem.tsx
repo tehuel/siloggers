@@ -64,38 +64,38 @@ export function FuelLogItem({
       </td>
 
       <td className="py-2">
-        <div className="fw-semibold">{`${log.volume} ${units.volume}`}</div>
+        <div className="fw-semibold">{log.volume}</div>
         <div className="small text-body-secondary">
           {pricePerUnit !== null
-            ? `$${pricePerUnit.toFixed(2)}/${units.volume}`
+            ? `$${Math.round(pricePerUnit).toLocaleString()}/${units.volume}`
             : "—"}
         </div>
       </td>
 
       <td className="py-2">
-        <div className="fw-semibold">{`${log.odometer.toLocaleString()} ${units.distance}`}</div>
+        <div className="fw-semibold">{log.odometer.toLocaleString()}</div>
         <div className="small text-body-secondary">
           {distanceDelta !== null
-            ? `+${distanceDelta.toLocaleString()} ${units.distance}`
+            ? `+${distanceDelta.toLocaleString()}`
             : "—"}
         </div>
       </td>
 
       <td className="py-2">
         <div className="fw-semibold">
-          {consumption !== null
-            ? `${consumption.toFixed(2)} ${units.consumption}`
-            : "—"}
+          {consumption !== null ? consumption.toFixed(1) : "—"}
         </div>
         <div className="small text-body-secondary">
           {pricePerDistance !== null
-            ? `$${pricePerDistance.toFixed(2)}/${units.distance}`
+            ? `$${Math.round(pricePerDistance).toLocaleString()}/${units.distance}`
             : "—"}
         </div>
       </td>
 
       <td className="py-2 text-end">
-        <strong className="fs-6">{`$${log.total_cost.toFixed(2)}`}</strong>
+        <strong className="fs-6">
+          {`$${Math.round(log.total_cost).toLocaleString()}`}
+        </strong>
       </td>
 
       <td className="pe-2 py-2 text-end">

@@ -1,8 +1,8 @@
 import React from "react";
 import { Icon } from "@siloggers/core/ui";
-import type { ExpenseRecord, VehicleRecord } from "../db.ts";
+import type { ExpenseRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { getExpenseCategoryLabel, getVehicleUnits } from "../types.ts";
+import { getExpenseCategoryLabel } from "../types.ts";
 
 function formatShortDate(raw: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
@@ -14,13 +14,10 @@ function formatShortDate(raw: string): string {
 
 interface ExpenseItemProps {
   expense: ExpenseRecord;
-  vehicle: VehicleRecord;
   onRemove: (expense: ExpenseRecord) => void;
 }
 
-export function ExpenseItem({ expense, vehicle, onRemove }: ExpenseItemProps) {
-  const units = getVehicleUnits(vehicle.consumption_unit);
-
+export function ExpenseItem({ expense, onRemove }: ExpenseItemProps) {
   return (
     <tr className="text-nowrap">
       <td className="ps-3 py-2">
@@ -41,13 +38,13 @@ export function ExpenseItem({ expense, vehicle, onRemove }: ExpenseItemProps) {
       </td>
 
       <td className="py-2">
-        {expense.odometer
-          ? `${expense.odometer.toLocaleString()} ${units.distance}`
-          : "—"}
+        {expense.odometer ? expense.odometer.toLocaleString() : "—"}
       </td>
 
       <td className="py-2 text-end">
-        <strong className="fs-6">{`$${expense.amount.toFixed(2)}`}</strong>
+        <strong className="fs-6">
+          {`$${Math.round(expense.amount).toLocaleString()}`}
+        </strong>
       </td>
 
       <td className="pe-2 py-2 text-end">
