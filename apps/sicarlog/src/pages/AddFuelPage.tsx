@@ -214,7 +214,7 @@ export function AddFuelPage({
             aria-expanded={showOptional}
             onClick={() => setShowOptional((prev) => !prev)}
           >
-            {`${showOptional ? "−" : "+"} ${t("moreDetailsAction")}`}
+            {`${showOptional ? "−" : "+"} ${t("detailsToggle")}`}
           </button>
         </div>
 
