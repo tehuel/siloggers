@@ -71,7 +71,7 @@ export function AddExpensePage({
         className="card border-0 bg-body rounded-3 card-body p-4"
       >
         <div className="row g-3 mb-3">
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("dateLabel")}
             </label>
@@ -83,7 +83,7 @@ export function AddExpensePage({
               required
             />
           </div>
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("categoryLabel")}
             </label>
@@ -99,7 +99,7 @@ export function AddExpensePage({
               ))}
             </select>
           </div>
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("amountWithCurrencyLabel", vehicle.currency || "$")}
             </label>
@@ -113,7 +113,7 @@ export function AddExpensePage({
               required
             />
           </div>
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("odometerOptionalLabel", units.distance)}
             </label>

@@ -71,7 +71,7 @@ export function AddVehiclePage({
         className="card border-0 bg-body rounded-3 card-body p-4"
       >
         <div className="row g-3 mb-3">
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("vehicleNameLabel")}
             </label>
@@ -84,7 +84,7 @@ export function AddVehiclePage({
               required
             />
           </div>
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("yearLabel")}
             </label>
@@ -100,7 +100,7 @@ export function AddVehiclePage({
               }
             />
           </div>
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("makeLabel")}
             </label>
@@ -112,7 +112,7 @@ export function AddVehiclePage({
               defaultValue={initialVehicle?.make ?? ""}
             />
           </div>
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("modelLabel")}
             </label>
@@ -126,7 +126,7 @@ export function AddVehiclePage({
           </div>
           {!isEdit && (
             <>
-              <div className="col-6">
+              <div className="col-12 col-sm-6">
                 <label className="form-label small text-body-secondary">
                   {t("consumptionUnitLabel")}
                 </label>
@@ -145,7 +145,7 @@ export function AddVehiclePage({
                   })}
                 </select>
               </div>
-              <div className="col-6">
+              <div className="col-12 col-sm-6">
                 <label className="form-label small text-body-secondary">
                   {t("currencyLabel")}
                 </label>

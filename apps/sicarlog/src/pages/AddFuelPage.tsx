@@ -61,7 +61,7 @@ export function AddFuelPage({
         className="card border-0 bg-body rounded-3 card-body p-4"
       >
         <div className="row g-3 mb-3">
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("dateLabel")}
             </label>
@@ -73,7 +73,7 @@ export function AddFuelPage({
               required
             />
           </div>
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("odometerUnitLabel", units.distance)}
             </label>
@@ -87,7 +87,7 @@ export function AddFuelPage({
               required
             />
           </div>
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("volumeWithUnitLabel", units.volume)}
             </label>
@@ -101,7 +101,7 @@ export function AddFuelPage({
               required
             />
           </div>
-          <div className="col-6">
+          <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("totalCostLabel", vehicle.currency || "$")}
             </label>
