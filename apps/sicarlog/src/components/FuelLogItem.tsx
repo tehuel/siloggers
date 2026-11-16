@@ -2,6 +2,7 @@ import React from "react";
 import { Icon } from "@siloggers/core/ui";
 import type { RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
+import { calcRefillMetrics } from "../stats.ts";
 
 interface FuelLogItemProps {
   log: RefillRecord;
@@ -16,25 +17,12 @@ export function FuelLogItem({
   vehicle,
   onRemove,
 }: FuelLogItemProps) {
-  const pricePerUnit = log.volume > 0 ? log.total_cost / log.volume : null;
-  const distanceDelta =
-    previousLog && log.odometer > previousLog.odometer
-      ? log.odometer - previousLog.odometer
-      : null;
-
-  const isMpg =
-    vehicle.distance_unit === "mi" && vehicle.volume_unit === "gal";
-  const consumptionText =
-    distanceDelta && distanceDelta > 0 && log.volume > 0
-      ? isMpg
-        ? `${(distanceDelta / log.volume).toFixed(1)} MPG`
-        : `${((log.volume / distanceDelta) * 100).toFixed(2)} ${vehicle.volume_unit}/100${vehicle.distance_unit}`
-      : null;
-
-  const pricePerDistance =
-    distanceDelta && distanceDelta > 0
-      ? log.total_cost / distanceDelta
-      : null;
+  const {
+    pricePerUnit,
+    distanceDelta,
+    volumePer100Distance,
+    pricePerDistance,
+  } = calcRefillMetrics(log, previousLog);
 
   return (
     <tr className="text-nowrap">
@@ -71,7 +59,11 @@ export function FuelLogItem({
       </td>
 
       <td className="py-3">
-        <div className="fw-semibold">{consumptionText ?? "—"}</div>
+        <div className="fw-semibold">
+          {volumePer100Distance !== null
+            ? `${volumePer100Distance.toFixed(2)} ${vehicle.volume_unit}/100${vehicle.distance_unit}`
+            : "—"}
+        </div>
         <div className="small text-body-secondary">
           {pricePerDistance !== null
             ? `${vehicle.currency}${pricePerDistance.toFixed(2)}/${vehicle.distance_unit}`
