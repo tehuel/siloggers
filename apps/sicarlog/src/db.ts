@@ -18,7 +18,7 @@ export interface RefillRecord extends SyncRecord {
   volume: number;
   total_cost: number;
   full_tank: number;
-  fuel_type: FuelType;
+  fuel_type?: FuelType | null;
   station?: string | null;
   notes?: string | null;
 }
@@ -148,7 +148,7 @@ export interface SaveRefillInput {
   volume: number;
   total_cost: number;
   full_tank: boolean;
-  fuel_type: FuelType;
+  fuel_type?: FuelType | null;
   station?: string | null;
   notes?: string | null;
 }
@@ -166,7 +166,7 @@ export async function saveRefill(
     volume: input.volume,
     total_cost: input.total_cost,
     full_tank: input.full_tank ? 1 : 0,
-    fuel_type: input.fuel_type,
+    fuel_type: input.fuel_type || null,
     station: input.station?.trim() || null,
     notes: input.notes?.trim() || null,
     updated_at: now,

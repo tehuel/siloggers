@@ -36,7 +36,7 @@ export function FuelLogItem({
     calcRefillMetrics(log, previousLog, units.consumption);
 
   const metaParts = [
-    getFuelTypeLabel(log.fuel_type || "regular"),
+    log.fuel_type ? getFuelTypeLabel(log.fuel_type) : null,
     log.station,
     log.notes,
     log.synced === 0 ? t("localBadge") : null,

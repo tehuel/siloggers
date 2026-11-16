@@ -91,6 +91,8 @@ export function AddFuelPage({
       ? new Date().toISOString()
       : parsedDate.toISOString();
 
+    const rawFuelType = String(fd.get("fuelType") || "").trim();
+
     setSubmitting(true);
     try {
       await onSaveRefill(
@@ -101,7 +103,7 @@ export function AddFuelPage({
           volume: parsedVolume,
           total_cost: parsedTotalCost,
           full_tank: fd.get("fullTank") === "on",
-          fuel_type: (fd.get("fuelType") as FuelType) || "regular",
+          fuel_type: rawFuelType ? (rawFuelType as FuelType) : null,
           station: String(fd.get("station") || "").trim() || null,
           notes: String(fd.get("notes") || "").trim() || null,
         },
@@ -127,7 +129,22 @@ export function AddFuelPage({
       >
         <div className="row g-3 mb-3">
           <div className="col-12 col-sm-6">
-            <label className="form-label small text-body-secondary">
+            <label className="form-label small fw-medium">
+              {t("odometerUnitLabel", units.distance)}
+            </label>
+            <input
+              type="number"
+              name="odometer"
+              step="1"
+              className="form-control"
+              placeholder="45200"
+              defaultValue={initialLog?.odometer}
+              autoFocus
+              required
+            />
+          </div>
+          <div className="col-12 col-sm-6">
+            <label className="form-label small fw-medium">
               {t("dateTimeLabel")}
             </label>
             <input
@@ -138,22 +155,8 @@ export function AddFuelPage({
               required
             />
           </div>
-          <div className="col-12 col-sm-6">
-            <label className="form-label small text-body-secondary">
-              {t("odometerUnitLabel", units.distance)}
-            </label>
-            <input
-              type="number"
-              name="odometer"
-              step="1"
-              className="form-control"
-              placeholder="45200"
-              defaultValue={initialLog?.odometer}
-              required
-            />
-          </div>
           <div className="col-12 col-sm-4">
-            <label className="form-label small text-body-secondary">
+            <label className="form-label small fw-medium">
               {t("volumeWithUnitLabel", units.volume)}
             </label>
             <input
@@ -168,7 +171,7 @@ export function AddFuelPage({
             />
           </div>
           <div className="col-12 col-sm-4">
-            <label className="form-label small text-body-secondary">
+            <label className="form-label small fw-medium">
               {t("pricePerUnitLabel", units.volume)}
             </label>
             <input
@@ -185,7 +188,7 @@ export function AddFuelPage({
             />
           </div>
           <div className="col-12 col-sm-4">
-            <label className="form-label small text-body-secondary">
+            <label className="form-label small fw-medium">
               {t("totalCostLabel")}
             </label>
             <input
@@ -199,6 +202,14 @@ export function AddFuelPage({
               required
             />
           </div>
+        </div>
+
+        <hr className="my-3 text-body-secondary opacity-25" />
+        <p className="small text-body-secondary mb-2">
+          {t("optionalSectionHeading")}
+        </p>
+
+        <div className="row g-3 mb-4">
           <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
               {t("fuelTypeLabel")}
@@ -206,8 +217,9 @@ export function AddFuelPage({
             <select
               name="fuelType"
               className="form-select"
-              defaultValue={initialLog?.fuel_type ?? "regular"}
+              defaultValue={initialLog?.fuel_type ?? ""}
             >
+              <option value="">{t("fuelTypeNone")}</option>
               {FUEL_TYPES.map((ft) => (
                 <option key={ft} value={ft}>
                   {getFuelTypeLabel(ft)}
@@ -240,6 +252,7 @@ export function AddFuelPage({
             />
           </div>
         </div>
+
         <div className="d-flex justify-content-between align-items-center">
           <div className="form-check form-switch mb-0">
             <input

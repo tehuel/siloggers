@@ -55,7 +55,7 @@ export function initSicarlogSchema(db: Database): void {
       volume REAL NOT NULL,
       total_cost REAL NOT NULL,
       full_tank INTEGER NOT NULL DEFAULT 1,
-      fuel_type TEXT NOT NULL DEFAULT 'regular',
+      fuel_type TEXT,
       station TEXT,
       notes TEXT,
       updated_at INTEGER NOT NULL,
