@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useState } from "react";
 import type { RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { PAGE_SIZE } from "../types.ts";
@@ -20,18 +20,10 @@ export function FuelListPage({
 }: FuelListPageProps) {
   const [page, setPage] = useState(1);
 
-  useEffect(() => {
-    setPage(1);
-  }, [vehicle.id]);
-
   const totalPages = Math.max(1, Math.ceil(fuelLogs.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
-
-  const pagedLogs = useMemo(
-    () => fuelLogs.slice(start, start + PAGE_SIZE),
-    [fuelLogs, start]
-  );
+  const pagedLogs = fuelLogs.slice(start, start + PAGE_SIZE);
 
   return (
     <section>

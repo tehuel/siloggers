@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useState } from "react";
 import type { ExpenseRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { PAGE_SIZE } from "../types.ts";
@@ -20,17 +20,10 @@ export function ExpenseListPage({
 }: ExpenseListPageProps) {
   const [page, setPage] = useState(1);
 
-  useEffect(() => {
-    setPage(1);
-  }, [vehicle.id]);
-
   const totalPages = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-
-  const pagedExpenses = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return expenses.slice(start, start + PAGE_SIZE);
-  }, [expenses, safePage]);
+  const start = (safePage - 1) * PAGE_SIZE;
+  const pagedExpenses = expenses.slice(start, start + PAGE_SIZE);
 
   return (
     <section>

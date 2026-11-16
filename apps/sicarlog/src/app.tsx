@@ -1,5 +1,5 @@
 import "./theme.css";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useAuthSync, useTheme } from "@siloggers/core/hooks";
@@ -40,7 +40,6 @@ import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
 import { StatsPage } from "./pages/StatsPage.tsx";
 import { VehicleListPage } from "./pages/VehicleListPage.tsx";
-import type { PageName } from "./types.ts";
 
 type ConfirmDeleteTarget =
   | { type: "vehicle"; vehicle: VehicleRecord }
@@ -65,18 +64,21 @@ export function SicarlogApp() {
   const [confirmTarget, setConfirmTarget] =
     useState<ConfirmDeleteTarget>(null);
 
-  const vehicles = useLiveQuery(
-    async () => {
-      const rows = await localDb.vehicles.where("deleted").equals(0).toArray();
-      rows.sort((a, b) => a.name.localeCompare(b.name));
-      return rows;
-    },
-    [],
-    [] as VehicleRecord[]
-  );
+  const vehicles = useLiveQuery(async () => {
+    const rows = await localDb.vehicles.where("deleted").equals(0).toArray();
+    rows.sort((a, b) => a.name.localeCompare(b.name));
+    return rows;
+  }, []);
 
+  useEffect(() => {
+    if (vehicles && vehicles.length === 0 && page !== "add-vehicle") {
+      window.location.replace("#add-vehicle");
+    }
+  }, [vehicles, page]);
+
+  const vehicleList = vehicles ?? [];
   const { activeVehicleId, activeVehicle, selectVehicle } =
-    useActiveVehicle(vehicles);
+    useActiveVehicle(vehicleList);
 
   const fuelLogs = useLiveQuery(
     async () => {
@@ -110,20 +112,15 @@ export function SicarlogApp() {
     [] as ExpenseRecord[]
   );
 
-  const editingVehicle = useMemo(
-    () => (editId ? vehicles.find((v) => v.id === editId) : undefined),
-    [vehicles, editId]
-  );
-
-  const editingFuelLog = useMemo(
-    () => (editId ? fuelLogs.find((l) => l.id === editId) : undefined),
-    [fuelLogs, editId]
-  );
-
-  const editingExpense = useMemo(
-    () => (editId ? expenses.find((e) => e.id === editId) : undefined),
-    [expenses, editId]
-  );
+  const editingVehicle = editId
+    ? vehicleList.find((v) => v.id === editId)
+    : undefined;
+  const editingFuelLog = editId
+    ? fuelLogs.find((l) => l.id === editId)
+    : undefined;
+  const editingExpense = editId
+    ? expenses.find((e) => e.id === editId)
+    : undefined;
 
   const handleSaveVehicle = async (input: SaveVehicleInput, id?: string) => {
     const saved = await saveVehicle(input, id);
@@ -154,8 +151,6 @@ export function SicarlogApp() {
     );
   }
 
-  const currentPage: PageName = vehicles.length === 0 ? "add-vehicle" : page;
-
   return (
     <>
       <Navbar
@@ -171,14 +166,15 @@ export function SicarlogApp() {
         onLogout={() => void logout()}
       >
         <VehicleDropdown
-          vehicles={vehicles}
+          vehicles={vehicleList}
           activeVehicle={activeVehicle}
           onSelect={selectVehicle}
         />
       </Navbar>
       <main className="container py-4 flex-grow-1">
-        {activeVehicle && currentPage === "fuel" && (
+        {activeVehicle && page === "fuel" && (
           <FuelListPage
+            key={activeVehicle.id}
             vehicle={activeVehicle}
             fuelLogs={fuelLogs}
             onRemoveRefill={(refill) =>
@@ -187,7 +183,7 @@ export function SicarlogApp() {
           />
         )}
 
-        {activeVehicle && currentPage === "add-fuel" && (
+        {activeVehicle && page === "add-fuel" && (
           <AddFuelPage
             key={editingFuelLog?.id ?? "new-fuel"}
             vehicle={activeVehicle}
@@ -196,8 +192,9 @@ export function SicarlogApp() {
           />
         )}
 
-        {activeVehicle && currentPage === "expenses" && (
+        {activeVehicle && page === "expenses" && (
           <ExpenseListPage
+            key={activeVehicle.id}
             vehicle={activeVehicle}
             expenses={expenses}
             onRemoveExpense={(expense) =>
@@ -206,7 +203,7 @@ export function SicarlogApp() {
           />
         )}
 
-        {activeVehicle && currentPage === "add-expense" && (
+        {activeVehicle && page === "add-expense" && (
           <AddExpensePage
             key={editingExpense?.id ?? "new-expense"}
             vehicle={activeVehicle}
@@ -215,7 +212,7 @@ export function SicarlogApp() {
           />
         )}
 
-        {activeVehicle && currentPage === "stats" && (
+        {activeVehicle && page === "stats" && (
           <StatsPage
             vehicle={activeVehicle}
             fuelLogs={fuelLogs}
@@ -223,9 +220,9 @@ export function SicarlogApp() {
           />
         )}
 
-        {currentPage === "vehicles" && (
+        {page === "vehicles" && (
           <VehicleListPage
-            vehicles={vehicles}
+            vehicles={vehicleList}
             activeVehicleId={activeVehicleId}
             onSelectVehicle={selectVehicle}
             onRemoveVehicle={(vehicle) =>
@@ -234,10 +231,10 @@ export function SicarlogApp() {
           />
         )}
 
-        {currentPage === "add-vehicle" && (
+        {page === "add-vehicle" && (
           <AddVehiclePage
             key={editingVehicle?.id ?? "new-vehicle"}
-            hasVehicles={vehicles.length > 0}
+            hasVehicles={vehicleList.length > 0}
             initialVehicle={editingVehicle}
             onSaveVehicle={handleSaveVehicle}
           />
