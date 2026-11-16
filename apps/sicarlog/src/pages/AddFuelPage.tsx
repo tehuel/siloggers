@@ -133,18 +133,23 @@ export function AddFuelPage({
         <div className="row g-3 mb-3">
           <div className="col-12 col-sm-6">
             <label className="form-label small fw-medium">
-              {t("odometerUnitLabel", units.distance)}
+              {t("odometerLabel")}
             </label>
-            <input
-              type="number"
-              name="odometer"
-              step="1"
-              className="form-control"
-              placeholder="45200"
-              defaultValue={initialLog?.odometer}
-              autoFocus
-              required
-            />
+            <div className="input-group">
+              <input
+                type="number"
+                name="odometer"
+                step="1"
+                className="form-control"
+                placeholder="45200"
+                defaultValue={initialLog?.odometer}
+                autoFocus
+                required
+              />
+              <span className="input-group-text text-body-secondary">
+                {units.distance}
+              </span>
+            </div>
           </div>
           <div className="col-12 col-sm-6">
             <label className="form-label small fw-medium">
@@ -160,50 +165,65 @@ export function AddFuelPage({
           </div>
           <div className="col-12 col-sm-4">
             <label className="form-label small fw-medium">
-              {t("volumeWithUnitLabel", units.volume)}
+              {t("volumeLabel")}
             </label>
-            <input
-              type="number"
-              name="volume"
-              step="0.01"
-              className="form-control"
-              placeholder="42.5"
-              value={volume}
-              onChange={(e) => handlePricingChange("volume", e.target.value)}
-              required
-            />
+            <div className="input-group">
+              <input
+                type="number"
+                name="volume"
+                step="0.01"
+                className="form-control"
+                placeholder="42.5"
+                value={volume}
+                onChange={(e) => handlePricingChange("volume", e.target.value)}
+                required
+              />
+              <span className="input-group-text text-body-secondary">
+                {units.volume}
+              </span>
+            </div>
           </div>
           <div className="col-12 col-sm-4">
             <label className="form-label small fw-medium">
-              {t("pricePerUnitLabel", units.volume)}
+              {t("unitPriceLabel")}
             </label>
-            <input
-              type="number"
-              name="pricePerUnit"
-              step="0.01"
-              className="form-control"
-              placeholder="1500.00"
-              value={pricePerUnit}
-              onChange={(e) =>
-                handlePricingChange("pricePerUnit", e.target.value)
-              }
-              required
-            />
+            <div className="input-group">
+              <input
+                type="number"
+                name="pricePerUnit"
+                step="0.01"
+                className="form-control"
+                placeholder="1500.00"
+                value={pricePerUnit}
+                onChange={(e) =>
+                  handlePricingChange("pricePerUnit", e.target.value)
+                }
+                required
+              />
+              <span className="input-group-text text-body-secondary">
+                {`$/${units.volume}`}
+              </span>
+            </div>
           </div>
           <div className="col-12 col-sm-4">
             <label className="form-label small fw-medium">
               {t("totalCostLabel")}
             </label>
-            <input
-              type="number"
-              name="totalCost"
-              step="0.01"
-              className="form-control"
-              placeholder="63750.00"
-              value={totalCost}
-              onChange={(e) => handlePricingChange("totalCost", e.target.value)}
-              required
-            />
+            <div className="input-group">
+              <input
+                type="number"
+                name="totalCost"
+                step="0.01"
+                className="form-control"
+                placeholder="63750.00"
+                value={totalCost}
+                onChange={(e) =>
+                  handlePricingChange("totalCost", e.target.value)
+                }
+                required
+              />
+              <span className="input-group-text text-body-secondary">$</span>
+            </div>
           </div>
         </div>
 

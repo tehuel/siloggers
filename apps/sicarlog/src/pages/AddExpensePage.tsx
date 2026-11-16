@@ -103,28 +103,36 @@ export function AddExpensePage({
             <label className="form-label small text-body-secondary">
               {t("amountLabel")}
             </label>
-            <input
-              type="number"
-              name="amount"
-              step="0.01"
-              className="form-control"
-              placeholder="120.00"
-              defaultValue={initialExpense?.amount}
-              required
-            />
+            <div className="input-group">
+              <input
+                type="number"
+                name="amount"
+                step="0.01"
+                className="form-control"
+                placeholder="120.00"
+                defaultValue={initialExpense?.amount}
+                required
+              />
+              <span className="input-group-text text-body-secondary">$</span>
+            </div>
           </div>
           <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
-              {t("odometerOptionalLabel", units.distance)}
+              {t("odometerOptionalLabel")}
             </label>
-            <input
-              type="number"
-              name="odometer"
-              step="1"
-              className="form-control"
-              placeholder="45000"
-              defaultValue={initialExpense?.odometer ?? ""}
-            />
+            <div className="input-group">
+              <input
+                type="number"
+                name="odometer"
+                step="1"
+                className="form-control"
+                placeholder="45000"
+                defaultValue={initialExpense?.odometer ?? ""}
+              />
+              <span className="input-group-text text-body-secondary">
+                {units.distance}
+              </span>
+            </div>
           </div>
         </div>
         <div className="mb-3">

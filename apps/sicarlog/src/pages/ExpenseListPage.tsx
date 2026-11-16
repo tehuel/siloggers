@@ -52,10 +52,10 @@ export function ExpenseListPage({
                       {t("categoryLabel")}
                     </th>
                     <th scope="col" className="fw-normal">
-                      {t("odometerCol")}
+                      {t("odometerLabel")}
                     </th>
                     <th scope="col" className="text-end fw-normal">
-                      {t("amountCol")}
+                      {t("amountLabel")}
                     </th>
                     <th
                       scope="col"
