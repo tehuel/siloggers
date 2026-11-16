@@ -5,13 +5,13 @@ import { t } from "../i18n/es.ts";
 import { calcRefillMetrics } from "../stats.ts";
 import { getFuelTypeLabel, getVehicleUnits } from "../types.ts";
 
-function formatShortDate(raw: string): { date: string; time: string | null } {
+function formatShortDate(raw: string): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
     const [y, m, d] = raw.split("-");
-    return { date: `${d}/${m}/${y!.slice(2)}`, time: null };
+    return `${d}/${m}/${y!.slice(2)}`;
   }
   const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return { date: raw, time: null };
+  if (Number.isNaN(parsed.getTime())) return raw;
   const date = parsed.toLocaleDateString("es-AR", {
     day: "2-digit",
     month: "2-digit",
@@ -20,8 +20,9 @@ function formatShortDate(raw: string): { date: string; time: string | null } {
   const time = parsed.toLocaleTimeString("es-AR", {
     hour: "2-digit",
     minute: "2-digit",
+    hour12: false,
   });
-  return { date, time };
+  return `${date} ${time}`;
 }
 
 interface FuelLogItemProps {
@@ -41,9 +42,7 @@ export function FuelLogItem({
   const { pricePerUnit, distanceDelta, consumption, pricePerDistance } =
     calcRefillMetrics(log, previousLog, units.consumption);
 
-  const { date, time } = formatShortDate(log.date);
   const metaParts = [
-    time,
     log.fuel_type ? getFuelTypeLabel(log.fuel_type) : null,
     log.station,
     log.notes,
@@ -53,7 +52,7 @@ export function FuelLogItem({
   return (
     <tr className="text-nowrap">
       <td className="ps-3 py-2">
-        <div className="fw-semibold">{date}</div>
+        <div className="fw-semibold">{formatShortDate(log.date)}</div>
         {metaParts.length > 0 && (
           <div
             className="small text-body-secondary text-truncate"
