@@ -61,9 +61,6 @@ export function AddExpensePage({
     <section>
       <PageHeader
         title={initialExpense ? t("editExpenseTitle") : t("newExpenseTitle")}
-        actionHref={initialExpense ? "#expenses" : "#stats"}
-        actionLabel={t("cancel")}
-        actionVariant="cancel"
       />
 
       <form
@@ -72,19 +69,38 @@ export function AddExpensePage({
       >
         <div className="row g-3 mb-3">
           <div className="col-12 col-sm-6">
-            <label className="form-label small text-body-secondary">
-              {t("dateLabel")}
+            <label className="form-label small fw-medium">
+              {t("descriptionCol")}
             </label>
             <input
-              type="date"
-              name="date"
+              type="text"
+              name="description"
               className="form-control"
-              defaultValue={initialExpense?.date ?? todayISO()}
+              placeholder={t("descriptionPlaceholder")}
+              defaultValue={initialExpense?.description ?? ""}
+              autoFocus
               required
             />
           </div>
           <div className="col-12 col-sm-6">
-            <label className="form-label small text-body-secondary">
+            <label className="form-label small fw-medium">
+              {t("amountLabel")}
+            </label>
+            <div className="input-group">
+              <input
+                type="number"
+                name="amount"
+                step="0.01"
+                className="form-control"
+                placeholder="120.00"
+                defaultValue={initialExpense?.amount}
+                required
+              />
+              <span className="input-group-text text-body-secondary">$</span>
+            </div>
+          </div>
+          <div className="col-12 col-sm-6">
+            <label className="form-label small fw-medium">
               {t("categoryLabel")}
             </label>
             <select
@@ -100,21 +116,16 @@ export function AddExpensePage({
             </select>
           </div>
           <div className="col-12 col-sm-6">
-            <label className="form-label small text-body-secondary">
-              {t("amountLabel")}
+            <label className="form-label small fw-medium">
+              {t("dateLabel")}
             </label>
-            <div className="input-group">
-              <input
-                type="number"
-                name="amount"
-                step="0.01"
-                className="form-control"
-                placeholder="120.00"
-                defaultValue={initialExpense?.amount}
-                required
-              />
-              <span className="input-group-text text-body-secondary">$</span>
-            </div>
+            <input
+              type="date"
+              name="date"
+              className="form-control"
+              defaultValue={initialExpense?.date ?? todayISO()}
+              required
+            />
           </div>
           <div className="col-12 col-sm-6">
             <label className="form-label small text-body-secondary">
@@ -135,23 +146,19 @@ export function AddExpensePage({
             </div>
           </div>
         </div>
-        <div className="mb-3">
-          <input
-            type="text"
-            name="description"
-            className="form-control"
-            placeholder={t("descriptionPlaceholder")}
-            defaultValue={initialExpense?.description ?? ""}
-            required
-          />
-        </div>
-        <div className="text-end">
+        <div className="d-flex justify-content-end align-items-center gap-2">
+          <a
+            href={initialExpense ? "#expenses" : "#stats"}
+            className="btn btn-link text-secondary text-decoration-none"
+          >
+            {t("cancel")}
+          </a>
           <button
             type="submit"
             className="btn btn-primary"
             disabled={submitting}
           >
-            {t("saveExpense")}
+            {t("saveAction")}
           </button>
         </div>
       </form>

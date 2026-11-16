@@ -121,9 +121,6 @@ export function AddFuelPage({
     <section>
       <PageHeader
         title={initialLog ? t("editFuelTitle") : t("newFuelTitle")}
-        actionHref={initialLog ? "#fuel" : "#stats"}
-        actionLabel={t("cancel")}
-        actionVariant="cancel"
       />
 
       <form
@@ -295,13 +292,21 @@ export function AddFuelPage({
               {t("fullTankLabel")}
             </label>
           </div>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting}
-          >
-            {t("saveFuel")}
-          </button>
+          <div className="d-flex align-items-center gap-2">
+            <a
+              href={initialLog ? "#fuel" : "#stats"}
+              className="btn btn-link text-secondary text-decoration-none"
+            >
+              {t("cancel")}
+            </a>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={submitting}
+            >
+              {t("saveAction")}
+            </button>
+          </div>
         </div>
       </form>
     </section>

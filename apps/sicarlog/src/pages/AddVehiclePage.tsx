@@ -21,6 +21,11 @@ export function AddVehiclePage({
 }: AddVehiclePageProps) {
   const [submitting, setSubmitting] = useState(false);
   const isEdit = Boolean(initialVehicle);
+  const cancelHref = initialVehicle
+    ? "#vehicles"
+    : hasVehicles
+      ? "#stats"
+      : undefined;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -53,11 +58,6 @@ export function AddVehiclePage({
     <section>
       <PageHeader
         title={initialVehicle ? t("editVehicleTitle") : t("newVehicleTitle")}
-        actionHref={
-          initialVehicle ? "#vehicles" : hasVehicles ? "#stats" : undefined
-        }
-        actionLabel={initialVehicle || hasVehicles ? t("cancel") : undefined}
-        actionVariant="cancel"
       />
 
       <form
@@ -66,7 +66,7 @@ export function AddVehiclePage({
       >
         <div className="row g-3 mb-3">
           <div className={isEdit ? "col-12" : "col-12 col-sm-6"}>
-            <label className="form-label small text-body-secondary">
+            <label className="form-label small fw-medium">
               {t("vehicleNameLabel")}
             </label>
             <input
@@ -75,12 +75,13 @@ export function AddVehiclePage({
               className="form-control"
               placeholder={t("vehicleNamePlaceholder")}
               defaultValue={initialVehicle?.name ?? ""}
+              autoFocus
               required
             />
           </div>
           {!isEdit && (
             <div className="col-12 col-sm-6">
-              <label className="form-label small text-body-secondary">
+              <label className="form-label small fw-medium">
                 {t("consumptionUnitLabel")}
               </label>
               <select
@@ -100,13 +101,21 @@ export function AddVehiclePage({
             </div>
           )}
         </div>
-        <div className="text-end">
+        <div className="d-flex justify-content-end align-items-center gap-2">
+          {cancelHref && (
+            <a
+              href={cancelHref}
+              className="btn btn-link text-secondary text-decoration-none"
+            >
+              {t("cancel")}
+            </a>
+          )}
           <button
             type="submit"
             className="btn btn-primary"
             disabled={submitting}
           >
-            {t("saveVehicle")}
+            {t("saveAction")}
           </button>
         </div>
       </form>
