@@ -70,21 +70,40 @@ export function AddVehiclePage({
         onSubmit={(e) => void handleSubmit(e)}
         className="card border-0 bg-body rounded-3 card-body p-4"
       >
-        <div className="mb-3">
-          <label className="form-label small text-body-secondary">
-            {t("vehicleNameLabel")}
-          </label>
-          <input
-            type="text"
-            name="name"
-            className="form-control"
-            placeholder={t("vehicleNamePlaceholder")}
-            defaultValue={initialVehicle?.name ?? ""}
-            required
-          />
-        </div>
-        <div className="row g-2 mb-3">
-          <div className="col-5">
+        <div className="row g-3 mb-3">
+          <div className="col-6">
+            <label className="form-label small text-body-secondary">
+              {t("vehicleNameLabel")}
+            </label>
+            <input
+              type="text"
+              name="name"
+              className="form-control"
+              placeholder={t("vehicleNamePlaceholder")}
+              defaultValue={initialVehicle?.name ?? ""}
+              required
+            />
+          </div>
+          <div className="col-6">
+            <label className="form-label small text-body-secondary">
+              {t("yearLabel")}
+            </label>
+            <input
+              type="number"
+              name="year"
+              className="form-control"
+              placeholder={String(new Date().getFullYear())}
+              defaultValue={
+                initialVehicle
+                  ? (initialVehicle.year ?? "")
+                  : String(new Date().getFullYear())
+              }
+            />
+          </div>
+          <div className="col-6">
+            <label className="form-label small text-body-secondary">
+              {t("makeLabel")}
+            </label>
             <input
               type="text"
               name="make"
@@ -93,7 +112,10 @@ export function AddVehiclePage({
               defaultValue={initialVehicle?.make ?? ""}
             />
           </div>
-          <div className="col-4">
+          <div className="col-6">
+            <label className="form-label small text-body-secondary">
+              {t("modelLabel")}
+            </label>
             <input
               type="text"
               name="model"
@@ -102,55 +124,42 @@ export function AddVehiclePage({
               defaultValue={initialVehicle?.model ?? ""}
             />
           </div>
-          <div className="col-3">
-            <input
-              type="number"
-              name="year"
-              className="form-control"
-              placeholder={t("yearPlaceholder")}
-              defaultValue={
-                initialVehicle
-                  ? (initialVehicle.year ?? "")
-                  : String(new Date().getFullYear())
-              }
-            />
-          </div>
+          {!isEdit && (
+            <>
+              <div className="col-6">
+                <label className="form-label small text-body-secondary">
+                  {t("consumptionUnitLabel")}
+                </label>
+                <select
+                  name="consumptionUnit"
+                  className="form-select"
+                  defaultValue="L/100km"
+                >
+                  {CONSUMPTION_UNITS.map((unit) => {
+                    const { distance, volume } = getVehicleUnits(unit);
+                    return (
+                      <option key={unit} value={unit}>
+                        {`${distance}, ${volume} (${unit})`}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+              <div className="col-6">
+                <label className="form-label small text-body-secondary">
+                  {t("currencyLabel")}
+                </label>
+                <input
+                  type="text"
+                  name="currency"
+                  className="form-control"
+                  placeholder="$"
+                  defaultValue="$"
+                />
+              </div>
+            </>
+          )}
         </div>
-        {!isEdit && (
-          <div className="row g-2 mb-3">
-            <div className="col-8">
-              <label className="form-label small text-body-secondary">
-                {t("consumptionUnitLabel")}
-              </label>
-              <select
-                name="consumptionUnit"
-                className="form-select"
-                defaultValue="L/100km"
-              >
-                {CONSUMPTION_UNITS.map((unit) => {
-                  const { distance, volume } = getVehicleUnits(unit);
-                  return (
-                    <option key={unit} value={unit}>
-                      {`${unit} (${distance}, ${volume})`}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-            <div className="col-4">
-              <label className="form-label small text-body-secondary">
-                {t("currencyLabel")}
-              </label>
-              <input
-                type="text"
-                name="currency"
-                className="form-control"
-                placeholder="$"
-                defaultValue="$"
-              />
-            </div>
-          </div>
-        )}
         <div className="text-end">
           <button
             type="submit"
