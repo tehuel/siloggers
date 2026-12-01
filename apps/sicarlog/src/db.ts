@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import { createSync, type SyncRecord } from "@siloggers/core/sync";
+import { generateWebhookToken } from "@siloggers/core/webhooks";
 import type {
   ConsumptionUnit,
   ExpenseCategory,
@@ -32,10 +33,22 @@ export interface ExpenseRecord extends SyncRecord {
   description: string;
 }
 
+export type WebhookTarget = "expense" | "refill";
+
+export interface WebhookRecord extends SyncRecord {
+  vehicle_id: string;
+  label: string;
+  token: string;
+  target: WebhookTarget;
+  defaults_json?: string | null;
+  created_at: string;
+}
+
 class SicarlogDatabase extends Dexie {
   vehicles!: Table<VehicleRecord, string>;
   refills!: Table<RefillRecord, string>;
   expenses!: Table<ExpenseRecord, string>;
+  webhooks!: Table<WebhookRecord, string>;
 
   constructor() {
     super("sicarlog_db");
@@ -43,6 +56,12 @@ class SicarlogDatabase extends Dexie {
       vehicles: "id, deleted, synced",
       refills: "id, vehicle_id, date, deleted, synced",
       expenses: "id, vehicle_id, date, category, deleted, synced",
+    });
+    this.version(2).stores({
+      vehicles: "id, deleted, synced",
+      refills: "id, vehicle_id, date, deleted, synced",
+      expenses: "id, vehicle_id, date, category, deleted, synced",
+      webhooks: "id, vehicle_id, deleted, synced",
     });
   }
 }
@@ -52,6 +71,7 @@ export const syncTables = [
   localDb.vehicles,
   localDb.refills,
   localDb.expenses,
+  localDb.webhooks,
 ] as const;
 
 export const syncWithServer = createSync(syncTables);
@@ -91,6 +111,7 @@ export async function deleteVehicle(id: string): Promise<void> {
     localDb.vehicles,
     localDb.refills,
     localDb.expenses,
+    localDb.webhooks,
     async () => {
       const existing = await localDb.vehicles.get(id);
       if (!existing || existing.deleted === 1) return;
@@ -102,7 +123,7 @@ export async function deleteVehicle(id: string): Promise<void> {
         synced: 0,
       });
 
-      const [refills, expenses] = await Promise.all([
+      const [refills, expenses, webhooks] = await Promise.all([
         localDb.refills
           .where("vehicle_id")
           .equals(id)
@@ -112,6 +133,11 @@ export async function deleteVehicle(id: string): Promise<void> {
           .where("vehicle_id")
           .equals(id)
           .filter((e) => e.deleted === 0)
+          .toArray(),
+        localDb.webhooks
+          .where("vehicle_id")
+          .equals(id)
+          .filter((w) => w.deleted === 0)
           .toArray(),
       ]);
 
@@ -136,8 +162,62 @@ export async function deleteVehicle(id: string): Promise<void> {
           }))
         );
       }
+
+      if (webhooks.length > 0) {
+        await localDb.webhooks.bulkPut(
+          webhooks.map((w) => ({
+            ...w,
+            deleted: 1,
+            updated_at: now,
+            synced: 0,
+          }))
+        );
+      }
     }
   );
+  void syncWithServer();
+}
+
+export interface CreateWebhookInput {
+  vehicle_id: string;
+  label: string;
+  target: WebhookTarget;
+  defaults?: Record<string, unknown> | null;
+}
+
+export async function createWebhook(
+  input: CreateWebhookInput
+): Promise<WebhookRecord> {
+  const now = Date.now();
+  const hasDefaults =
+    input.defaults && Object.keys(input.defaults).length > 0;
+  const record: WebhookRecord = {
+    id: crypto.randomUUID(),
+    vehicle_id: input.vehicle_id,
+    label: input.label.trim(),
+    token: generateWebhookToken(),
+    target: input.target,
+    defaults_json: hasDefaults ? JSON.stringify(input.defaults) : null,
+    created_at: new Date(now).toISOString(),
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.webhooks.put(record);
+  void syncWithServer();
+  return record;
+}
+
+export async function deleteWebhook(id: string): Promise<void> {
+  const existing = await localDb.webhooks.get(id);
+  if (!existing || existing.deleted === 1) return;
+
+  await localDb.webhooks.put({
+    ...existing,
+    deleted: 1,
+    updated_at: Date.now(),
+    synced: 0,
+  });
   void syncWithServer();
 }
 
