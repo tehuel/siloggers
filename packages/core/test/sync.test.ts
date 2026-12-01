@@ -22,6 +22,7 @@ const TEST_TABLES: SyncTable[] = [
   {
     table: "children",
     columns: ["id", "parent_id", "amount"],
+    parent: { column: "parent_id", table: "parents" },
   },
 ];
 
@@ -155,6 +156,44 @@ describe("@siloggers/core sync & central auth", () => {
       })
     ).json()) as { tables: { parents: unknown[] } };
     expect(bobPull.tables.parents).toHaveLength(0);
+  });
+
+  test("rejects child pushes referencing another user's parent", async () => {
+    const { app } = setupTestApp();
+
+    await app.request("/api/sync", {
+      method: "POST",
+      headers: authHeaders("alice"),
+      body: JSON.stringify({
+        tables: {
+          parents: [{ id: "alice-parent", name: "Alice", updated_at: 1000, deleted: 0 }],
+        },
+      }),
+    });
+
+    // Bob tries to attach a child record to Alice's parent ID
+    const bobPush = await app.request("/api/sync", {
+      method: "POST",
+      headers: authHeaders("bob"),
+      body: JSON.stringify({
+        tables: {
+          children: [
+            {
+              id: "bob-child",
+              parent_id: "alice-parent",
+              amount: 99,
+              updated_at: 2000,
+              deleted: 0,
+            },
+          ],
+        },
+      }),
+    });
+    expect(bobPush.status).toBe(200);
+    const bobData = (await bobPush.json()) as {
+      tables: { children: unknown[] };
+    };
+    expect(bobData.tables.children).toHaveLength(0);
   });
 
   test("rejects invalid sync payload with 400", async () => {

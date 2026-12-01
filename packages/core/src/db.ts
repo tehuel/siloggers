@@ -32,6 +32,11 @@ export interface SyncTable {
    * excluding the standard sync columns `updated_at` and `deleted`.
    */
   columns: readonly string[];
+  /** Optional parent foreign-key ownership check enforced on push. */
+  parent?: {
+    column: string;
+    table: string;
+  };
 }
 
 export type SyncRow = Record<string, unknown>;
@@ -63,17 +68,32 @@ export function createServerSync(db: Database, tables: readonly SyncTable[]) {
          AND excluded.updated_at >= ${spec.table}.updated_at`
     );
 
-    return { spec, selectStmt, upsertStmt };
+    const parentCheckStmt = spec.parent
+      ? db.query<{ ok: number }, [string, string]>(
+          `SELECT 1 AS ok FROM ${spec.parent.table} WHERE id = ? AND user_id = ? LIMIT 1`
+        )
+      : null;
+
+    return { spec, selectStmt, upsertStmt, parentCheckStmt };
   });
 
   const pushTx = db.transaction(
     (userId: string, tablesPayload: Record<string, SyncRow[]>): void => {
       const now = Date.now();
-      for (const { spec, upsertStmt } of prepared) {
+      for (const { spec, upsertStmt, parentCheckStmt } of prepared) {
         const rows = tablesPayload[spec.table];
         if (!Array.isArray(rows) || rows.length === 0) continue;
 
         for (const rec of rows) {
+          if (spec.parent && parentCheckStmt) {
+            const parentId = rec[spec.parent.column];
+            if (
+              typeof parentId !== "string" ||
+              !parentCheckStmt.get(parentId, userId)
+            ) {
+              continue;
+            }
+          }
           const updatedAt = Number(rec.updated_at) || now;
           const params: Record<string, SQLQueryBindings> = {
             user_id: userId,

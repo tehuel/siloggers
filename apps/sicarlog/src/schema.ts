@@ -20,6 +20,7 @@ export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
       "station",
       "notes",
     ],
+    parent: { column: "vehicle_id", table: "vehicles" },
   },
   {
     table: "expenses",
@@ -32,6 +33,7 @@ export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
       "odometer",
       "description",
     ],
+    parent: { column: "vehicle_id", table: "vehicles" },
   },
 ];
 

@@ -21,6 +21,7 @@ export const SIDAYLOG_SYNC_TABLES: readonly SyncTable[] = [
   {
     table: "entries",
     columns: ["id", "track_id", "value", "note", "timestamp"],
+    parent: { column: "track_id", table: "tracks" },
   },
 ];
 
