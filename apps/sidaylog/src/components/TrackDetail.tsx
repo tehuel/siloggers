@@ -6,6 +6,7 @@ import { t } from "../i18n/es.ts";
 import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
 import { LogEntryModal } from "./LogEntryModal.tsx";
 import { TrackFormModal } from "./TrackFormModal.tsx";
+import { WebhooksModal } from "./WebhooksModal.tsx";
 
 function formatEntryDate(timestamp: string): string {
   const date = new Date(timestamp);
@@ -31,6 +32,7 @@ type ConfirmTarget =
 export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
   const [logOpen, setLogOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [webhooksOpen, setWebhooksOpen] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
   const track = useLiveQuery(
     async () => {
@@ -101,6 +103,14 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         </div>
 
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
+          <button
+            type="button"
+            className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
+            onClick={() => setWebhooksOpen(true)}
+          >
+            <Icon name="link-45deg" />
+            <span>{t("webhooks")}</span>
+          </button>
           <button
             type="button"
             className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
@@ -191,6 +201,13 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         track={track}
         open={editOpen}
         onClose={() => setEditOpen(false)}
+        onToast={onToast}
+      />
+
+      <WebhooksModal
+        track={track}
+        open={webhooksOpen}
+        onClose={() => setWebhooksOpen(false)}
         onToast={onToast}
       />
 
