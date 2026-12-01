@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import { createSync, type SyncRecord } from "@siloggers/core/sync";
+import { createSync, generateId, type SyncRecord } from "@siloggers/core/sync";
 import { generateWebhookToken } from "@siloggers/core/webhooks";
 import { defaultChartMode, type TrackType } from "./types.ts";
 
@@ -68,7 +68,7 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
   const mode = defaultChartMode(input.type);
   const activeCount = await localDb.tracks.where("deleted").equals(0).count();
   const record: TrackRecord = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     name: input.name.trim(),
     type: input.type,
     description: input.description?.trim() || null,
@@ -151,7 +151,7 @@ export interface CreateEntryInput {
 export async function createEntry(input: CreateEntryInput): Promise<EntryRecord> {
   const now = Date.now();
   const record: EntryRecord = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     track_id: input.track_id,
     value: input.value ?? null,
     note: input.note?.trim() || null,
@@ -190,7 +190,7 @@ export async function createWebhook(
 ): Promise<WebhookRecord> {
   const now = Date.now();
   const record: WebhookRecord = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     track_id: input.track_id,
     label: input.label.trim(),
     token: generateWebhookToken(),

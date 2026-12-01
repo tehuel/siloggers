@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import { createSync, type SyncRecord } from "@siloggers/core/sync";
+import { createSync, generateId, type SyncRecord } from "@siloggers/core/sync";
 import { generateWebhookToken } from "@siloggers/core/webhooks";
 import type {
   ConsumptionUnit,
@@ -90,7 +90,7 @@ export async function saveVehicle(
     ? await localDb.vehicles.get(existingId)
     : undefined;
   const record: VehicleRecord = {
-    id: existingId || crypto.randomUUID(),
+    id: existingId || generateId(),
     name: input.name.trim(),
     consumption_unit: existing
       ? existing.consumption_unit
@@ -192,7 +192,7 @@ export async function createWebhook(
   const hasDefaults =
     input.defaults && Object.keys(input.defaults).length > 0;
   const record: WebhookRecord = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     vehicle_id: input.vehicle_id,
     label: input.label.trim(),
     token: generateWebhookToken(),
@@ -239,7 +239,7 @@ export async function saveRefill(
 ): Promise<RefillRecord> {
   const now = Date.now();
   const record: RefillRecord = {
-    id: existingId || crypto.randomUUID(),
+    id: existingId || generateId(),
     vehicle_id: input.vehicle_id,
     date: input.date,
     odometer: input.odometer,
@@ -286,7 +286,7 @@ export async function saveExpense(
 ): Promise<ExpenseRecord> {
   const now = Date.now();
   const record: ExpenseRecord = {
-    id: existingId || crypto.randomUUID(),
+    id: existingId || generateId(),
     vehicle_id: input.vehicle_id,
     date: input.date,
     category: input.category,
