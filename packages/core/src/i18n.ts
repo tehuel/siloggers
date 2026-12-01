@@ -39,6 +39,15 @@ export const commonEs = {
   exportJson: "Exportar JSON",
   switchToLight: "Tema claro",
   switchToDark: "Tema oscuro",
+  webhooks: "Webhooks",
+  copyLink: "Copiar enlace",
+  linkCopied: "Enlace copiado",
+  pendingSync: "Pendiente de sincronizar",
+  createWebhook: "Crear webhook",
+  deleteWebhook: "Eliminar webhook",
+  noWebhooks: "No hay webhooks configurados.",
+  webhookLabel: "Nombre",
+  webhookLabelPlaceholder: "Ej: Botón físico",
 } as const;
 
 export const commonT = createTranslator(commonEs);
