@@ -40,25 +40,6 @@ export const syncTables = [localDb.tracks, localDb.entries] as const;
 
 export const syncWithServer = createSync(syncTables);
 
-function slugify(text: string): string {
-  const slug = text
-    .toLowerCase()
-    .trim()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return slug || `track-${crypto.randomUUID().slice(0, 8)}`;
-}
-
-async function generateUniqueSlug(name: string): Promise<string> {
-  const baseSlug = slugify(name);
-  const existing = await localDb.tracks.get(baseSlug);
-  return existing
-    ? `${baseSlug}-${crypto.randomUUID().slice(0, 4)}`
-    : baseSlug;
-}
-
 export interface CreateTrackInput {
   name: string;
   type: TrackType;
@@ -71,7 +52,7 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
   const mode = defaultChartMode(input.type);
   const activeCount = await localDb.tracks.where("deleted").equals(0).count();
   const record: TrackRecord = {
-    id: await generateUniqueSlug(input.name),
+    id: crypto.randomUUID(),
     name: input.name.trim(),
     type: input.type,
     description: input.description?.trim() || null,
