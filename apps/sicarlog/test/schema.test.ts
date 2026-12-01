@@ -18,7 +18,6 @@ describe("sicarlog schema & sync", () => {
         "Remote-User": "alice",
       },
       body: JSON.stringify({
-        since: 0,
         tables: {
           vehicles: [
             {
@@ -86,7 +85,6 @@ describe("sicarlog schema & sync", () => {
         "Remote-User": "alice",
       },
       body: JSON.stringify({
-        since: 0,
         tables: {
           vehicles: [
             {
@@ -136,7 +134,6 @@ describe("sicarlog schema & sync", () => {
         "Remote-User": "alice",
       },
       body: JSON.stringify({
-        since: 1000,
         tables: {
           vehicles: [
             {

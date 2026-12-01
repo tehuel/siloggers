@@ -18,7 +18,6 @@ describe("sidaylog schema & sync", () => {
         "Remote-User": "alice",
       },
       body: JSON.stringify({
-        since: 0,
         tables: {
           tracks: [
             {
@@ -75,7 +74,6 @@ describe("sidaylog schema & sync", () => {
         "Remote-User": "alice",
       },
       body: JSON.stringify({
-        since: 0,
         tables: {
           tracks: [
             {
@@ -115,7 +113,6 @@ describe("sidaylog schema & sync", () => {
         "Remote-User": "alice",
       },
       body: JSON.stringify({
-        since: 1000,
         tables: {
           tracks: [
             {

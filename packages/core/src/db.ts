@@ -51,8 +51,8 @@ export function createServerSync(db: Database, tables: readonly SyncTable[]) {
       .map((c) => `${c} = excluded.${c}`)
       .join(", ");
 
-    const selectStmt = db.query<SyncRow, [string, number]>(
-      `SELECT ${selectCols} FROM ${spec.table} WHERE user_id = ? AND updated_at > ? ORDER BY updated_at ASC`
+    const selectStmt = db.query<SyncRow, [string]>(
+      `SELECT ${selectCols} FROM ${spec.table} WHERE user_id = ? ORDER BY updated_at ASC`
     );
 
     const upsertStmt = db.query(
@@ -95,10 +95,10 @@ export function createServerSync(db: Database, tables: readonly SyncTable[]) {
     push(userId: string, tablesPayload: Record<string, SyncRow[]>) {
       pushTx(userId, tablesPayload);
     },
-    pull(userId: string, since: number) {
+    pull(userId: string) {
       const result: Record<string, SyncRow[]> = {};
       for (const { spec, selectStmt } of prepared) {
-        result[spec.table] = selectStmt.all(userId, since);
+        result[spec.table] = selectStmt.all(userId);
       }
       return { tables: result, serverTime: Date.now() };
     },

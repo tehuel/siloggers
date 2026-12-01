@@ -12,7 +12,6 @@ export type NewRecord<T extends SyncRecord> = Omit<
   "id" | "updated_at" | "deleted" | "synced"
 >;
 
-const LAST_SYNC_KEY = "last_sync";
 const USER_KEY = "siloggers_user";
 
 export function getCachedUser(): string | null {
@@ -23,7 +22,6 @@ export async function clearLocalSession(
   tables: readonly Table<any, string>[]
 ): Promise<void> {
   await Promise.all(tables.map((table) => table.clear()));
-  localStorage.removeItem(LAST_SYNC_KEY);
   localStorage.removeItem(USER_KEY);
 }
 
@@ -63,8 +61,8 @@ export async function syncAuthSession(
 
 /**
  * Creates a client-side multi-table sync function backed by Dexie.js.
- * Pushes all local rows where `synced === 0` and pulls server updates since `last_sync`
- * in a single `POST` request.
+ * Pushes all local rows where `synced === 0` and pulls all server rows
+ * for the authenticated user in a single `POST` request.
  */
 export function createSync(
   tables: readonly Table<any, string>[],
@@ -92,33 +90,62 @@ export function createSync(
         }
       }
 
-      const since = Number(localStorage.getItem(LAST_SYNC_KEY) || "0");
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ since, tables: toPush }),
+        body: JSON.stringify({ tables: toPush }),
       });
       if (!res.ok) {
         throw new Error(`Sync failed: ${res.status}`);
       }
 
       for (const [table, rows] of pushedByTable) {
-        await table.bulkPut(rows.map((rec) => ({ ...rec, synced: 1 })));
+        const currentRows = (await table.bulkGet(
+          rows.map((rec) => rec.id)
+        )) as Array<SyncRecord | undefined>;
+        const stillMatching: SyncRecord[] = [];
+        for (let i = 0; i < rows.length; i++) {
+          const pushed = rows[i]!;
+          const current = currentRows[i];
+          if (current && current.updated_at === pushed.updated_at) {
+            stillMatching.push({ ...current, synced: 1 });
+          }
+        }
+        if (stillMatching.length > 0) {
+          await table.bulkPut(stillMatching);
+        }
       }
 
       const payload = (await res.json()) as {
         tables: Record<string, SyncRecord[]>;
-        serverTime: number;
       };
 
       for (const table of tables) {
         const incoming = payload.tables?.[table.name];
-        if (Array.isArray(incoming) && incoming.length > 0) {
-          await table.bulkPut(incoming.map((rec) => ({ ...rec, synced: 1 })));
+        if (!Array.isArray(incoming) || incoming.length === 0) continue;
+
+        const currentRows = (await table.bulkGet(
+          incoming.map((rec) => rec.id)
+        )) as Array<SyncRecord | undefined>;
+        const toPut: SyncRecord[] = [];
+        for (let i = 0; i < incoming.length; i++) {
+          const remote = incoming[i]!;
+          const local = currentRows[i];
+          const shouldApply =
+            !local ||
+            (local.synced === 1
+              ? local.updated_at !== remote.updated_at ||
+                local.deleted !== remote.deleted
+              : remote.updated_at > local.updated_at);
+          if (shouldApply) {
+            toPut.push({ ...remote, synced: 1 });
+          }
+        }
+        if (toPut.length > 0) {
+          await table.bulkPut(toPut);
         }
       }
 
-      localStorage.setItem(LAST_SYNC_KEY, String(payload.serverTime));
       return true;
     } catch {
       // Keep unsynced records queued in IndexedDB for next attempt

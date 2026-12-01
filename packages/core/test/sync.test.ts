@@ -66,7 +66,7 @@ describe("@siloggers/core sync & central auth", () => {
     try {
       expect((await app.request("/api/health")).status).toBe(200);
       expect((await app.request("/api/me")).status).toBe(401);
-      expect((await app.request("/api/sync?since=0")).status).toBe(401);
+      expect((await app.request("/api/sync")).status).toBe(401);
       expect(
         (
           await app.request("/api/sync", {
@@ -94,7 +94,6 @@ describe("@siloggers/core sync & central auth", () => {
       method: "POST",
       headers: authHeaders("alice"),
       body: JSON.stringify({
-        since: 0,
         tables: {
           parents: [{ id: "p1", name: "Auto", updated_at: 1000, deleted: 0 }],
           children: [
@@ -143,7 +142,7 @@ describe("@siloggers/core sync & central auth", () => {
     });
 
     const alicePull = (await (
-      await app.request("/api/sync?since=0", {
+      await app.request("/api/sync", {
         headers: { "Remote-User": "alice" },
       })
     ).json()) as { tables: { parents: Array<{ name: string }> } };
@@ -151,7 +150,7 @@ describe("@siloggers/core sync & central auth", () => {
     expect(alicePull.tables.parents[0]?.name).toBe("Alice Car");
 
     const bobPull = (await (
-      await app.request("/api/sync?since=0", {
+      await app.request("/api/sync", {
         headers: { "Remote-User": "bob" },
       })
     ).json()) as { tables: { parents: unknown[] } };
@@ -191,7 +190,7 @@ describe("@siloggers/core sync & central auth", () => {
       }),
     });
 
-    const pullRes = await app.request("/api/sync?since=0", {
+    const pullRes = await app.request("/api/sync", {
       headers: { "Remote-User": "alice" },
     });
     const pulled = (await pullRes.json()) as {
@@ -210,7 +209,7 @@ describe("@siloggers/core sync & central auth", () => {
       }),
     });
 
-    const pullRes2 = await app.request("/api/sync?since=1000", {
+    const pullRes2 = await app.request("/api/sync", {
       headers: { "Remote-User": "alice" },
     });
     const pulled2 = (await pullRes2.json()) as {
@@ -218,6 +217,42 @@ describe("@siloggers/core sync & central auth", () => {
     };
     expect(pulled2.tables.parents).toHaveLength(1);
     expect(pulled2.tables.parents[0]?.name).toBe("Actualizado");
+  });
+
+  test("full pull returns older offline records pushed late", async () => {
+    const { app } = setupTestApp();
+
+    await app.request("/api/sync", {
+      method: "POST",
+      headers: authHeaders("alice"),
+      body: JSON.stringify({
+        tables: {
+          parents: [{ id: "p-new", name: "Online", updated_at: 5000, deleted: 0 }],
+        },
+      }),
+    });
+
+    // Second device comes back online later and pushes an older offline record
+    await app.request("/api/sync", {
+      method: "POST",
+      headers: authHeaders("alice"),
+      body: JSON.stringify({
+        tables: {
+          parents: [{ id: "p-offline", name: "Offline", updated_at: 1000, deleted: 0 }],
+        },
+      }),
+    });
+
+    const pullRes = await app.request("/api/sync", {
+      headers: { "Remote-User": "alice" },
+    });
+    const pulled = (await pullRes.json()) as {
+      tables: { parents: Array<{ id: string }> };
+    };
+    expect(pulled.tables.parents.map((p) => p.id)).toEqual([
+      "p-offline",
+      "p-new",
+    ]);
   });
 
   test("client saveRecord, deleteRecord, createSync, and session helpers work end-to-end", async () => {
@@ -232,6 +267,9 @@ describe("@siloggers/core sync & central auth", () => {
       name: "parents",
       async get(id: string) {
         return store.get(id);
+      },
+      async bulkGet(ids: string[]) {
+        return ids.map((id) => store.get(id));
       },
       async put(rec: ParentRecord) {
         store.set(rec.id, rec);
@@ -295,14 +333,43 @@ describe("@siloggers/core sync & central auth", () => {
       const sync = createSync([fakeTable]);
       expect(await sync()).toBe(true);
       expect(store.get("p-client")?.synced).toBe(1);
-      expect(Number(storageMap.get("last_sync"))).toBeGreaterThan(0);
 
-      // Switching user clears local store & last_sync
+      // In-flight local edit is preserved when full pull returns the older server version
+      store.set("p-race", {
+        id: "p-race",
+        name: "v1",
+        updated_at: 1000,
+        deleted: 0,
+        synced: 0,
+      });
+      const baseFetch = globalThis.fetch;
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const res = await baseFetch(input, init);
+        // Simulate a local edit landing while the sync request was in-flight
+        store.set("p-race", {
+          id: "p-race",
+          name: "v2-inflight",
+          updated_at: 2000,
+          deleted: 0,
+          synced: 0,
+        });
+        return res;
+      }) as typeof fetch;
+      expect(await sync()).toBe(true);
+      globalThis.fetch = baseFetch;
+      expect(store.get("p-race")?.name).toBe("v2-inflight");
+      expect(store.get("p-race")?.synced).toBe(0);
+
+      // Next sync pushes the in-flight edit cleanly
+      expect(await sync()).toBe(true);
+      expect(store.get("p-race")?.name).toBe("v2-inflight");
+      expect(store.get("p-race")?.synced).toBe(1);
+
+      // Switching user clears local store
       currentUserHeader = "bob";
       const session2 = await syncAuthSession([fakeTable]);
       expect(session2).toBe("bob");
       expect(store.size).toBe(0);
-      expect(storageMap.get("last_sync")).toBeUndefined();
 
       // Explicit logout clears session and store
       await saveRecord(fakeTable, { name: "Temp" }, "p-temp");

@@ -31,8 +31,7 @@ export function createSyncRouter(
       const user = getRequestUser(c);
       if (!user) return c.json({ error: "Unauthorized" }, 401);
 
-      const since = Number(c.req.query("since") || "0");
-      return c.json(syncEngine.pull(user, Number.isFinite(since) ? since : 0));
+      return c.json(syncEngine.pull(user));
     })
     .post("/sync", async (c) => {
       const user = getRequestUser(c);
@@ -40,7 +39,6 @@ export function createSyncRouter(
 
       try {
         const body = (await c.req.json()) as {
-          since?: number;
           tables?: Record<string, SyncRow[]>;
         };
         if (
@@ -54,8 +52,7 @@ export function createSyncRouter(
         if (body?.tables) {
           syncEngine.push(user, body.tables);
         }
-        const since = Number(body?.since || 0);
-        return c.json(syncEngine.pull(user, Number.isFinite(since) ? since : 0));
+        return c.json(syncEngine.pull(user));
       } catch (err) {
         return c.json(
           { error: err instanceof Error ? err.message : "Sync error" },
