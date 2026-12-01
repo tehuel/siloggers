@@ -228,6 +228,7 @@ export function SicarlogApp() {
             onRemoveVehicle={(vehicle) =>
               setConfirmTarget({ type: "vehicle", vehicle })
             }
+            onToast={showToast}
           />
         )}
 

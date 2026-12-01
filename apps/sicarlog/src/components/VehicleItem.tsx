@@ -7,6 +7,7 @@ interface VehicleItemProps {
   vehicle: VehicleRecord;
   isActive: boolean;
   onSelect: (id: string) => void;
+  onWebhooks: (vehicle: VehicleRecord) => void;
   onRemove: (vehicle: VehicleRecord) => void;
 }
 
@@ -14,6 +15,7 @@ export function VehicleItem({
   vehicle,
   isActive,
   onSelect,
+  onWebhooks,
   onRemove,
 }: VehicleItemProps) {
   return (
@@ -36,6 +38,16 @@ export function VehicleItem({
         </small>
       </div>
       <div className="d-inline-flex align-items-center gap-1 flex-shrink-0">
+        <button
+          type="button"
+          className="btn btn-link btn-sm text-body-secondary p-1 text-decoration-none lh-1 d-inline-flex align-items-center gap-1"
+          title={t("webhooks")}
+          aria-label={t("webhooks")}
+          onClick={() => onWebhooks(vehicle)}
+        >
+          <Icon name="link-45deg" />
+          <span className="d-none d-sm-inline">{t("webhooks")}</span>
+        </button>
         <a
           href={`#add-vehicle/${encodeURIComponent(vehicle.id)}`}
           className="btn btn-link btn-sm text-body-secondary p-1 text-decoration-none lh-1"

@@ -84,6 +84,12 @@ export const es = {
   totalVolumeLabel: "Volumen total",
   totalExpensesLabel: "Gastos totales",
   loggedExpensesLabel: "Gastos registrados",
+  webhookTargetLabel: "Tipo",
+  webhookTargetExpense: "Gasto",
+  webhookTargetRefill: "Carga",
+  webhookDefaultsHeading: "Valores por defecto (opcional)",
+  webhookCreatedToast: "Webhook creado",
+  webhookDeletedToast: "Webhook eliminado",
 } as const;
 
 export const t = createTranslator(es);
