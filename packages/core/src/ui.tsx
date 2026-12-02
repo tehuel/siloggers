@@ -19,7 +19,8 @@ export type IconName =
   | "box-arrow-right"
   | "grip-vertical"
   | "link-45deg"
-  | "clipboard";
+  | "clipboard"
+  | "chevron-right";
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   activity: (
@@ -111,6 +112,12 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
       <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z" />
       <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z" />
     </>
+  ),
+  "chevron-right": (
+    <path
+      fillRule="evenodd"
+      d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+    />
   ),
 };
 
@@ -556,6 +563,59 @@ export function PageHeader({
   );
 }
 
+export interface CollapsibleProps {
+  label: React.ReactNode;
+  defaultOpen?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}
+
+export function Collapsible({
+  label,
+  defaultOpen = false,
+  className,
+  children,
+}: CollapsibleProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  const contentId = useId();
+
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1 fw-medium"
+        aria-expanded={open}
+        aria-controls={contentId}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span
+          className="d-inline-flex"
+          style={{
+            transform: open ? "rotate(90deg)" : "rotate(0deg)",
+            transition: "transform 0.15s ease",
+          }}
+        >
+          <Icon name="chevron-right" />
+        </span>
+        {label}
+      </button>
+
+      <div
+        id={contentId}
+        style={{
+          display: "grid",
+          gridTemplateRows: open ? "1fr" : "0fr",
+          transition: "grid-template-rows 0.2s ease",
+        }}
+      >
+        <div style={{ overflow: "hidden" }} aria-hidden={!open}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export interface WebhookListItem {
   id: string;
   label: string;
@@ -590,16 +650,20 @@ export function WebhooksSection({
   };
 
   return (
-    <details className="mt-4">
-      <summary className="text-body-secondary small fw-medium user-select-none d-inline-flex align-items-center gap-1">
-        <Icon name="link-45deg" />
-        <span>
-          {items.length > 0
-            ? `${commonT("webhooks")} (${items.length})`
-            : commonT("webhooks")}
-        </span>
-      </summary>
-
+    <>
+      <Collapsible
+        className="mt-4"
+        label={
+          <span className="d-inline-flex align-items-center gap-1">
+            <Icon name="link-45deg" />
+            <span>
+              {items.length > 0
+                ? `${commonT("webhooks")} (${items.length})`
+                : commonT("webhooks")}
+            </span>
+          </span>
+        }
+      >
       <div className="mt-3">
         <div className="d-flex justify-content-end mb-2">
           <a href={createHref} className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
@@ -659,6 +723,8 @@ export function WebhooksSection({
         )}
       </div>
 
+      </Collapsible>
+
       <ConfirmModal
         open={deleteTarget !== null}
         question={
@@ -671,7 +737,7 @@ export function WebhooksSection({
           onToast(deletedToast);
         }}
       />
-    </details>
+    </>
   );
 }
 
