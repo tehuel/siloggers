@@ -47,12 +47,9 @@ export const commonEs = {
   createWebhook: "Crear webhook",
   deleteWebhook: "Eliminar webhook",
   confirmDeleteWebhook: (label: string) => `¿Eliminar el webhook "${label}"?`,
-  webhooksCount: (count: number) =>
-    count === 1 ? "1 webhook" : `${count} webhooks`,
   noWebhooks: "No hay webhooks configurados.",
   webhookLabel: "Nombre",
   webhookLabelPlaceholder: "Ej: Botón físico",
-  backAction: "← Volver",
 } as const;
 
 export const commonT = createTranslator(commonEs);
