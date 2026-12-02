@@ -17,7 +17,9 @@ export type IconName =
   | "download"
   | "person-circle"
   | "box-arrow-right"
-  | "grip-vertical";
+  | "grip-vertical"
+  | "clipboard"
+  | "chevron-right";
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   activity: (
@@ -97,6 +99,18 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
   ),
   "grip-vertical": (
     <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0" />
+  ),
+  clipboard: (
+    <>
+      <path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1z" />
+      <path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0z" />
+    </>
+  ),
+  "chevron-right": (
+    <path
+      fillRule="evenodd"
+      d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"
+    />
   ),
 };
 
@@ -214,12 +228,10 @@ export function Navbar({
             title={commonT("syncNow")}
             onClick={onTriggerSync}
           >
-            <small>
-              {isSyncing && commonT("syncing")}
-              {!isSyncing && !isOnline && commonT("offline", unsyncedCount)}
-              {!isSyncing && isOnline && unsyncedCount > 0 && commonT("unsynced", unsyncedCount)}
-              {!isSyncing && isOnline && unsyncedCount === 0 && commonT("synced")}
-            </small>
+            {isSyncing && commonT("syncing")}
+            {!isSyncing && !isOnline && commonT("offline", unsyncedCount)}
+            {!isSyncing && isOnline && unsyncedCount > 0 && commonT("unsynced", unsyncedCount)}
+            {!isSyncing && isOnline && unsyncedCount === 0 && commonT("synced")}
           </button>
 
           {children}
@@ -236,7 +248,10 @@ export function Navbar({
             </button>
 
             {menuOpen && (
-              <ul className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2">
+              <ul
+                className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2"
+                data-bs-popper="static"
+              >
                 <li>
                   <button
                     type="button"
@@ -514,6 +529,395 @@ export function Toast({ message, onDismiss }: ToastProps) {
             onClick={onDismiss}
           />
         </div>
+      </div>
+    </div>
+  );
+}
+
+export interface PageHeaderProps {
+  title: string;
+  actionHref?: string;
+  actionLabel?: string;
+}
+
+export function PageHeader({
+  title,
+  actionHref,
+  actionLabel,
+}: PageHeaderProps) {
+  return (
+    <div className="d-flex justify-content-between align-items-center mb-3">
+      <h2 className="h6 mb-0 fw-medium text-body-secondary">{title}</h2>
+      {actionHref && actionLabel && (
+        <a href={actionHref} className="btn btn-sm btn-primary">
+          {actionLabel}
+        </a>
+      )}
+    </div>
+  );
+}
+
+export interface CollapsibleProps {
+  label: React.ReactNode;
+  action?: React.ReactNode;
+  defaultOpen?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}
+
+export function Collapsible({
+  label,
+  action,
+  defaultOpen = false,
+  className,
+  children,
+}: CollapsibleProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  const contentId = useId();
+
+  return (
+    <div className={className}>
+      <div className="d-flex justify-content-between align-items-center gap-2">
+        <button
+          type="button"
+          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1 fw-medium"
+          aria-expanded={open}
+          aria-controls={contentId}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <span
+            className="d-inline-flex"
+            style={{
+              transform: open ? "rotate(90deg)" : "rotate(0deg)",
+              transition: "transform 0.15s ease",
+            }}
+          >
+            <Icon name="chevron-right" />
+          </span>
+          {label}
+        </button>
+
+        {action && (
+          <div
+            aria-hidden={!open}
+            style={{
+              opacity: open ? 1 : 0,
+              visibility: open ? "visible" : "hidden",
+              pointerEvents: open ? "auto" : "none",
+              transition: "opacity 0.15s ease",
+            }}
+          >
+            {action}
+          </div>
+        )}
+      </div>
+
+      <div
+        id={contentId}
+        style={{
+          display: "grid",
+          gridTemplateRows: open ? "1fr" : "0fr",
+          transition: "grid-template-rows 0.2s ease",
+        }}
+      >
+        <div style={{ overflow: "hidden" }} aria-hidden={!open}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export interface WebhookListItem {
+  id: string;
+  label: string;
+  token: string;
+  summary?: string;
+  synced?: number;
+}
+
+export interface WebhooksSectionProps {
+  items: readonly WebhookListItem[];
+  createHref: string;
+  onDelete: (id: string) => Promise<void>;
+  onToast: (message: string) => void;
+  deletedToast: string;
+}
+
+export function WebhooksSection({
+  items,
+  createHref,
+  onDelete,
+  onToast,
+  deletedToast,
+}: WebhooksSectionProps) {
+  const [deleteTarget, setDeleteTarget] = useState<WebhookListItem | null>(
+    null
+  );
+
+  const buildUrl = (token: string) =>
+    `${window.location.origin}/api/hooks/${token}`;
+
+  const handleCopy = async (token: string) => {
+    const url = buildUrl(token);
+    if (!navigator.clipboard?.writeText) return;
+    await navigator.clipboard.writeText(url);
+    onToast(commonT("linkCopied"));
+  };
+
+  return (
+    <>
+      <Collapsible
+        className="mt-4"
+        label={
+          items.length > 0
+            ? `${commonT("webhooks")} (${items.length})`
+            : commonT("webhooks")
+        }
+        action={
+          <a
+            href={createHref}
+            className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+          >
+            <Icon name="plus-lg" />
+            <span>{commonT("newWebhook")}</span>
+          </a>
+        }
+      >
+      <div className="mt-3">
+        {items.length === 0 ? (
+          <div className="card text-center text-body-secondary py-4 border-0 rounded-3 bg-body">
+            <p className="small mb-0">{commonT("noWebhooks")}</p>
+          </div>
+        ) : (
+          <div className="list-group list-group-flush rounded-3 overflow-hidden">
+            {items.map((wh) => {
+              const url = buildUrl(wh.token);
+              return (
+                <div
+                  key={wh.id}
+                  className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="fw-medium text-truncate">{wh.label}</div>
+                    {wh.summary && (
+                      <div className="text-body-secondary small text-truncate">
+                        {wh.summary}
+                      </div>
+                    )}
+                    <div className="font-monospace small text-body-secondary text-break user-select-all">
+                      {url}
+                    </div>
+                    {wh.synced === 0 && (
+                      <div className="text-warning-emphasis small">
+                        {commonT("pendingSync")}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
+                      title={commonT("copyLink")}
+                      aria-label={commonT("copyLink")}
+                      onClick={() => void handleCopy(wh.token)}
+                    >
+                      <Icon name="clipboard" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
+                      title={commonT("deleteWebhook")}
+                      aria-label={commonT("deleteWebhook")}
+                      onClick={() => setDeleteTarget(wh)}
+                    >
+                      <Icon name="trash3" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      </Collapsible>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        question={
+          deleteTarget ? commonT("confirmDeleteWebhook", deleteTarget.label) : ""
+        }
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await onDelete(deleteTarget.id);
+          onToast(deletedToast);
+        }}
+      />
+    </>
+  );
+}
+
+export interface PaginationProps {
+  currentPage: number;
+  totalPages: number;
+  ariaLabel: string;
+  countLabel?: string;
+  onPageChange: (page: number) => void;
+}
+
+export function Pagination({
+  currentPage,
+  totalPages,
+  ariaLabel,
+  countLabel,
+  onPageChange,
+}: PaginationProps) {
+  if (totalPages <= 1) {
+    if (!countLabel) return null;
+    return (
+      <p className="text-body-secondary small mt-2 mb-0 text-end">
+        {countLabel}
+      </p>
+    );
+  }
+
+  const centerText = countLabel
+    ? `${commonT("pageOf", currentPage, totalPages)} · ${countLabel}`
+    : commonT("pageOf", currentPage, totalPages);
+
+  return (
+    <nav aria-label={ariaLabel} className="mt-3">
+      <ul className="pagination pagination-sm justify-content-between align-items-center mb-0">
+        <li className={`page-item ${currentPage <= 1 ? "disabled" : ""}`}>
+          <button
+            type="button"
+            className="page-link"
+            onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+          >
+            {commonT("prevPage")}
+          </button>
+        </li>
+        <li className="text-body-secondary small">{centerText}</li>
+        <li
+          className={`page-item ${currentPage >= totalPages ? "disabled" : ""}`}
+        >
+          <button
+            type="button"
+            className="page-link"
+            onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+          >
+            {commonT("nextPage")}
+          </button>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
+export interface ColorOption {
+  value: string;
+  label: string;
+}
+
+export const COLOR_PALETTE: readonly ColorOption[] = [
+  { value: "#dc3545", label: "Rojo" },
+  { value: "#fd7e14", label: "Naranja" },
+  { value: "#ffc107", label: "Amarillo" },
+  { value: "#198754", label: "Verde" },
+  { value: "#0dcaf0", label: "Cian" },
+  { value: "#0d6efd", label: "Azul" },
+  { value: "#6f42c1", label: "Violeta" },
+  { value: "#d63384", label: "Rosa" },
+];
+
+export interface ColorDotProps {
+  color?: string | null;
+  size?: string;
+}
+
+export function ColorDot({ color, size = "0.625rem" }: ColorDotProps) {
+  if (!color) return null;
+  return (
+    <span
+      className="rounded-circle flex-shrink-0 d-inline-block"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: color,
+      }}
+    />
+  );
+}
+
+export interface ColorPickerProps {
+  value: string | null;
+  onChange: (color: string | null) => void;
+  name?: string;
+  label?: string;
+}
+
+export function ColorPicker({
+  value,
+  onChange,
+  name = "color",
+  label = commonT("colorLabel"),
+}: ColorPickerProps) {
+  const idPrefix = useId();
+  const noneId = `${idPrefix}-none`;
+
+  return (
+    <div className="mb-3">
+      <label className="form-label small fw-medium d-block">{label}</label>
+      <div className="btn-group w-100" role="group" aria-label={label}>
+        <input
+          type="radio"
+          className="btn-check"
+          name={name}
+          id={noneId}
+          value=""
+          checked={value === null}
+          onChange={() => onChange(null)}
+        />
+        <label
+          className="btn btn-outline-secondary d-flex align-items-center justify-content-center py-2"
+          htmlFor={noneId}
+          title={commonT("colorNone")}
+        >
+          <Icon name="slash-circle" />
+        </label>
+        {COLOR_PALETTE.map((c) => {
+          const inputId = `${idPrefix}-${c.value.slice(1)}`;
+          return (
+            <React.Fragment key={c.value}>
+              <input
+                type="radio"
+                className="btn-check"
+                name={name}
+                id={inputId}
+                value={c.value}
+                checked={value === c.value}
+                onChange={() => onChange(c.value)}
+              />
+              <label
+                className="btn btn-outline-secondary d-flex align-items-center justify-content-center py-2"
+                htmlFor={inputId}
+                title={c.label}
+              >
+                <span
+                  className="rounded-circle d-inline-block"
+                  style={{
+                    width: "1rem",
+                    height: "1rem",
+                    backgroundColor: c.value,
+                  }}
+                />
+              </label>
+            </React.Fragment>
+          );
+        })}
       </div>
     </div>
   );

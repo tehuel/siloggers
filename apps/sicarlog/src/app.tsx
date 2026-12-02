@@ -36,6 +36,7 @@ import { t } from "./i18n/es.ts";
 import { AddExpensePage } from "./pages/AddExpensePage.tsx";
 import { AddFuelPage } from "./pages/AddFuelPage.tsx";
 import { AddVehiclePage } from "./pages/AddVehiclePage.tsx";
+import { AddWebhookPage } from "./pages/AddWebhookPage.tsx";
 import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
 import { StatsPage } from "./pages/StatsPage.tsx";
@@ -72,7 +73,7 @@ export function SicarlogApp() {
 
   useEffect(() => {
     if (vehicles && vehicles.length === 0 && page !== "add-vehicle") {
-      window.location.replace("#add-vehicle");
+      window.location.replace("#/vehicles/new");
     }
   }, [vehicles, page]);
 
@@ -126,19 +127,19 @@ export function SicarlogApp() {
     const saved = await saveVehicle(input, id);
     selectVehicle(saved.id);
     showToast(t("vehicleSavedToast"));
-    window.location.hash = id ? "#vehicles" : "#stats";
+    window.location.hash = id ? "#/vehicles" : "#/";
   };
 
   const handleSaveRefill = async (input: SaveRefillInput, id?: string) => {
     await saveRefill(input, id);
     showToast(t("refillSavedToast"));
-    window.location.hash = "#fuel";
+    window.location.hash = "#/fuel";
   };
 
   const handleSaveExpense = async (input: SaveExpenseInput, id?: string) => {
     await saveExpense(input, id);
     showToast(t("expenseSavedToast"));
-    window.location.hash = "#expenses";
+    window.location.hash = "#/expenses";
   };
 
   if (!user) {
@@ -155,7 +156,7 @@ export function SicarlogApp() {
     <>
       <Navbar
         appName={t("appName")}
-        brandHref="#stats"
+        brandHref="#/"
         user={user}
         isOnline={isOnline}
         isSyncing={isSyncing}
@@ -172,7 +173,8 @@ export function SicarlogApp() {
         />
       </Navbar>
       <main className="container py-4 flex-grow-1">
-        {activeVehicle && page === "fuel" && (
+        <div key={`${page}:${editId ?? ""}`} className="page-transition">
+          {activeVehicle && page === "fuel" && (
           <FuelListPage
             key={activeVehicle.id}
             vehicle={activeVehicle}
@@ -180,6 +182,7 @@ export function SicarlogApp() {
             onRemoveRefill={(refill) =>
               setConfirmTarget({ type: "refill", refill })
             }
+            onToast={showToast}
           />
         )}
 
@@ -192,6 +195,14 @@ export function SicarlogApp() {
           />
         )}
 
+        {activeVehicle && page === "add-fuel-webhook" && (
+          <AddWebhookPage
+            vehicle={activeVehicle}
+            target="refill"
+            onToast={showToast}
+          />
+        )}
+
         {activeVehicle && page === "expenses" && (
           <ExpenseListPage
             key={activeVehicle.id}
@@ -200,6 +211,7 @@ export function SicarlogApp() {
             onRemoveExpense={(expense) =>
               setConfirmTarget({ type: "expense", expense })
             }
+            onToast={showToast}
           />
         )}
 
@@ -209,6 +221,14 @@ export function SicarlogApp() {
             vehicle={activeVehicle}
             initialExpense={editingExpense}
             onSaveExpense={handleSaveExpense}
+          />
+        )}
+
+        {activeVehicle && page === "add-expense-webhook" && (
+          <AddWebhookPage
+            vehicle={activeVehicle}
+            target="expense"
+            onToast={showToast}
           />
         )}
 
@@ -231,14 +251,15 @@ export function SicarlogApp() {
           />
         )}
 
-        {page === "add-vehicle" && (
-          <AddVehiclePage
-            key={editingVehicle?.id ?? "new-vehicle"}
-            hasVehicles={vehicleList.length > 0}
-            initialVehicle={editingVehicle}
-            onSaveVehicle={handleSaveVehicle}
-          />
-        )}
+          {page === "add-vehicle" && (
+            <AddVehiclePage
+              key={editingVehicle?.id ?? "new-vehicle"}
+              hasVehicles={vehicleList.length > 0}
+              initialVehicle={editingVehicle}
+              onSaveVehicle={handleSaveVehicle}
+            />
+          )}
+        </div>
       </main>
       <Footer
         appName={t("appName")}

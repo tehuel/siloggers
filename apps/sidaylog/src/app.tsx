@@ -3,10 +3,13 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { useAuthSync, useTheme } from "@siloggers/core/hooks";
 import { AuthGate, Footer, Navbar, Toast, useToast } from "@siloggers/core/ui";
-import { Dashboard } from "./components/Dashboard.tsx";
-import { TrackDetail } from "./components/TrackDetail.tsx";
+import { AddWebhookPage } from "./pages/AddWebhookPage.tsx";
+import { Dashboard } from "./pages/Dashboard.tsx";
+import { LogEntryPage } from "./pages/LogEntryPage.tsx";
+import { TrackDetail } from "./pages/TrackDetail.tsx";
+import { TrackFormPage } from "./pages/TrackFormPage.tsx";
 import { exportAllData, syncTables, syncWithServer } from "./db.ts";
-import { useHashTrackId } from "./hooks/useHashRoute.ts";
+import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { t } from "./i18n/es.ts";
 
 export function SidaylogApp() {
@@ -21,7 +24,7 @@ export function SidaylogApp() {
     logout,
   } = useAuthSync(syncTables, syncWithServer);
   const { theme, toggleTheme } = useTheme();
-  const activeTrackId = useHashTrackId();
+  const route = useHashRoute();
   const { message: toastMessage, showToast, dismissToast } = useToast();
 
   if (!user) {
@@ -48,11 +51,26 @@ export function SidaylogApp() {
         onLogout={() => void logout()}
       />
       <main className="container py-4 flex-grow-1">
-        {activeTrackId ? (
-          <TrackDetail trackId={activeTrackId} onToast={showToast} />
-        ) : (
-          <Dashboard onToast={showToast} />
-        )}
+        <div
+          key={
+            "trackId" in route ? `${route.page}:${route.trackId}` : route.page
+          }
+          className="page-transition"
+        >
+          {route.page === "new-track" ? (
+            <TrackFormPage onToast={showToast} />
+          ) : route.page === "edit-track" ? (
+            <TrackFormPage trackId={route.trackId} onToast={showToast} />
+          ) : route.page === "new-entry" ? (
+            <LogEntryPage trackId={route.trackId} onToast={showToast} />
+          ) : route.page === "new-webhook" ? (
+            <AddWebhookPage trackId={route.trackId} onToast={showToast} />
+          ) : route.page === "track" ? (
+            <TrackDetail trackId={route.trackId} onToast={showToast} />
+          ) : (
+            <Dashboard onToast={showToast} />
+          )}
+        </div>
       </main>
       <Footer
         appName={t("appName")}

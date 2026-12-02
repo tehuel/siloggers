@@ -39,6 +39,22 @@ export const commonEs = {
   exportJson: "Exportar JSON",
   switchToLight: "Tema claro",
   switchToDark: "Tema oscuro",
+  webhooks: "Webhooks",
+  newWebhook: "Nuevo webhook",
+  copyLink: "Copiar enlace",
+  linkCopied: "Enlace copiado",
+  pendingSync: "Pendiente de sincronizar",
+  createWebhook: "Crear webhook",
+  deleteWebhook: "Eliminar webhook",
+  confirmDeleteWebhook: (label: string) => `¿Eliminar el webhook "${label}"?`,
+  noWebhooks: "No hay webhooks configurados.",
+  webhookLabel: "Nombre",
+  webhookLabelPlaceholder: "Ej: Botón físico",
+  prevPage: "← Ant",
+  nextPage: "Sig →",
+  pageOf: (current: number, total: number) => `Página ${current} de ${total}`,
+  colorLabel: "Color",
+  colorNone: "Sin color",
 } as const;
 
 export const commonT = createTranslator(commonEs);

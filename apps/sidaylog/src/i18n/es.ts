@@ -12,8 +12,6 @@ export const es = {
   trackTypeHabit: "Hábito",
   trackTypeNumeric: "Numérico",
   trackTypeText: "Texto",
-  trackColorLabel: "Color",
-  trackColorNone: "Sin color",
   trackDescriptionLabel: "Descripción",
   trackDescriptionPlaceholder: "Opcional...",
   noTracksTitle: "Todavía no tenés tracks",
@@ -50,6 +48,10 @@ export const es = {
   noSearchMatchesBody: (query: string) =>
     `No hay tracks que coincidan con "${query}".`,
   reorderTrack: "Reordenar track",
+  webhookDefaultValueLabel: "Valor por defecto (opcional)",
+  webhookDefaultNoteLabel: "Nota por defecto (opcional)",
+  webhookCreatedToast: "Webhook creado",
+  webhookDeletedToast: "Webhook eliminado",
 } as const;
 
 export const t = createTranslator(es);

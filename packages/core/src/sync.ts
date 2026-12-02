@@ -156,10 +156,38 @@ export function createSync(
   };
 }
 
+/**
+ * Formats a `Date` or ISO date string for `<input type="datetime-local">` in local time.
+ */
+export function toLocalDatetimeInputValue(raw?: string | Date): string {
+  const parsed =
+    raw instanceof Date ? raw : raw ? new Date(raw) : new Date();
+  const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+/**
+ * Generates a RFC 4122 v4 UUID. Falls back to `crypto.getRandomValues` when
+ * `crypto.randomUUID` is unavailable (e.g. non-secure HTTP origins like `0.0.0.0` or LAN IPs).
+ */
+export function generateId(): string {
+  if (typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export async function saveRecord<T extends SyncRecord>(
   table: Table<T, string>,
   payload: NewRecord<T>,
-  id: string = crypto.randomUUID()
+  id: string = generateId()
 ): Promise<string> {
   await table.put({
     ...payload,

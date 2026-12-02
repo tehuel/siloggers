@@ -4,7 +4,7 @@ import type { SyncTable } from "@siloggers/core";
 export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
   {
     table: "vehicles",
-    columns: ["id", "name", "consumption_unit"],
+    columns: ["id", "name", "consumption_unit", "color"],
   },
   {
     table: "refills",
@@ -35,6 +35,19 @@ export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
     ],
     parent: { column: "vehicle_id", table: "vehicles" },
   },
+  {
+    table: "webhooks",
+    columns: [
+      "id",
+      "vehicle_id",
+      "label",
+      "token",
+      "target",
+      "defaults_json",
+      "created_at",
+    ],
+    parent: { column: "vehicle_id", table: "vehicles" },
+  },
 ];
 
 export function initSicarlogSchema(db: Database): void {
@@ -44,6 +57,7 @@ export function initSicarlogSchema(db: Database): void {
       user_id TEXT NOT NULL,
       name TEXT NOT NULL,
       consumption_unit TEXT NOT NULL DEFAULT 'L/100km',
+      color TEXT,
       updated_at INTEGER NOT NULL,
       deleted INTEGER NOT NULL DEFAULT 0
     );
@@ -77,10 +91,25 @@ export function initSicarlogSchema(db: Database): void {
       deleted INTEGER NOT NULL DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS webhooks (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      vehicle_id TEXT NOT NULL REFERENCES vehicles(id),
+      label TEXT NOT NULL,
+      token TEXT NOT NULL UNIQUE,
+      target TEXT NOT NULL,
+      defaults_json TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at INTEGER NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0
+    );
+
     CREATE INDEX IF NOT EXISTS idx_vehicles_user_updated ON vehicles(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_refills_vehicle_date ON refills(vehicle_id, date DESC);
     CREATE INDEX IF NOT EXISTS idx_refills_user_updated ON refills(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_expenses_vehicle_date ON expenses(vehicle_id, date DESC);
     CREATE INDEX IF NOT EXISTS idx_expenses_user_updated ON expenses(user_id, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_webhooks_token ON webhooks(token);
+    CREATE INDEX IF NOT EXISTS idx_webhooks_user_updated ON webhooks(user_id, updated_at);
   `);
 }

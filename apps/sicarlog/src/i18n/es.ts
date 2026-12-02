@@ -4,6 +4,7 @@ export const es = {
   ...commonEs,
   appName: "Sicarlog",
   vehicleFallback: "Vehículo",
+  switchVehicle: "Cambiar vehículo",
   manageVehicles: "Administrar vehículos",
   addVehicleAction: "Nuevo vehículo",
   vehiclesHeading: "Vehículos",
@@ -53,9 +54,6 @@ export const es = {
   confirmDeleteRefill: "¿Eliminar esta carga de combustible?",
   refillSavedToast: "Carga guardada",
   refillDeletedToast: "Carga eliminada",
-  prevPage: "← Ant",
-  nextPage: "Sig →",
-  pageOf: (current: number, total: number) => `Página ${current} de ${total}`,
   expensesHeading: "Gastos",
   addExpenseAction: "Registrar gasto",
   newExpenseTitle: "Nuevo gasto",
@@ -84,6 +82,9 @@ export const es = {
   totalVolumeLabel: "Volumen total",
   totalExpensesLabel: "Gastos totales",
   loggedExpensesLabel: "Gastos registrados",
+  webhookDefaultsHeading: "Valores por defecto (opcional)",
+  webhookCreatedToast: "Webhook creado",
+  webhookDeletedToast: "Webhook eliminado",
 } as const;
 
 export const t = createTranslator(es);

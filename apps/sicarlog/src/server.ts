@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { createSyncRouter, openDatabase } from "@siloggers/core";
 import { initSicarlogSchema, SICARLOG_SYNC_TABLES } from "./schema.ts";
+import { createSicarlogWebhookRouter } from "./webhooks.ts";
 import indexHtml from "./index.html";
 // @ts-expect-error Bun file import attribute
 import swFile from "../public/sw.js" with { type: "file" };
@@ -30,7 +31,8 @@ export const app = new Hono()
       headers: { "Content-Type": "image/svg+xml" },
     })
   )
-  .route("/api", createSyncRouter(db, SICARLOG_SYNC_TABLES));
+  .route("/api", createSyncRouter(db, SICARLOG_SYNC_TABLES))
+  .route("/api/hooks", createSicarlogWebhookRouter(db));
 
 if (import.meta.main) {
   const server = Bun.serve({

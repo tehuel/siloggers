@@ -1,5 +1,5 @@
 import React from "react";
-import { Icon } from "@siloggers/core/ui";
+import { ColorDot, Icon } from "@siloggers/core/ui";
 import type { VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 
@@ -24,6 +24,7 @@ export function VehicleItem({
         onClick={() => onSelect(vehicle.id)}
       >
         <div className="d-flex align-items-center gap-2">
+          <ColorDot color={vehicle.color} />
           <strong className="text-truncate">{vehicle.name}</strong>
           {isActive && (
             <span className="badge text-bg-primary fw-normal">
@@ -37,7 +38,7 @@ export function VehicleItem({
       </div>
       <div className="d-inline-flex align-items-center gap-1 flex-shrink-0">
         <a
-          href={`#add-vehicle/${encodeURIComponent(vehicle.id)}`}
+          href={`#/vehicles/${encodeURIComponent(vehicle.id)}/edit`}
           className="btn btn-link btn-sm text-body-secondary p-1 text-decoration-none lh-1"
           title={t("editAction")}
           aria-label={t("editAction")}

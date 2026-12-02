@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
-import { createSync, type SyncRecord } from "@siloggers/core/sync";
+import { createSync, generateId, type SyncRecord } from "@siloggers/core/sync";
+import { generateWebhookToken } from "@siloggers/core/webhooks";
 import { defaultChartMode, type TrackType } from "./types.ts";
 
 export interface TrackRecord extends SyncRecord {
@@ -22,9 +23,19 @@ export interface EntryRecord extends SyncRecord {
   timestamp: string;
 }
 
+export interface WebhookRecord extends SyncRecord {
+  track_id: string;
+  label: string;
+  token: string;
+  default_value?: number | null;
+  default_note?: string | null;
+  created_at: string;
+}
+
 class SidaylogDatabase extends Dexie {
   tracks!: Table<TrackRecord, string>;
   entries!: Table<EntryRecord, string>;
+  webhooks!: Table<WebhookRecord, string>;
 
   constructor() {
     super("sidaylog_db");
@@ -32,11 +43,16 @@ class SidaylogDatabase extends Dexie {
       tracks: "id, sort_order, created_at, deleted, synced",
       entries: "id, track_id, timestamp, deleted, synced",
     });
+    this.version(2).stores({
+      tracks: "id, sort_order, created_at, deleted, synced",
+      entries: "id, track_id, timestamp, deleted, synced",
+      webhooks: "id, track_id, deleted, synced",
+    });
   }
 }
 
 export const localDb = new SidaylogDatabase();
-export const syncTables = [localDb.tracks, localDb.entries] as const;
+export const syncTables = [localDb.tracks, localDb.entries, localDb.webhooks] as const;
 
 export const syncWithServer = createSync(syncTables);
 
@@ -52,7 +68,7 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
   const mode = defaultChartMode(input.type);
   const activeCount = await localDb.tracks.where("deleted").equals(0).count();
   const record: TrackRecord = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     name: input.name.trim(),
     type: input.type,
     description: input.description?.trim() || null,
@@ -135,7 +151,7 @@ export interface CreateEntryInput {
 export async function createEntry(input: CreateEntryInput): Promise<EntryRecord> {
   const now = Date.now();
   const record: EntryRecord = {
-    id: crypto.randomUUID(),
+    id: generateId(),
     track_id: input.track_id,
     value: input.value ?? null,
     note: input.note?.trim() || null,
@@ -162,36 +178,100 @@ export async function deleteEntry(entryId: string): Promise<void> {
   void syncWithServer();
 }
 
+export interface CreateWebhookInput {
+  track_id: string;
+  label: string;
+  default_value?: number | null;
+  default_note?: string | null;
+}
+
+export async function createWebhook(
+  input: CreateWebhookInput
+): Promise<WebhookRecord> {
+  const now = Date.now();
+  const record: WebhookRecord = {
+    id: generateId(),
+    track_id: input.track_id,
+    label: input.label.trim(),
+    token: generateWebhookToken(),
+    default_value: input.default_value ?? null,
+    default_note: input.default_note?.trim() || null,
+    created_at: new Date(now).toISOString(),
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.webhooks.put(record);
+  void syncWithServer();
+  return record;
+}
+
+export async function deleteWebhook(id: string): Promise<void> {
+  const existing = await localDb.webhooks.get(id);
+  if (!existing || existing.deleted === 1) return;
+
+  await localDb.webhooks.put({
+    ...existing,
+    deleted: 1,
+    updated_at: Date.now(),
+    synced: 0,
+  });
+  void syncWithServer();
+}
+
 export async function deleteTrack(id: string): Promise<void> {
   const now = Date.now();
-  await localDb.transaction("rw", localDb.tracks, localDb.entries, async () => {
-    const existing = await localDb.tracks.get(id);
-    if (!existing || existing.deleted === 1) return;
+  await localDb.transaction(
+    "rw",
+    localDb.tracks,
+    localDb.entries,
+    localDb.webhooks,
+    async () => {
+      const existing = await localDb.tracks.get(id);
+      if (!existing || existing.deleted === 1) return;
 
-    await localDb.tracks.put({
-      ...existing,
-      deleted: 1,
-      updated_at: now,
-      synced: 0,
-    });
+      await localDb.tracks.put({
+        ...existing,
+        deleted: 1,
+        updated_at: now,
+        synced: 0,
+      });
 
-    const entries = await localDb.entries
-      .where("track_id")
-      .equals(id)
-      .filter((e) => e.deleted === 0)
-      .toArray();
+      const entries = await localDb.entries
+        .where("track_id")
+        .equals(id)
+        .filter((e) => e.deleted === 0)
+        .toArray();
 
-    if (entries.length > 0) {
-      await localDb.entries.bulkPut(
-        entries.map((e) => ({
-          ...e,
-          deleted: 1,
-          updated_at: now,
-          synced: 0,
-        }))
-      );
+      if (entries.length > 0) {
+        await localDb.entries.bulkPut(
+          entries.map((e) => ({
+            ...e,
+            deleted: 1,
+            updated_at: now,
+            synced: 0,
+          }))
+        );
+      }
+
+      const webhooks = await localDb.webhooks
+        .where("track_id")
+        .equals(id)
+        .filter((w) => w.deleted === 0)
+        .toArray();
+
+      if (webhooks.length > 0) {
+        await localDb.webhooks.bulkPut(
+          webhooks.map((w) => ({
+            ...w,
+            deleted: 1,
+            updated_at: now,
+            synced: 0,
+          }))
+        );
+      }
     }
-  });
+  );
   void syncWithServer();
 }
 

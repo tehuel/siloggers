@@ -5,6 +5,7 @@ import {
   openDatabase,
   createSyncRouter,
   createSync,
+  generateId,
   saveRecord,
   deleteRecord,
   syncAuthSession,
@@ -425,6 +426,30 @@ describe("@siloggers/core sync & central auth", () => {
         configurable: true,
       });
       globalThis.fetch = origFetch;
+    }
+  });
+
+  test("generateId returns a valid v4 UUID even when crypto.randomUUID is unavailable", () => {
+    const uuidV4 =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    expect(generateId()).toMatch(uuidV4);
+
+    const origRandomUUID = crypto.randomUUID;
+    Object.defineProperty(crypto, "randomUUID", {
+      value: undefined,
+      configurable: true,
+    });
+    try {
+      const a = generateId();
+      const b = generateId();
+      expect(a).toMatch(uuidV4);
+      expect(b).toMatch(uuidV4);
+      expect(a).not.toBe(b);
+    } finally {
+      Object.defineProperty(crypto, "randomUUID", {
+        value: origRandomUUID,
+        configurable: true,
+      });
     }
   });
 });

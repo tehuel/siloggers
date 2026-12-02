@@ -3,8 +3,10 @@ import { t } from "./i18n/es.ts";
 export const PAGES = [
   "fuel",
   "add-fuel",
+  "add-fuel-webhook",
   "expenses",
   "add-expense",
+  "add-expense-webhook",
   "stats",
   "vehicles",
   "add-vehicle",
@@ -96,12 +98,9 @@ export function todayISO(): string {
     .slice(0, 10);
 }
 
-export function toLocalDatetimeInputValue(raw?: string): string {
-  const parsed = raw ? new Date(raw) : new Date();
-  const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
+export interface HashRoute {
+  page: PageName;
+  editId?: string;
 }
 
 function splitHashSegments(hash: string): string[] {
@@ -111,14 +110,41 @@ function splitHashSegments(hash: string): string[] {
     .filter(Boolean);
 }
 
-export function parseHash(hash: string = window.location.hash): PageName {
-  const [page] = splitHashSegments(hash);
-  return PAGES.includes(page as PageName) ? (page as PageName) : "stats";
-}
-
-export function parseEditId(
-  hash: string = window.location.hash
-): string | undefined {
-  const [, id] = splitHashSegments(hash);
-  return id ? decodeURIComponent(id) : undefined;
+/**
+ * Parses REST-style hash routes:
+ * - `#/` -> stats
+ * - `#/fuel`, `#/fuel/new`, `#/fuel/:id/edit`
+ * - `#/expenses`, `#/expenses/new`, `#/expenses/:id/edit`
+ * - `#/vehicles`, `#/vehicles/new`, `#/vehicles/:id/edit`
+ */
+export function parseRoute(hash: string = window.location.hash): HashRoute {
+  const [resource, second, third] = splitHashSegments(hash);
+  if (resource === "fuel") {
+    if (second === "new") return { page: "add-fuel" };
+    if (second === "webhooks" && third === "new") {
+      return { page: "add-fuel-webhook" };
+    }
+    if (second && third === "edit") {
+      return { page: "add-fuel", editId: decodeURIComponent(second) };
+    }
+    return { page: "fuel" };
+  }
+  if (resource === "expenses") {
+    if (second === "new") return { page: "add-expense" };
+    if (second === "webhooks" && third === "new") {
+      return { page: "add-expense-webhook" };
+    }
+    if (second && third === "edit") {
+      return { page: "add-expense", editId: decodeURIComponent(second) };
+    }
+    return { page: "expenses" };
+  }
+  if (resource === "vehicles") {
+    if (second === "new") return { page: "add-vehicle" };
+    if (second && third === "edit") {
+      return { page: "add-vehicle", editId: decodeURIComponent(second) };
+    }
+    return { page: "vehicles" };
+  }
+  return { page: "stats" };
 }

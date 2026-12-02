@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
-import { Icon } from "@siloggers/core/ui";
+import { ColorDot } from "@siloggers/core/ui";
 import type { VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 
@@ -24,18 +24,31 @@ export function VehicleDropdown({
   if (vehicles.length === 0) return null;
 
   return (
-    <div className="dropdown" ref={menuRef}>
+    <div className="btn-group" ref={menuRef}>
+      <a
+        href="#/vehicles"
+        className="btn btn-sm btn-link text-decoration-none text-body-secondary ps-2 pe-1 d-inline-flex align-items-center gap-2"
+        title={t("manageVehicles")}
+        onClick={() => setOpen(false)}
+      >
+        <ColorDot color={activeVehicle?.color} />
+        <span>{activeVehicle ? activeVehicle.name : t("vehicleFallback")}</span>
+      </a>
       <button
-        className="btn btn-sm btn-link text-decoration-none text-body-secondary dropdown-toggle px-2"
         type="button"
+        className="btn btn-sm btn-link text-decoration-none text-body-secondary dropdown-toggle dropdown-toggle-split"
         aria-expanded={open}
+        aria-label={t("switchVehicle")}
         onClick={() => setOpen((prev) => !prev)}
       >
-        {activeVehicle ? activeVehicle.name : t("vehicleFallback")}
+        <span className="visually-hidden">{t("switchVehicle")}</span>
       </button>
 
       {open && (
-        <ul className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2">
+        <ul
+          className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2"
+          data-bs-popper="static"
+        >
           {vehicles.map((v) => (
             <li key={v.id}>
               <button
@@ -46,33 +59,14 @@ export function VehicleDropdown({
                   setOpen(false);
                 }}
               >
-                <span>{v.name}</span>
+                <span className="d-inline-flex align-items-center gap-2">
+                  <ColorDot color={v.color} />
+                  <span>{v.name}</span>
+                </span>
                 {v.id === activeVehicle?.id && <span>✓</span>}
               </button>
             </li>
           ))}
-          <li>
-            <hr className="dropdown-divider" />
-          </li>
-          <li>
-            <a
-              className="dropdown-item text-body-secondary"
-              href="#vehicles"
-              onClick={() => setOpen(false)}
-            >
-              {t("manageVehicles")}
-            </a>
-          </li>
-          <li>
-            <a
-              className="dropdown-item text-body-secondary d-flex align-items-center gap-2"
-              href="#add-vehicle"
-              onClick={() => setOpen(false)}
-            >
-              <Icon name="plus-lg" />
-              <span>{t("addVehicleAction")}</span>
-            </a>
-          </li>
         </ul>
       )}
     </div>

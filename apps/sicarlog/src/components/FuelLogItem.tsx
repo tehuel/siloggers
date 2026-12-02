@@ -104,7 +104,7 @@ export function FuelLogItem({
       <td className="pe-2 py-2 text-end">
         <div className="d-inline-flex align-items-center gap-1">
           <a
-            href={`#add-fuel/${encodeURIComponent(log.id)}`}
+            href={`#/fuel/${encodeURIComponent(log.id)}/edit`}
             className="btn btn-link btn-sm text-body-secondary p-1 text-decoration-none lh-1"
             title={t("editAction")}
             aria-label={t("editAction")}

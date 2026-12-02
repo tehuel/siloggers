@@ -1,3 +1,4 @@
+import { COLOR_PALETTE } from "@siloggers/core/ui";
 import { t } from "./i18n/es.ts";
 
 export type TrackType = "habit" | "numeric" | "text";
@@ -10,16 +11,7 @@ export const TRACK_TYPES: { value: TrackType; icon: string }[] = [
   { value: "text", icon: "justify-left" },
 ];
 
-export const TRACK_COLORS: { value: string; label: string }[] = [
-  { value: "#dc3545", label: "Rojo" },
-  { value: "#fd7e14", label: "Naranja" },
-  { value: "#ffc107", label: "Amarillo" },
-  { value: "#198754", label: "Verde" },
-  { value: "#0dcaf0", label: "Cian" },
-  { value: "#0d6efd", label: "Azul" },
-  { value: "#6f42c1", label: "Violeta" },
-  { value: "#d63384", label: "Rosa" },
-];
+export const TRACK_COLORS = COLOR_PALETTE;
 
 export function defaultChartMode(type: TrackType): ChartMode {
   return type === "habit" ? "grid" : "bars";

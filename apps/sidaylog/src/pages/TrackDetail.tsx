@@ -1,11 +1,22 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ConfirmModal, Icon } from "@siloggers/core/ui";
-import { deleteEntry, deleteTrack, localDb, type EntryRecord } from "../db.ts";
+import {
+  ColorDot,
+  ConfirmModal,
+  Icon,
+  Pagination,
+  WebhooksSection,
+} from "@siloggers/core/ui";
+import {
+  deleteEntry,
+  deleteTrack,
+  deleteWebhook,
+  localDb,
+  type EntryRecord,
+  type WebhookRecord,
+} from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
-import { LogEntryModal } from "./LogEntryModal.tsx";
-import { TrackFormModal } from "./TrackFormModal.tsx";
 
 function formatEntryDate(timestamp: string): string {
   const date = new Date(timestamp);
@@ -28,9 +39,10 @@ type ConfirmTarget =
   | { type: "entry"; entryId: string }
   | null;
 
+const PAGE_SIZE = 10;
+
 export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
-  const [logOpen, setLogOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
+  const [page, setPage] = useState(1);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
   const track = useLiveQuery(
     async () => {
@@ -49,10 +61,24 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         .filter((e) => e.deleted === 0)
         .toArray();
       rows.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
-      return rows.slice(0, 100);
+      return rows;
     },
     [trackId],
     [] as EntryRecord[]
+  );
+
+  const webhooks = useLiveQuery(
+    async () => {
+      const rows = await localDb.webhooks
+        .where("track_id")
+        .equals(trackId)
+        .filter((w) => w.deleted === 0)
+        .toArray();
+      rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return rows;
+    },
+    [trackId],
+    [] as WebhookRecord[]
   );
 
   if (track === undefined) {
@@ -74,22 +100,17 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
 
   const icon = getTrackIcon(track.type);
   const typeLabel = getTrackTypeLabel(track.type);
+  const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * PAGE_SIZE;
+  const pagedEntries = entries.slice(start, start + PAGE_SIZE);
 
   return (
     <div>
       <div className="d-flex justify-content-between align-items-start gap-3 mb-4">
         <div>
           <div className="d-flex align-items-center gap-2">
-            {track.color && (
-              <span
-                className="rounded-circle flex-shrink-0 d-inline-block"
-                style={{
-                  width: "0.875rem",
-                  height: "0.875rem",
-                  backgroundColor: track.color,
-                }}
-              />
-            )}
+            <ColorDot color={track.color} size="0.875rem" />
             <h1 className="h4 mb-0 fw-semibold">{track.name}</h1>
             <span className="text-body-secondary lh-1" title={typeLabel}>
               <Icon name={icon} className="fs-5" />
@@ -101,14 +122,13 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         </div>
 
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
-          <button
-            type="button"
+          <a
+            href={`#/tracks/${encodeURIComponent(track.id)}/edit`}
             className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
-            onClick={() => setEditOpen(true)}
           >
             <Icon name="pencil" />
             <span>{t("editTrack")}</span>
-          </button>
+          </a>
           <button
             type="button"
             className="btn btn-link btn-sm text-danger text-decoration-none px-2 d-flex align-items-center gap-1"
@@ -126,14 +146,13 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
             {t("entriesHeading")}
           </h2>
 
-          <button
-            type="button"
+          <a
+            href={`#/tracks/${encodeURIComponent(track.id)}/entries/new`}
             className="btn btn-primary btn-sm d-flex align-items-center gap-1"
-            onClick={() => setLogOpen(true)}
           >
             <Icon name="plus-lg" />
             <span>{t("logEntryTitle")}</span>
-          </button>
+          </a>
         </div>
 
         {entries.length === 0 ? (
@@ -146,7 +165,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         ) : (
           <>
             <div className="list-group list-group-flush rounded-3 overflow-hidden">
-            {entries.map((entry) => (
+            {pagedEntries.map((entry) => (
               <div
                 key={entry.id}
                 className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
@@ -173,25 +192,38 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
               </div>
             ))}
           </div>
-          <p className="text-body-secondary small mt-2 mb-0 text-end">
-            {t("entriesCount", entries.length)}
-          </p>
+          <Pagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            ariaLabel={t("entriesHeading")}
+            countLabel={t("entriesCount", entries.length)}
+            onPageChange={setPage}
+          />
           </>
         )}
       </div>
 
-      <LogEntryModal
-        track={track}
-        open={logOpen}
-        onClose={() => setLogOpen(false)}
+      <WebhooksSection
+        items={webhooks.map((wh) => {
+          const parts: string[] = [];
+          if (wh.default_value !== null && wh.default_value !== undefined) {
+            parts.push(`${t("valueLabel")}: ${wh.default_value}`);
+          }
+          if (wh.default_note) {
+            parts.push(`${t("noteLabel")}: ${wh.default_note}`);
+          }
+          return {
+            id: wh.id,
+            label: wh.label,
+            token: wh.token,
+            summary: parts.join(" · ") || undefined,
+            synced: wh.synced,
+          };
+        })}
+        createHref={`#/tracks/${encodeURIComponent(track.id)}/webhooks/new`}
+        onDelete={deleteWebhook}
         onToast={onToast}
-      />
-
-      <TrackFormModal
-        track={track}
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
-        onToast={onToast}
+        deletedToast={t("webhookDeletedToast")}
       />
 
       <ConfirmModal
