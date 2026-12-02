@@ -36,11 +36,11 @@ import { t } from "./i18n/es.ts";
 import { AddExpensePage } from "./pages/AddExpensePage.tsx";
 import { AddFuelPage } from "./pages/AddFuelPage.tsx";
 import { AddVehiclePage } from "./pages/AddVehiclePage.tsx";
+import { AddWebhookPage } from "./pages/AddWebhookPage.tsx";
 import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
 import { StatsPage } from "./pages/StatsPage.tsx";
 import { VehicleListPage } from "./pages/VehicleListPage.tsx";
-import { WebhooksPage } from "./pages/WebhooksPage.tsx";
 
 type ConfirmDeleteTarget =
   | { type: "vehicle"; vehicle: VehicleRecord }
@@ -181,6 +181,7 @@ export function SicarlogApp() {
             onRemoveRefill={(refill) =>
               setConfirmTarget({ type: "refill", refill })
             }
+            onToast={showToast}
           />
         )}
 
@@ -193,6 +194,14 @@ export function SicarlogApp() {
           />
         )}
 
+        {activeVehicle && page === "add-fuel-webhook" && (
+          <AddWebhookPage
+            vehicle={activeVehicle}
+            target="refill"
+            onToast={showToast}
+          />
+        )}
+
         {activeVehicle && page === "expenses" && (
           <ExpenseListPage
             key={activeVehicle.id}
@@ -201,6 +210,7 @@ export function SicarlogApp() {
             onRemoveExpense={(expense) =>
               setConfirmTarget({ type: "expense", expense })
             }
+            onToast={showToast}
           />
         )}
 
@@ -210,6 +220,14 @@ export function SicarlogApp() {
             vehicle={activeVehicle}
             initialExpense={editingExpense}
             onSaveExpense={handleSaveExpense}
+          />
+        )}
+
+        {activeVehicle && page === "add-expense-webhook" && (
+          <AddWebhookPage
+            vehicle={activeVehicle}
+            target="expense"
+            onToast={showToast}
           />
         )}
 
@@ -230,10 +248,6 @@ export function SicarlogApp() {
               setConfirmTarget({ type: "vehicle", vehicle })
             }
           />
-        )}
-
-        {page === "webhooks" && (
-          <WebhooksPage vehicle={editingVehicle} onToast={showToast} />
         )}
 
         {page === "add-vehicle" && (

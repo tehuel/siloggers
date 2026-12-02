@@ -37,15 +37,6 @@ export function VehicleItem({
       </div>
       <div className="d-inline-flex align-items-center gap-1 flex-shrink-0">
         <a
-          href={`#/vehicles/${encodeURIComponent(vehicle.id)}/webhooks`}
-          className="btn btn-link btn-sm text-body-secondary p-1 text-decoration-none lh-1 d-inline-flex align-items-center gap-1"
-          title={t("webhooks")}
-          aria-label={t("webhooks")}
-        >
-          <Icon name="link-45deg" />
-          <span className="d-none d-sm-inline">{t("webhooks")}</span>
-        </a>
-        <a
           href={`#/vehicles/${encodeURIComponent(vehicle.id)}/edit`}
           className="btn btn-link btn-sm text-body-secondary p-1 text-decoration-none lh-1"
           title={t("editAction")}
