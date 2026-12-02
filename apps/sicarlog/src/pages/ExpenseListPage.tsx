@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { WebhooksSection } from "@siloggers/core/ui";
+import { PageHeader, WebhooksSection } from "@siloggers/core/ui";
 import {
   deleteWebhook,
   localDb,
@@ -19,7 +19,6 @@ import {
 } from "../types.ts";
 import { EmptyState } from "../components/EmptyState.tsx";
 import { ExpenseItem } from "../components/ExpenseItem.tsx";
-import { PageHeader } from "../components/PageHeader.tsx";
 import { Pagination } from "../components/Pagination.tsx";
 
 function summarizeExpenseWebhook(wh: WebhookRecord): string | undefined {

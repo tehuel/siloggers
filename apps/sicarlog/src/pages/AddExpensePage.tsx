@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { PageHeader } from "@siloggers/core/ui";
 import type {
   ExpenseRecord,
   SaveExpenseInput,
@@ -12,7 +13,6 @@ import {
   todayISO,
   type ExpenseCategory,
 } from "../types.ts";
-import { PageHeader } from "../components/PageHeader.tsx";
 
 interface AddExpensePageProps {
   vehicle: VehicleRecord;

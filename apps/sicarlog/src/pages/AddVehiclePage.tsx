@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { PageHeader } from "@siloggers/core/ui";
 import type { SaveVehicleInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
@@ -6,7 +7,6 @@ import {
   getVehicleUnits,
   type ConsumptionUnit,
 } from "../types.ts";
-import { PageHeader } from "../components/PageHeader.tsx";
 
 interface AddVehiclePageProps {
   hasVehicles: boolean;

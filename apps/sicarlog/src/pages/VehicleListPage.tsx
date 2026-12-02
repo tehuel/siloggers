@@ -1,7 +1,7 @@
 import React from "react";
+import { PageHeader } from "@siloggers/core/ui";
 import type { VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { PageHeader } from "../components/PageHeader.tsx";
 import { VehicleItem } from "../components/VehicleItem.tsx";
 
 interface VehicleListPageProps {
