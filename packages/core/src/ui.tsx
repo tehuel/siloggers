@@ -636,8 +636,12 @@ export function WebhooksSection({
     null
   );
 
+  const buildUrl = (token: string) =>
+    `${window.location.origin}/api/hooks/${token}`;
+
   const handleCopy = async (token: string) => {
-    const url = `${window.location.origin}/api/hooks/${token}`;
+    const url = buildUrl(token);
+    if (!navigator.clipboard?.writeText) return;
     await navigator.clipboard.writeText(url);
     onToast(commonT("linkCopied"));
   };
@@ -666,47 +670,53 @@ export function WebhooksSection({
           </div>
         ) : (
           <div className="list-group list-group-flush rounded-3 overflow-hidden">
-            {items.map((wh) => (
-              <div
-                key={wh.id}
-                className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="fw-medium text-truncate">{wh.label}</div>
-                  {wh.summary && (
-                    <div className="text-body-secondary small text-truncate">
-                      {wh.summary}
+            {items.map((wh) => {
+              const url = buildUrl(wh.token);
+              return (
+                <div
+                  key={wh.id}
+                  className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="fw-medium text-truncate">{wh.label}</div>
+                    {wh.summary && (
+                      <div className="text-body-secondary small text-truncate">
+                        {wh.summary}
+                      </div>
+                    )}
+                    <div className="font-monospace small text-body-secondary text-break user-select-all">
+                      {url}
                     </div>
-                  )}
-                  {wh.synced === 0 && (
-                    <div className="text-warning-emphasis small">
-                      {commonT("pendingSync")}
-                    </div>
-                  )}
-                </div>
+                    {wh.synced === 0 && (
+                      <div className="text-warning-emphasis small">
+                        {commonT("pendingSync")}
+                      </div>
+                    )}
+                  </div>
 
-                <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                  <button
-                    type="button"
-                    className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
-                    title={commonT("copyLink")}
-                    aria-label={commonT("copyLink")}
-                    onClick={() => void handleCopy(wh.token)}
-                  >
-                    <Icon name="clipboard" />
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
-                    title={commonT("deleteWebhook")}
-                    aria-label={commonT("deleteWebhook")}
-                    onClick={() => setDeleteTarget(wh)}
-                  >
-                    <Icon name="trash3" />
-                  </button>
+                  <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
+                      title={commonT("copyLink")}
+                      aria-label={commonT("copyLink")}
+                      onClick={() => void handleCopy(wh.token)}
+                    >
+                      <Icon name="clipboard" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
+                      title={commonT("deleteWebhook")}
+                      aria-label={commonT("deleteWebhook")}
+                      onClick={() => setDeleteTarget(wh)}
+                    >
+                      <Icon name="trash3" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
