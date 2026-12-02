@@ -3,11 +3,11 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { useAuthSync, useTheme } from "@siloggers/core/hooks";
 import { AuthGate, Footer, Navbar, Toast, useToast } from "@siloggers/core/ui";
+import { AddWebhookPage } from "./components/AddWebhookPage.tsx";
 import { Dashboard } from "./components/Dashboard.tsx";
 import { LogEntryPage } from "./components/LogEntryPage.tsx";
 import { TrackDetail } from "./components/TrackDetail.tsx";
 import { TrackFormPage } from "./components/TrackFormPage.tsx";
-import { TrackWebhooks } from "./components/TrackWebhooks.tsx";
 import { exportAllData, syncTables, syncWithServer } from "./db.ts";
 import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { t } from "./i18n/es.ts";
@@ -57,8 +57,8 @@ export function SidaylogApp() {
           <TrackFormPage trackId={route.trackId} onToast={showToast} />
         ) : route.page === "new-entry" ? (
           <LogEntryPage trackId={route.trackId} onToast={showToast} />
-        ) : route.page === "webhooks" ? (
-          <TrackWebhooks trackId={route.trackId} onToast={showToast} />
+        ) : route.page === "new-webhook" ? (
+          <AddWebhookPage trackId={route.trackId} onToast={showToast} />
         ) : route.page === "track" ? (
           <TrackDetail trackId={route.trackId} onToast={showToast} />
         ) : (

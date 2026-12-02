@@ -6,7 +6,7 @@ export type SidaylogRoute =
   | { page: "track"; trackId: string }
   | { page: "edit-track"; trackId: string }
   | { page: "new-entry"; trackId: string }
-  | { page: "webhooks"; trackId: string };
+  | { page: "new-webhook"; trackId: string };
 
 export function parseSidaylogRoute(
   hash: string = window.location.hash
@@ -25,11 +25,11 @@ export function parseSidaylogRoute(
       trackId: decodeURIComponent(newEntryMatch[1]),
     };
   }
-  const webhooksMatch = /^#\/tracks\/([^/]+)\/webhooks$/.exec(hash);
-  if (webhooksMatch?.[1]) {
+  const newWebhookMatch = /^#\/tracks\/([^/]+)\/webhooks\/new$/.exec(hash);
+  if (newWebhookMatch?.[1]) {
     return {
-      page: "webhooks",
-      trackId: decodeURIComponent(webhooksMatch[1]),
+      page: "new-webhook",
+      trackId: decodeURIComponent(newWebhookMatch[1]),
     };
   }
   const trackMatch = /^#\/tracks\/([^/]+)$/.exec(hash);
