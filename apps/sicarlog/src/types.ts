@@ -8,6 +8,7 @@ export const PAGES = [
   "stats",
   "vehicles",
   "add-vehicle",
+  "webhooks",
 ] as const;
 
 export type PageName = (typeof PAGES)[number];
@@ -143,6 +144,9 @@ export function parseRoute(hash: string = window.location.hash): HashRoute {
     if (second === "new") return { page: "add-vehicle" };
     if (second && third === "edit") {
       return { page: "add-vehicle", editId: decodeURIComponent(second) };
+    }
+    if (second && third === "webhooks") {
+      return { page: "webhooks", editId: decodeURIComponent(second) };
     }
     return { page: "vehicles" };
   }

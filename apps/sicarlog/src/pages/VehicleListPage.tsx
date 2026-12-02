@@ -1,16 +1,14 @@
-import React, { useState } from "react";
+import React from "react";
 import type { VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { VehicleItem } from "../components/VehicleItem.tsx";
-import { WebhooksModal } from "../components/WebhooksModal.tsx";
 
 interface VehicleListPageProps {
   vehicles: readonly VehicleRecord[];
   activeVehicleId: string;
   onSelectVehicle: (id: string) => void;
   onRemoveVehicle: (vehicle: VehicleRecord) => void;
-  onToast: (message: string) => void;
 }
 
 export function VehicleListPage({
@@ -18,12 +16,7 @@ export function VehicleListPage({
   activeVehicleId,
   onSelectVehicle,
   onRemoveVehicle,
-  onToast,
 }: VehicleListPageProps) {
-  const [webhooksVehicle, setWebhooksVehicle] = useState<VehicleRecord | null>(
-    null
-  );
-
   return (
     <section>
       <PageHeader
@@ -41,7 +34,6 @@ export function VehicleListPage({
                 vehicle={v}
                 isActive={v.id === activeVehicleId}
                 onSelect={onSelectVehicle}
-                onWebhooks={setWebhooksVehicle}
                 onRemove={onRemoveVehicle}
               />
             ))}
@@ -52,12 +44,6 @@ export function VehicleListPage({
       <p className="text-body-secondary small mt-2 mb-0 text-end">
         {t("vehiclesCount", vehicles.length)}
       </p>
-
-      <WebhooksModal
-        vehicle={webhooksVehicle}
-        onClose={() => setWebhooksVehicle(null)}
-        onToast={onToast}
-      />
     </section>
   );
 }

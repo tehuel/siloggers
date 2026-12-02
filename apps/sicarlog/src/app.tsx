@@ -40,6 +40,7 @@ import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
 import { StatsPage } from "./pages/StatsPage.tsx";
 import { VehicleListPage } from "./pages/VehicleListPage.tsx";
+import { WebhooksPage } from "./pages/WebhooksPage.tsx";
 
 type ConfirmDeleteTarget =
   | { type: "vehicle"; vehicle: VehicleRecord }
@@ -228,8 +229,11 @@ export function SicarlogApp() {
             onRemoveVehicle={(vehicle) =>
               setConfirmTarget({ type: "vehicle", vehicle })
             }
-            onToast={showToast}
           />
+        )}
+
+        {page === "webhooks" && (
+          <WebhooksPage vehicle={editingVehicle} onToast={showToast} />
         )}
 
         {page === "add-vehicle" && (
