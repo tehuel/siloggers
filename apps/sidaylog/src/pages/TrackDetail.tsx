@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ConfirmModal, Icon, WebhooksSection } from "@siloggers/core/ui";
+import {
+  ConfirmModal,
+  Icon,
+  Pagination,
+  WebhooksSection,
+} from "@siloggers/core/ui";
 import {
   deleteEntry,
   deleteTrack,
@@ -33,7 +38,10 @@ type ConfirmTarget =
   | { type: "entry"; entryId: string }
   | null;
 
+const PAGE_SIZE = 10;
+
 export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
+  const [page, setPage] = useState(1);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
   const track = useLiveQuery(
     async () => {
@@ -52,7 +60,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         .filter((e) => e.deleted === 0)
         .toArray();
       rows.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
-      return rows.slice(0, 100);
+      return rows;
     },
     [trackId],
     [] as EntryRecord[]
@@ -91,6 +99,10 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
 
   const icon = getTrackIcon(track.type);
   const typeLabel = getTrackTypeLabel(track.type);
+  const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * PAGE_SIZE;
+  const pagedEntries = entries.slice(start, start + PAGE_SIZE);
 
   return (
     <div>
@@ -161,7 +173,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         ) : (
           <>
             <div className="list-group list-group-flush rounded-3 overflow-hidden">
-            {entries.map((entry) => (
+            {pagedEntries.map((entry) => (
               <div
                 key={entry.id}
                 className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
@@ -191,6 +203,12 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
           <p className="text-body-secondary small mt-2 mb-0 text-end">
             {t("entriesCount", entries.length)}
           </p>
+          <Pagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            ariaLabel={t("entriesHeading")}
+            onPageChange={setPage}
+          />
           </>
         )}
       </div>

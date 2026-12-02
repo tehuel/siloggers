@@ -50,6 +50,9 @@ export const commonEs = {
   noWebhooks: "No hay webhooks configurados.",
   webhookLabel: "Nombre",
   webhookLabelPlaceholder: "Ej: Botón físico",
+  prevPage: "← Ant",
+  nextPage: "Sig →",
+  pageOf: (current: number, total: number) => `Página ${current} de ${total}`,
 } as const;
 
 export const commonT = createTranslator(commonEs);

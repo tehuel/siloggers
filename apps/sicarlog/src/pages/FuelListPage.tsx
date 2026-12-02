@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { PageHeader, WebhooksSection } from "@siloggers/core/ui";
+import { PageHeader, Pagination, WebhooksSection } from "@siloggers/core/ui";
 import {
   deleteWebhook,
   localDb,
@@ -18,7 +18,6 @@ import {
 } from "../types.ts";
 import { EmptyState } from "../components/EmptyState.tsx";
 import { FuelLogItem } from "../components/FuelLogItem.tsx";
-import { Pagination } from "../components/Pagination.tsx";
 
 function summarizeRefillWebhook(wh: WebhookRecord): string | undefined {
   if (!wh.defaults_json) return undefined;
