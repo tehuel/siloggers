@@ -110,7 +110,7 @@ export function TrackCard({
                 )}
                 <h2 className="h6 card-title mb-0 fw-semibold text-truncate" title={track.name}>
                   <a
-                    href={`#/track/${encodeURIComponent(track.id)}`}
+                    href={`#/tracks/${encodeURIComponent(track.id)}`}
                     className="text-reset text-decoration-none"
                   >
                     {track.name}

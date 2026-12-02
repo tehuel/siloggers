@@ -22,9 +22,9 @@ export function AddVehiclePage({
   const [submitting, setSubmitting] = useState(false);
   const isEdit = Boolean(initialVehicle);
   const cancelHref = initialVehicle
-    ? "#vehicles"
+    ? "#/vehicles"
     : hasVehicles
-      ? "#stats"
+      ? "#/"
       : undefined;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {

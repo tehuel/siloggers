@@ -30,7 +30,7 @@ export function FuelListPage({
     <section>
       <PageHeader
         title={t("fuelHeading")}
-        actionHref="#add-fuel"
+        actionHref="#/fuel/new"
         actionLabel={`+ ${t("addFuelAction")}`}
       />
 

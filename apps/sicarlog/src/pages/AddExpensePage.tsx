@@ -148,7 +148,7 @@ export function AddExpensePage({
         </div>
         <div className="d-flex justify-content-end align-items-center gap-2">
           <a
-            href={initialExpense ? "#expenses" : "#stats"}
+            href={initialExpense ? "#/expenses" : "#/"}
             className="btn btn-link text-secondary text-decoration-none"
           >
             {t("cancel")}

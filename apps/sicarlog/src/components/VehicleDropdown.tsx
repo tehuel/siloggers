@@ -57,7 +57,7 @@ export function VehicleDropdown({
           <li>
             <a
               className="dropdown-item text-body-secondary"
-              href="#vehicles"
+              href="#/vehicles"
               onClick={() => setOpen(false)}
             >
               {t("manageVehicles")}
@@ -66,7 +66,7 @@ export function VehicleDropdown({
           <li>
             <a
               className="dropdown-item text-body-secondary d-flex align-items-center gap-2"
-              href="#add-vehicle"
+              href="#/vehicles/new"
               onClick={() => setOpen(false)}
             >
               <Icon name="plus-lg" />

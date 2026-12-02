@@ -49,7 +49,7 @@ export function VehicleItem({
           <span className="d-none d-sm-inline">{t("webhooks")}</span>
         </button>
         <a
-          href={`#add-vehicle/${encodeURIComponent(vehicle.id)}`}
+          href={`#/vehicles/${encodeURIComponent(vehicle.id)}/edit`}
           className="btn btn-link btn-sm text-body-secondary p-1 text-decoration-none lh-1"
           title={t("editAction")}
           aria-label={t("editAction")}

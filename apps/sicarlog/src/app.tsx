@@ -72,7 +72,7 @@ export function SicarlogApp() {
 
   useEffect(() => {
     if (vehicles && vehicles.length === 0 && page !== "add-vehicle") {
-      window.location.replace("#add-vehicle");
+      window.location.replace("#/vehicles/new");
     }
   }, [vehicles, page]);
 
@@ -126,19 +126,19 @@ export function SicarlogApp() {
     const saved = await saveVehicle(input, id);
     selectVehicle(saved.id);
     showToast(t("vehicleSavedToast"));
-    window.location.hash = id ? "#vehicles" : "#stats";
+    window.location.hash = id ? "#/vehicles" : "#/";
   };
 
   const handleSaveRefill = async (input: SaveRefillInput, id?: string) => {
     await saveRefill(input, id);
     showToast(t("refillSavedToast"));
-    window.location.hash = "#fuel";
+    window.location.hash = "#/fuel";
   };
 
   const handleSaveExpense = async (input: SaveExpenseInput, id?: string) => {
     await saveExpense(input, id);
     showToast(t("expenseSavedToast"));
-    window.location.hash = "#expenses";
+    window.location.hash = "#/expenses";
   };
 
   if (!user) {
@@ -155,7 +155,7 @@ export function SicarlogApp() {
     <>
       <Navbar
         appName={t("appName")}
-        brandHref="#stats"
+        brandHref="#/"
         user={user}
         isOnline={isOnline}
         isSyncing={isSyncing}

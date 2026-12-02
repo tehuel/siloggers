@@ -294,7 +294,7 @@ export function AddFuelPage({
           </div>
           <div className="d-flex align-items-center gap-2">
             <a
-              href={initialLog ? "#fuel" : "#stats"}
+              href={initialLog ? "#/fuel" : "#/"}
               className="btn btn-link text-secondary text-decoration-none"
             >
               {t("cancel")}

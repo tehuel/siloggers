@@ -1,26 +1,15 @@
 import { useEffect, useState } from "react";
-import { parseEditId, parseHash, type PageName } from "../types.ts";
-
-export interface HashRoute {
-  page: PageName;
-  editId: string | undefined;
-}
+import { parseRoute, type HashRoute } from "../types.ts";
 
 /**
- * Tracks the active hash route (`#stats`, `#add-fuel`, `#add-fuel/:id`, etc.).
+ * Tracks the active REST-style hash route (`#/`, `#/fuel/new`, `#/vehicles/:id/edit`, etc.).
  */
 export function useHashRoute(): HashRoute {
-  const [route, setRoute] = useState<HashRoute>(() => ({
-    page: parseHash(),
-    editId: parseEditId(),
-  }));
+  const [route, setRoute] = useState<HashRoute>(() => parseRoute());
 
   useEffect(() => {
     const onHashChange = () => {
-      setRoute({
-        page: parseHash(),
-        editId: parseEditId(),
-      });
+      setRoute(parseRoute());
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);

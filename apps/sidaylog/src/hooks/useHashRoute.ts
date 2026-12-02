@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 
 function parseHashTrackId(hash: string): string | null {
-  const match = /^#\/track\/(.+)$/.exec(hash);
+  const match = /^#\/tracks\/([^/]+)$/.exec(hash);
   return match?.[1] ? decodeURIComponent(match[1]) : null;
 }
 
 /**
- * Tracks the active `#/track/<id>` hash route, returning `null` on the dashboard.
+ * Tracks the active `#/tracks/<id>` hash route, returning `null` on the dashboard.
  */
 export function useHashTrackId(): string | null {
   const [activeTrackId, setActiveTrackId] = useState<string | null>(() =>

@@ -28,7 +28,7 @@ export function VehicleListPage({
     <section>
       <PageHeader
         title={t("vehiclesHeading")}
-        actionHref="#add-vehicle"
+        actionHref="#/vehicles/new"
         actionLabel={`+ ${t("addVehicleAction")}`}
       />
 

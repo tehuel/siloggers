@@ -30,7 +30,7 @@ export function ExpenseListPage({
     <section>
       <PageHeader
         title={t("expensesHeading")}
-        actionHref="#add-expense"
+        actionHref="#/expenses/new"
         actionLabel={`+ ${t("addExpenseAction")}`}
       />
 

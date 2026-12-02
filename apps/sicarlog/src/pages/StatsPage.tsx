@@ -27,12 +27,12 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
       <section>
         <div className="d-flex justify-content-between align-items-center mb-3">
           <a
-            href="#fuel"
+            href="#/fuel"
             className="h6 mb-0 fw-medium link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover"
           >
             {t("fuelHeading")}
           </a>
-          <a href="#add-fuel" className="btn btn-sm btn-primary">
+          <a href="#/fuel/new" className="btn btn-sm btn-primary">
             {`+ ${t("addFuelAction")}`}
           </a>
         </div>
@@ -63,12 +63,12 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
       <section>
         <div className="d-flex justify-content-between align-items-center mb-3">
           <a
-            href="#expenses"
+            href="#/expenses"
             className="h6 mb-0 fw-medium link-secondary link-offset-2 link-underline-opacity-25 link-underline-opacity-100-hover"
           >
             {t("expensesHeading")}
           </a>
-          <a href="#add-expense" className="btn btn-sm btn-primary">
+          <a href="#/expenses/new" className="btn btn-sm btn-primary">
             {`+ ${t("addExpenseAction")}`}
           </a>
         </div>
