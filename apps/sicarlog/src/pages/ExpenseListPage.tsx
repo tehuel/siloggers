@@ -130,16 +130,13 @@ export function ExpenseListPage({
         )}
       </div>
 
-      {expenses.length > 0 && (
-        <p className="text-body-secondary small mt-2 mb-0 text-end">
-          {t("expensesCount", expenses.length)}
-        </p>
-      )}
-
       <Pagination
         currentPage={safePage}
         totalPages={totalPages}
         ariaLabel={t("expensesHeading")}
+        countLabel={
+          expenses.length > 0 ? t("expensesCount", expenses.length) : undefined
+        }
         onPageChange={setPage}
       />
 

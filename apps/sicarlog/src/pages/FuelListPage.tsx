@@ -128,16 +128,13 @@ export function FuelListPage({
         )}
       </div>
 
-      {fuelLogs.length > 0 && (
-        <p className="text-body-secondary small mt-2 mb-0 text-end">
-          {t("fuelLogsCount", fuelLogs.length)}
-        </p>
-      )}
-
       <Pagination
         currentPage={safePage}
         totalPages={totalPages}
         ariaLabel={t("fuelHeading")}
+        countLabel={
+          fuelLogs.length > 0 ? t("fuelLogsCount", fuelLogs.length) : undefined
+        }
         onPageChange={setPage}
       />
 

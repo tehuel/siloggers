@@ -763,6 +763,7 @@ export interface PaginationProps {
   currentPage: number;
   totalPages: number;
   ariaLabel: string;
+  countLabel?: string;
   onPageChange: (page: number) => void;
 }
 
@@ -770,9 +771,21 @@ export function Pagination({
   currentPage,
   totalPages,
   ariaLabel,
+  countLabel,
   onPageChange,
 }: PaginationProps) {
-  if (totalPages <= 1) return null;
+  if (totalPages <= 1) {
+    if (!countLabel) return null;
+    return (
+      <p className="text-body-secondary small mt-2 mb-0 text-end">
+        {countLabel}
+      </p>
+    );
+  }
+
+  const centerText = countLabel
+    ? `${commonT("pageOf", currentPage, totalPages)} · ${countLabel}`
+    : commonT("pageOf", currentPage, totalPages);
 
   return (
     <nav aria-label={ariaLabel} className="mt-3">
@@ -786,9 +799,7 @@ export function Pagination({
             {commonT("prevPage")}
           </button>
         </li>
-        <li className="text-body-secondary small">
-          {commonT("pageOf", currentPage, totalPages)}
-        </li>
+        <li className="text-body-secondary small">{centerText}</li>
         <li
           className={`page-item ${currentPage >= totalPages ? "disabled" : ""}`}
         >

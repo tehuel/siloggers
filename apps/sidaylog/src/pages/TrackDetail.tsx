@@ -200,13 +200,11 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
               </div>
             ))}
           </div>
-          <p className="text-body-secondary small mt-2 mb-0 text-end">
-            {t("entriesCount", entries.length)}
-          </p>
           <Pagination
             currentPage={safePage}
             totalPages={totalPages}
             ariaLabel={t("entriesHeading")}
+            countLabel={t("entriesCount", entries.length)}
             onPageChange={setPage}
           />
           </>
