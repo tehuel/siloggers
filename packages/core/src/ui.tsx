@@ -558,6 +558,7 @@ export function PageHeader({
 
 export interface CollapsibleProps {
   label: React.ReactNode;
+  action?: React.ReactNode;
   defaultOpen?: boolean;
   className?: string;
   children: React.ReactNode;
@@ -565,6 +566,7 @@ export interface CollapsibleProps {
 
 export function Collapsible({
   label,
+  action,
   defaultOpen = false,
   className,
   children,
@@ -574,24 +576,40 @@ export function Collapsible({
 
   return (
     <div className={className}>
-      <button
-        type="button"
-        className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1 fw-medium"
-        aria-expanded={open}
-        aria-controls={contentId}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <span
-          className="d-inline-flex"
-          style={{
-            transform: open ? "rotate(90deg)" : "rotate(0deg)",
-            transition: "transform 0.15s ease",
-          }}
+      <div className="d-flex justify-content-between align-items-center gap-2">
+        <button
+          type="button"
+          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1 fw-medium"
+          aria-expanded={open}
+          aria-controls={contentId}
+          onClick={() => setOpen((prev) => !prev)}
         >
-          <Icon name="chevron-right" />
-        </span>
-        {label}
-      </button>
+          <span
+            className="d-inline-flex"
+            style={{
+              transform: open ? "rotate(90deg)" : "rotate(0deg)",
+              transition: "transform 0.15s ease",
+            }}
+          >
+            <Icon name="chevron-right" />
+          </span>
+          {label}
+        </button>
+
+        {action && (
+          <div
+            aria-hidden={!open}
+            style={{
+              opacity: open ? 1 : 0,
+              visibility: open ? "visible" : "hidden",
+              pointerEvents: open ? "auto" : "none",
+              transition: "opacity 0.15s ease",
+            }}
+          >
+            {action}
+          </div>
+        )}
+      </div>
 
       <div
         id={contentId}
@@ -655,15 +673,17 @@ export function WebhooksSection({
             ? `${commonT("webhooks")} (${items.length})`
             : commonT("webhooks")
         }
-      >
-      <div className="mt-3">
-        <div className="d-flex justify-content-end mb-2">
-          <a href={createHref} className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+        action={
+          <a
+            href={createHref}
+            className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+          >
             <Icon name="plus-lg" />
             <span>{commonT("newWebhook")}</span>
           </a>
-        </div>
-
+        }
+      >
+      <div className="mt-3">
         {items.length === 0 ? (
           <div className="card text-center text-body-secondary py-4 border-0 rounded-3 bg-body">
             <p className="small mb-0">{commonT("noWebhooks")}</p>
