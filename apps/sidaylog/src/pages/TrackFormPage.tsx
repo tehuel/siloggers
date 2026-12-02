@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Icon, PageHeader } from "@siloggers/core/ui";
+import { ColorPicker, Icon, PageHeader } from "@siloggers/core/ui";
 import { createTrack, localDb, updateTrack } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
   getTrackTypeLabel,
-  TRACK_COLORS,
   TRACK_TYPES,
   type TrackType,
 } from "../types.ts";
@@ -150,60 +149,7 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
           </div>
         )}
 
-        <div className="mb-3">
-          <label className="form-label small fw-medium d-block">
-            {t("trackColorLabel")}
-          </label>
-          <div
-            className="btn-group w-100"
-            role="group"
-            aria-label={t("trackColorLabel")}
-          >
-            <input
-              type="radio"
-              className="btn-check"
-              name="trackColor"
-              id="track-color-none"
-              value=""
-              checked={color === null}
-              onChange={() => setColor(null)}
-            />
-            <label
-              className="btn btn-outline-secondary d-flex align-items-center justify-content-center py-2"
-              htmlFor="track-color-none"
-              title={t("trackColorNone")}
-            >
-              <Icon name="slash-circle" />
-            </label>
-            {TRACK_COLORS.map((c) => (
-              <React.Fragment key={c.value}>
-                <input
-                  type="radio"
-                  className="btn-check"
-                  name="trackColor"
-                  id={`track-color-${c.value.slice(1)}`}
-                  value={c.value}
-                  checked={color === c.value}
-                  onChange={() => setColor(c.value)}
-                />
-                <label
-                  className="btn btn-outline-secondary d-flex align-items-center justify-content-center py-2"
-                  htmlFor={`track-color-${c.value.slice(1)}`}
-                  title={c.label}
-                >
-                  <span
-                    className="rounded-circle d-inline-block"
-                    style={{
-                      width: "1rem",
-                      height: "1rem",
-                      backgroundColor: c.value,
-                    }}
-                  />
-                </label>
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
+        <ColorPicker value={color} onChange={setColor} name="trackColor" />
 
         <div className="mb-3">
           <label

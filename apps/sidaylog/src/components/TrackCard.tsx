@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Icon } from "@siloggers/core/ui";
+import { ColorDot, Icon } from "@siloggers/core/ui";
 import { createEntry, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
@@ -98,16 +98,7 @@ export function TrackCard({
                   <Icon name="grip-vertical" />
                 </button>
               )}
-                {track.color && (
-                  <span
-                    className="rounded-circle flex-shrink-0 d-inline-block"
-                    style={{
-                      width: "0.625rem",
-                      height: "0.625rem",
-                      backgroundColor: track.color,
-                    }}
-                  />
-                )}
+                <ColorDot color={track.color} />
                 <h2 className="h6 card-title mb-0 fw-semibold text-truncate" title={track.name}>
                   <a
                     href={`#/tracks/${encodeURIComponent(track.id)}`}

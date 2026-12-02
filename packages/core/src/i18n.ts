@@ -53,6 +53,8 @@ export const commonEs = {
   prevPage: "← Ant",
   nextPage: "Sig →",
   pageOf: (current: number, total: number) => `Página ${current} de ${total}`,
+  colorLabel: "Color",
+  colorNone: "Sin color",
 } as const;
 
 export const commonT = createTranslator(commonEs);

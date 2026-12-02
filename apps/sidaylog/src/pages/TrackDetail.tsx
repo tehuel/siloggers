@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
+  ColorDot,
   ConfirmModal,
   Icon,
   Pagination,
@@ -109,16 +110,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
       <div className="d-flex justify-content-between align-items-start gap-3 mb-4">
         <div>
           <div className="d-flex align-items-center gap-2">
-            {track.color && (
-              <span
-                className="rounded-circle flex-shrink-0 d-inline-block"
-                style={{
-                  width: "0.875rem",
-                  height: "0.875rem",
-                  backgroundColor: track.color,
-                }}
-              />
-            )}
+            <ColorDot color={track.color} size="0.875rem" />
             <h1 className="h4 mb-0 fw-semibold">{track.name}</h1>
             <span className="text-body-secondary lh-1" title={typeLabel}>
               <Icon name={icon} className="fs-5" />

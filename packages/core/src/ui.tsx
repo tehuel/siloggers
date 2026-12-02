@@ -228,12 +228,10 @@ export function Navbar({
             title={commonT("syncNow")}
             onClick={onTriggerSync}
           >
-            <small>
-              {isSyncing && commonT("syncing")}
-              {!isSyncing && !isOnline && commonT("offline", unsyncedCount)}
-              {!isSyncing && isOnline && unsyncedCount > 0 && commonT("unsynced", unsyncedCount)}
-              {!isSyncing && isOnline && unsyncedCount === 0 && commonT("synced")}
-            </small>
+            {isSyncing && commonT("syncing")}
+            {!isSyncing && !isOnline && commonT("offline", unsyncedCount)}
+            {!isSyncing && isOnline && unsyncedCount > 0 && commonT("unsynced", unsyncedCount)}
+            {!isSyncing && isOnline && unsyncedCount === 0 && commonT("synced")}
           </button>
 
           {children}
@@ -816,6 +814,112 @@ export function Pagination({
         </li>
       </ul>
     </nav>
+  );
+}
+
+export interface ColorOption {
+  value: string;
+  label: string;
+}
+
+export const COLOR_PALETTE: readonly ColorOption[] = [
+  { value: "#dc3545", label: "Rojo" },
+  { value: "#fd7e14", label: "Naranja" },
+  { value: "#ffc107", label: "Amarillo" },
+  { value: "#198754", label: "Verde" },
+  { value: "#0dcaf0", label: "Cian" },
+  { value: "#0d6efd", label: "Azul" },
+  { value: "#6f42c1", label: "Violeta" },
+  { value: "#d63384", label: "Rosa" },
+];
+
+export interface ColorDotProps {
+  color?: string | null;
+  size?: string;
+}
+
+export function ColorDot({ color, size = "0.625rem" }: ColorDotProps) {
+  if (!color) return null;
+  return (
+    <span
+      className="rounded-circle flex-shrink-0 d-inline-block"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: color,
+      }}
+    />
+  );
+}
+
+export interface ColorPickerProps {
+  value: string | null;
+  onChange: (color: string | null) => void;
+  name?: string;
+  label?: string;
+}
+
+export function ColorPicker({
+  value,
+  onChange,
+  name = "color",
+  label = commonT("colorLabel"),
+}: ColorPickerProps) {
+  const idPrefix = useId();
+  const noneId = `${idPrefix}-none`;
+
+  return (
+    <div className="mb-3">
+      <label className="form-label small fw-medium d-block">{label}</label>
+      <div className="btn-group w-100" role="group" aria-label={label}>
+        <input
+          type="radio"
+          className="btn-check"
+          name={name}
+          id={noneId}
+          value=""
+          checked={value === null}
+          onChange={() => onChange(null)}
+        />
+        <label
+          className="btn btn-outline-secondary d-flex align-items-center justify-content-center py-2"
+          htmlFor={noneId}
+          title={commonT("colorNone")}
+        >
+          <Icon name="slash-circle" />
+        </label>
+        {COLOR_PALETTE.map((c) => {
+          const inputId = `${idPrefix}-${c.value.slice(1)}`;
+          return (
+            <React.Fragment key={c.value}>
+              <input
+                type="radio"
+                className="btn-check"
+                name={name}
+                id={inputId}
+                value={c.value}
+                checked={value === c.value}
+                onChange={() => onChange(c.value)}
+              />
+              <label
+                className="btn btn-outline-secondary d-flex align-items-center justify-content-center py-2"
+                htmlFor={inputId}
+                title={c.label}
+              >
+                <span
+                  className="rounded-circle d-inline-block"
+                  style={{
+                    width: "1rem",
+                    height: "1rem",
+                    backgroundColor: c.value,
+                  }}
+                />
+              </label>
+            </React.Fragment>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

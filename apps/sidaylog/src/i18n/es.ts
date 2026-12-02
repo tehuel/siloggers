@@ -12,8 +12,6 @@ export const es = {
   trackTypeHabit: "Hábito",
   trackTypeNumeric: "Numérico",
   trackTypeText: "Texto",
-  trackColorLabel: "Color",
-  trackColorNone: "Sin color",
   trackDescriptionLabel: "Descripción",
   trackDescriptionPlaceholder: "Opcional...",
   noTracksTitle: "Todavía no tenés tracks",
