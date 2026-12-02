@@ -533,6 +533,148 @@ export function Toast({ message, onDismiss }: ToastProps) {
   );
 }
 
+export interface PageHeaderProps {
+  title: string;
+  actionHref?: string;
+  actionLabel?: string;
+}
+
+export function PageHeader({
+  title,
+  actionHref,
+  actionLabel,
+}: PageHeaderProps) {
+  return (
+    <div className="d-flex justify-content-between align-items-center mb-3">
+      <h2 className="h6 mb-0 fw-medium text-body-secondary">{title}</h2>
+      {actionHref && actionLabel && (
+        <a href={actionHref} className="btn btn-sm btn-primary">
+          {actionLabel}
+        </a>
+      )}
+    </div>
+  );
+}
+
+export interface WebhookListItem {
+  id: string;
+  label: string;
+  token: string;
+  summary?: string;
+  synced?: number;
+}
+
+export interface WebhooksSectionProps {
+  items: readonly WebhookListItem[];
+  createHref: string;
+  onDelete: (id: string) => Promise<void>;
+  onToast: (message: string) => void;
+  deletedToast: string;
+}
+
+export function WebhooksSection({
+  items,
+  createHref,
+  onDelete,
+  onToast,
+  deletedToast,
+}: WebhooksSectionProps) {
+  const [deleteTarget, setDeleteTarget] = useState<WebhookListItem | null>(
+    null
+  );
+
+  const handleCopy = async (token: string) => {
+    const url = `${window.location.origin}/api/hooks/${token}`;
+    await navigator.clipboard.writeText(url);
+    onToast(commonT("linkCopied"));
+  };
+
+  return (
+    <details className="mt-4">
+      <summary className="text-body-secondary small fw-medium user-select-none d-inline-flex align-items-center gap-1">
+        <Icon name="link-45deg" />
+        <span>
+          {items.length > 0
+            ? `${commonT("webhooks")} (${items.length})`
+            : commonT("webhooks")}
+        </span>
+      </summary>
+
+      <div className="mt-3">
+        <div className="d-flex justify-content-end mb-2">
+          <a href={createHref} className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+            <Icon name="plus-lg" />
+            <span>{commonT("newWebhook")}</span>
+          </a>
+        </div>
+
+        {items.length === 0 ? (
+          <div className="card text-center text-body-secondary py-4 border-0 rounded-3 bg-body">
+            <p className="small mb-0">{commonT("noWebhooks")}</p>
+          </div>
+        ) : (
+          <div className="list-group list-group-flush rounded-3 overflow-hidden">
+            {items.map((wh) => (
+              <div
+                key={wh.id}
+                className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="fw-medium text-truncate">{wh.label}</div>
+                  {wh.summary && (
+                    <div className="text-body-secondary small text-truncate">
+                      {wh.summary}
+                    </div>
+                  )}
+                  {wh.synced === 0 && (
+                    <div className="text-warning-emphasis small">
+                      {commonT("pendingSync")}
+                    </div>
+                  )}
+                </div>
+
+                <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
+                    title={commonT("copyLink")}
+                    aria-label={commonT("copyLink")}
+                    onClick={() => void handleCopy(wh.token)}
+                  >
+                    <Icon name="clipboard" />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
+                    title={commonT("deleteWebhook")}
+                    aria-label={commonT("deleteWebhook")}
+                    onClick={() => setDeleteTarget(wh)}
+                  >
+                    <Icon name="trash3" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <ConfirmModal
+        open={deleteTarget !== null}
+        question={
+          deleteTarget ? commonT("confirmDeleteWebhook", deleteTarget.label) : ""
+        }
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await onDelete(deleteTarget.id);
+          onToast(deletedToast);
+        }}
+      />
+    </details>
+  );
+}
+
 export interface FooterProps {
   appName: string;
   exportPrefix: string;
