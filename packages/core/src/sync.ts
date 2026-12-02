@@ -157,6 +157,18 @@ export function createSync(
 }
 
 /**
+ * Formats a `Date` or ISO date string for `<input type="datetime-local">` in local time.
+ */
+export function toLocalDatetimeInputValue(raw?: string | Date): string {
+  const parsed =
+    raw instanceof Date ? raw : raw ? new Date(raw) : new Date();
+  const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+/**
  * Generates a RFC 4122 v4 UUID. Falls back to `crypto.getRandomValues` when
  * `crypto.randomUUID` is unavailable (e.g. non-secure HTTP origins like `0.0.0.0` or LAN IPs).
  */

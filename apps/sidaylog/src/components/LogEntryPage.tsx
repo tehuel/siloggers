@@ -1,14 +1,9 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { toLocalDatetimeInputValue } from "@siloggers/core/sync";
 import { PageHeader } from "@siloggers/core/ui";
 import { createEntry, localDb } from "../db.ts";
 import { t } from "../i18n/es.ts";
-
-function toLocalDatetimeInputValue(date: Date = new Date()): string {
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16);
-}
 
 interface LogEntryPageProps {
   trackId: string;
