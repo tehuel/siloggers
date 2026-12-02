@@ -18,7 +18,6 @@ export type IconName =
   | "person-circle"
   | "box-arrow-right"
   | "grip-vertical"
-  | "link-45deg"
   | "clipboard"
   | "chevron-right";
 
@@ -100,12 +99,6 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
   ),
   "grip-vertical": (
     <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0M7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0m-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0m3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0" />
-  ),
-  "link-45deg": (
-    <>
-      <path d="M4.715 6.542 3.343 7.914a3 3 0 1 0 4.243 4.243l1.828-1.829A3 3 0 0 0 8.586 5.5L8 6.086a1 1 0 0 0-.154.199 2 2 0 0 1 .861 3.337L6.88 11.45a2 2 0 1 1-2.83-2.83l.793-.792a4 4 0 0 1-.128-1.287z" />
-      <path d="M6.586 4.672A3 3 0 0 0 7.414 9.5l.775-.776a2 2 0 0 1-.896-3.346L9.12 3.55a2 2 0 1 1 2.83 2.83l-.793.792c.112.42.155.855.128 1.287l1.372-1.372a3 3 0 1 0-4.243-4.243z" />
-    </>
   ),
   clipboard: (
     <>
@@ -654,14 +647,9 @@ export function WebhooksSection({
       <Collapsible
         className="mt-4"
         label={
-          <span className="d-inline-flex align-items-center gap-1">
-            <Icon name="link-45deg" />
-            <span>
-              {items.length > 0
-                ? `${commonT("webhooks")} (${items.length})`
-                : commonT("webhooks")}
-            </span>
-          </span>
+          items.length > 0
+            ? `${commonT("webhooks")} (${items.length})`
+            : commonT("webhooks")
         }
       >
       <div className="mt-3">
