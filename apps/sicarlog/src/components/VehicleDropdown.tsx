@@ -35,7 +35,10 @@ export function VehicleDropdown({
       </button>
 
       {open && (
-        <ul className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2">
+        <ul
+          className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2"
+          data-bs-popper="static"
+        >
           {vehicles.map((v) => (
             <li key={v.id}>
               <button

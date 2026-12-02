@@ -250,7 +250,10 @@ export function Navbar({
             </button>
 
             {menuOpen && (
-              <ul className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2">
+              <ul
+                className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2"
+                data-bs-popper="static"
+              >
                 <li>
                   <button
                     type="button"
