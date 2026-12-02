@@ -5,8 +5,9 @@ import { useAuthSync, useTheme } from "@siloggers/core/hooks";
 import { AuthGate, Footer, Navbar, Toast, useToast } from "@siloggers/core/ui";
 import { Dashboard } from "./components/Dashboard.tsx";
 import { TrackDetail } from "./components/TrackDetail.tsx";
+import { TrackWebhooks } from "./components/TrackWebhooks.tsx";
 import { exportAllData, syncTables, syncWithServer } from "./db.ts";
-import { useHashTrackId } from "./hooks/useHashRoute.ts";
+import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { t } from "./i18n/es.ts";
 
 export function SidaylogApp() {
@@ -21,7 +22,7 @@ export function SidaylogApp() {
     logout,
   } = useAuthSync(syncTables, syncWithServer);
   const { theme, toggleTheme } = useTheme();
-  const activeTrackId = useHashTrackId();
+  const route = useHashRoute();
   const { message: toastMessage, showToast, dismissToast } = useToast();
 
   if (!user) {
@@ -48,8 +49,10 @@ export function SidaylogApp() {
         onLogout={() => void logout()}
       />
       <main className="container py-4 flex-grow-1">
-        {activeTrackId ? (
-          <TrackDetail trackId={activeTrackId} onToast={showToast} />
+        {route.page === "webhooks" ? (
+          <TrackWebhooks trackId={route.trackId} onToast={showToast} />
+        ) : route.page === "track" ? (
+          <TrackDetail trackId={route.trackId} onToast={showToast} />
         ) : (
           <Dashboard onToast={showToast} />
         )}
