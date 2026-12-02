@@ -4,6 +4,7 @@ export const es = {
   ...commonEs,
   appName: "Sicarlog",
   vehicleFallback: "Vehículo",
+  switchVehicle: "Cambiar vehículo",
   manageVehicles: "Administrar vehículos",
   addVehicleAction: "Nuevo vehículo",
   vehiclesHeading: "Vehículos",

@@ -1,6 +1,5 @@
 import React, { useRef, useState } from "react";
 import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
-import { Icon } from "@siloggers/core/ui";
 import type { VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 
@@ -24,14 +23,23 @@ export function VehicleDropdown({
   if (vehicles.length === 0) return null;
 
   return (
-    <div className="dropdown" ref={menuRef}>
-      <button
-        className="btn btn-sm btn-link text-decoration-none text-body-secondary dropdown-toggle px-2"
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+    <div className="btn-group" ref={menuRef}>
+      <a
+        href="#/vehicles"
+        className="btn btn-sm btn-link text-decoration-none text-body-secondary ps-2 pe-1"
+        title={t("manageVehicles")}
+        onClick={() => setOpen(false)}
       >
         {activeVehicle ? activeVehicle.name : t("vehicleFallback")}
+      </a>
+      <button
+        type="button"
+        className="btn btn-sm btn-link text-decoration-none text-body-secondary dropdown-toggle dropdown-toggle-split"
+        aria-expanded={open}
+        aria-label={t("switchVehicle")}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="visually-hidden">{t("switchVehicle")}</span>
       </button>
 
       {open && (
@@ -54,28 +62,6 @@ export function VehicleDropdown({
               </button>
             </li>
           ))}
-          <li>
-            <hr className="dropdown-divider" />
-          </li>
-          <li>
-            <a
-              className="dropdown-item text-body-secondary"
-              href="#/vehicles"
-              onClick={() => setOpen(false)}
-            >
-              {t("manageVehicles")}
-            </a>
-          </li>
-          <li>
-            <a
-              className="dropdown-item text-body-secondary d-flex align-items-center gap-2"
-              href="#/vehicles/new"
-              onClick={() => setOpen(false)}
-            >
-              <Icon name="plus-lg" />
-              <span>{t("addVehicleAction")}</span>
-            </a>
-          </li>
         </ul>
       )}
     </div>
