@@ -173,7 +173,8 @@ export function SicarlogApp() {
         />
       </Navbar>
       <main className="container py-4 flex-grow-1">
-        {activeVehicle && page === "fuel" && (
+        <div key={`${page}:${editId ?? ""}`} className="page-transition">
+          {activeVehicle && page === "fuel" && (
           <FuelListPage
             key={activeVehicle.id}
             vehicle={activeVehicle}
@@ -250,14 +251,15 @@ export function SicarlogApp() {
           />
         )}
 
-        {page === "add-vehicle" && (
-          <AddVehiclePage
-            key={editingVehicle?.id ?? "new-vehicle"}
-            hasVehicles={vehicleList.length > 0}
-            initialVehicle={editingVehicle}
-            onSaveVehicle={handleSaveVehicle}
-          />
-        )}
+          {page === "add-vehicle" && (
+            <AddVehiclePage
+              key={editingVehicle?.id ?? "new-vehicle"}
+              hasVehicles={vehicleList.length > 0}
+              initialVehicle={editingVehicle}
+              onSaveVehicle={handleSaveVehicle}
+            />
+          )}
+        </div>
       </main>
       <Footer
         appName={t("appName")}

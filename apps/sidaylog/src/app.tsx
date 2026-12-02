@@ -51,19 +51,26 @@ export function SidaylogApp() {
         onLogout={() => void logout()}
       />
       <main className="container py-4 flex-grow-1">
-        {route.page === "new-track" ? (
-          <TrackFormPage onToast={showToast} />
-        ) : route.page === "edit-track" ? (
-          <TrackFormPage trackId={route.trackId} onToast={showToast} />
-        ) : route.page === "new-entry" ? (
-          <LogEntryPage trackId={route.trackId} onToast={showToast} />
-        ) : route.page === "new-webhook" ? (
-          <AddWebhookPage trackId={route.trackId} onToast={showToast} />
-        ) : route.page === "track" ? (
-          <TrackDetail trackId={route.trackId} onToast={showToast} />
-        ) : (
-          <Dashboard onToast={showToast} />
-        )}
+        <div
+          key={
+            "trackId" in route ? `${route.page}:${route.trackId}` : route.page
+          }
+          className="page-transition"
+        >
+          {route.page === "new-track" ? (
+            <TrackFormPage onToast={showToast} />
+          ) : route.page === "edit-track" ? (
+            <TrackFormPage trackId={route.trackId} onToast={showToast} />
+          ) : route.page === "new-entry" ? (
+            <LogEntryPage trackId={route.trackId} onToast={showToast} />
+          ) : route.page === "new-webhook" ? (
+            <AddWebhookPage trackId={route.trackId} onToast={showToast} />
+          ) : route.page === "track" ? (
+            <TrackDetail trackId={route.trackId} onToast={showToast} />
+          ) : (
+            <Dashboard onToast={showToast} />
+          )}
+        </div>
       </main>
       <Footer
         appName={t("appName")}
