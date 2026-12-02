@@ -3,8 +3,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Icon } from "@siloggers/core/ui";
 import { localDb, reorderTracks, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { SortableGrid } from "./SortableGrid.tsx";
-import { TrackCard } from "./TrackCard.tsx";
+import { SortableGrid } from "../components/SortableGrid.tsx";
+import { TrackCard } from "../components/TrackCard.tsx";
 
 interface DashboardProps {
   onToast: (message: string) => void;
