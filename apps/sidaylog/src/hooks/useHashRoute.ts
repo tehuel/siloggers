@@ -2,12 +2,29 @@ import { useEffect, useState } from "react";
 
 export type SidaylogRoute =
   | { page: "dashboard" }
+  | { page: "new-track" }
   | { page: "track"; trackId: string }
+  | { page: "edit-track"; trackId: string }
+  | { page: "new-entry"; trackId: string }
   | { page: "webhooks"; trackId: string };
 
 export function parseSidaylogRoute(
   hash: string = window.location.hash
 ): SidaylogRoute {
+  if (hash === "#/tracks/new") {
+    return { page: "new-track" };
+  }
+  const editMatch = /^#\/tracks\/([^/]+)\/edit$/.exec(hash);
+  if (editMatch?.[1]) {
+    return { page: "edit-track", trackId: decodeURIComponent(editMatch[1]) };
+  }
+  const newEntryMatch = /^#\/tracks\/([^/]+)\/entries\/new$/.exec(hash);
+  if (newEntryMatch?.[1]) {
+    return {
+      page: "new-entry",
+      trackId: decodeURIComponent(newEntryMatch[1]),
+    };
+  }
   const webhooksMatch = /^#\/tracks\/([^/]+)\/webhooks$/.exec(hash);
   if (webhooksMatch?.[1]) {
     return {
@@ -26,7 +43,7 @@ export function parseSidaylogRoute(
 }
 
 /**
- * Tracks the active hash route (`#/`, `#/tracks/:id`, `#/tracks/:id/webhooks`).
+ * Tracks the active REST-style hash route in Sidaylog.
  */
 export function useHashRoute(): SidaylogRoute {
   const [route, setRoute] = useState<SidaylogRoute>(() => parseSidaylogRoute());

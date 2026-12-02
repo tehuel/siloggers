@@ -4,7 +4,9 @@ import { createRoot } from "react-dom/client";
 import { useAuthSync, useTheme } from "@siloggers/core/hooks";
 import { AuthGate, Footer, Navbar, Toast, useToast } from "@siloggers/core/ui";
 import { Dashboard } from "./components/Dashboard.tsx";
+import { LogEntryPage } from "./components/LogEntryPage.tsx";
 import { TrackDetail } from "./components/TrackDetail.tsx";
+import { TrackFormPage } from "./components/TrackFormPage.tsx";
 import { TrackWebhooks } from "./components/TrackWebhooks.tsx";
 import { exportAllData, syncTables, syncWithServer } from "./db.ts";
 import { useHashRoute } from "./hooks/useHashRoute.ts";
@@ -49,7 +51,13 @@ export function SidaylogApp() {
         onLogout={() => void logout()}
       />
       <main className="container py-4 flex-grow-1">
-        {route.page === "webhooks" ? (
+        {route.page === "new-track" ? (
+          <TrackFormPage onToast={showToast} />
+        ) : route.page === "edit-track" ? (
+          <TrackFormPage trackId={route.trackId} onToast={showToast} />
+        ) : route.page === "new-entry" ? (
+          <LogEntryPage trackId={route.trackId} onToast={showToast} />
+        ) : route.page === "webhooks" ? (
           <TrackWebhooks trackId={route.trackId} onToast={showToast} />
         ) : route.page === "track" ? (
           <TrackDetail trackId={route.trackId} onToast={showToast} />

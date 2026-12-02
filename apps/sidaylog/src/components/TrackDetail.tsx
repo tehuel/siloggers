@@ -4,8 +4,6 @@ import { ConfirmModal, Icon } from "@siloggers/core/ui";
 import { deleteEntry, deleteTrack, localDb, type EntryRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
-import { LogEntryModal } from "./LogEntryModal.tsx";
-import { TrackFormModal } from "./TrackFormModal.tsx";
 
 function formatEntryDate(timestamp: string): string {
   const date = new Date(timestamp);
@@ -29,8 +27,6 @@ type ConfirmTarget =
   | null;
 
 export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
-  const [logOpen, setLogOpen] = useState(false);
-  const [editOpen, setEditOpen] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
   const track = useLiveQuery(
     async () => {
@@ -108,14 +104,13 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
             <Icon name="link-45deg" />
             <span>{t("webhooks")}</span>
           </a>
-          <button
-            type="button"
+          <a
+            href={`#/tracks/${encodeURIComponent(track.id)}/edit`}
             className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
-            onClick={() => setEditOpen(true)}
           >
             <Icon name="pencil" />
             <span>{t("editTrack")}</span>
-          </button>
+          </a>
           <button
             type="button"
             className="btn btn-link btn-sm text-danger text-decoration-none px-2 d-flex align-items-center gap-1"
@@ -133,14 +128,13 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
             {t("entriesHeading")}
           </h2>
 
-          <button
-            type="button"
+          <a
+            href={`#/tracks/${encodeURIComponent(track.id)}/entries/new`}
             className="btn btn-primary btn-sm d-flex align-items-center gap-1"
-            onClick={() => setLogOpen(true)}
           >
             <Icon name="plus-lg" />
             <span>{t("logEntryTitle")}</span>
-          </button>
+          </a>
         </div>
 
         {entries.length === 0 ? (
@@ -186,20 +180,6 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
           </>
         )}
       </div>
-
-      <LogEntryModal
-        track={track}
-        open={logOpen}
-        onClose={() => setLogOpen(false)}
-        onToast={onToast}
-      />
-
-      <TrackFormModal
-        track={track}
-        open={editOpen}
-        onClose={() => setEditOpen(false)}
-        onToast={onToast}
-      />
 
       <ConfirmModal
         open={confirmTarget !== null}

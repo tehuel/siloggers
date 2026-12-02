@@ -5,14 +5,12 @@ import { localDb, reorderTracks, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { SortableGrid } from "./SortableGrid.tsx";
 import { TrackCard } from "./TrackCard.tsx";
-import { TrackFormModal } from "./TrackFormModal.tsx";
 
 interface DashboardProps {
   onToast: (message: string) => void;
 }
 
 export function Dashboard({ onToast }: DashboardProps) {
-  const [createOpen, setCreateOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -83,14 +81,13 @@ export function Dashboard({ onToast }: DashboardProps) {
           </div>
         )}
 
-        <button
-          type="button"
+        <a
+          href="#/tracks/new"
           className="btn btn-primary btn-sm d-flex align-items-center gap-1 flex-shrink-0 ms-auto"
-          onClick={() => setCreateOpen(true)}
         >
           <Icon name="plus-lg" />
           <span>{t("newTrack")}</span>
-        </button>
+        </a>
       </div>
 
       {tracks.length === 0 ? (
@@ -98,14 +95,13 @@ export function Dashboard({ onToast }: DashboardProps) {
           <h2 className="h6 mb-1">{t("noTracksTitle")}</h2>
           <p className="small text-body-secondary mb-3">{t("noTracksBody")}</p>
           <div>
-            <button
-              type="button"
+            <a
+              href="#/tracks/new"
               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
-              onClick={() => setCreateOpen(true)}
             >
               <Icon name="plus-lg" />
               <span>{t("newTrack")}</span>
-            </button>
+            </a>
           </div>
         </div>
       ) : filteredTracks.length === 0 ? (
@@ -140,8 +136,6 @@ export function Dashboard({ onToast }: DashboardProps) {
           )}
         />
       )}
-
-      <TrackFormModal open={createOpen} onClose={() => setCreateOpen(false)} />
     </>
   );
 }
