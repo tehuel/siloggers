@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
+import { ColorDot } from "@siloggers/core/ui";
 import type { VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 
@@ -26,11 +27,12 @@ export function VehicleDropdown({
     <div className="btn-group" ref={menuRef}>
       <a
         href="#/vehicles"
-        className="btn btn-sm btn-link text-decoration-none text-body-secondary ps-2 pe-1"
+        className="btn btn-sm btn-link text-decoration-none text-body-secondary ps-2 pe-1 d-inline-flex align-items-center gap-2"
         title={t("manageVehicles")}
         onClick={() => setOpen(false)}
       >
-        {activeVehicle ? activeVehicle.name : t("vehicleFallback")}
+        <ColorDot color={activeVehicle?.color} />
+        <span>{activeVehicle ? activeVehicle.name : t("vehicleFallback")}</span>
       </a>
       <button
         type="button"
@@ -57,7 +59,10 @@ export function VehicleDropdown({
                   setOpen(false);
                 }}
               >
-                <span>{v.name}</span>
+                <span className="d-inline-flex align-items-center gap-2">
+                  <ColorDot color={v.color} />
+                  <span>{v.name}</span>
+                </span>
                 {v.id === activeVehicle?.id && <span>✓</span>}
               </button>
             </li>

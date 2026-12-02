@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { PageHeader } from "@siloggers/core/ui";
+import { ColorPicker, PageHeader } from "@siloggers/core/ui";
 import type { SaveVehicleInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
@@ -20,6 +20,9 @@ export function AddVehiclePage({
   onSaveVehicle,
 }: AddVehiclePageProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [color, setColor] = useState<string | null>(
+    initialVehicle?.color ?? null
+  );
   const isEdit = Boolean(initialVehicle);
   const cancelHref = initialVehicle
     ? "#/vehicles"
@@ -40,6 +43,7 @@ export function AddVehiclePage({
       await onSaveVehicle(
         {
           name,
+          color,
           ...(isEdit
             ? {}
             : {
@@ -101,6 +105,7 @@ export function AddVehiclePage({
             </div>
           )}
         </div>
+        <ColorPicker value={color} onChange={setColor} name="vehicleColor" />
         <div className="d-flex justify-content-end align-items-center gap-2">
           {cancelHref && (
             <a

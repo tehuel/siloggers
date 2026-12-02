@@ -10,6 +10,7 @@ import type {
 export interface VehicleRecord extends SyncRecord {
   name: string;
   consumption_unit: ConsumptionUnit;
+  color?: string | null;
 }
 
 export interface RefillRecord extends SyncRecord {
@@ -79,6 +80,7 @@ export const syncWithServer = createSync(syncTables);
 export interface SaveVehicleInput {
   name: string;
   consumption_unit?: ConsumptionUnit;
+  color?: string | null;
 }
 
 export async function saveVehicle(
@@ -95,6 +97,10 @@ export async function saveVehicle(
     consumption_unit: existing
       ? existing.consumption_unit
       : (input.consumption_unit ?? "L/100km"),
+    color:
+      input.color === undefined
+        ? (existing?.color ?? null)
+        : (input.color || null),
     updated_at: now,
     deleted: 0,
     synced: 0,

@@ -24,6 +24,7 @@ describe("sicarlog schema & sync", () => {
               id: "v1",
               name: "Mi Auto",
               consumption_unit: "km/L",
+              color: "#0d6efd",
               updated_at: 1000,
               deleted: 0,
             },
@@ -61,12 +62,13 @@ describe("sicarlog schema & sync", () => {
     expect(res.status).toBe(200);
     const data = (await res.json()) as {
       tables: {
-        vehicles: unknown[];
+        vehicles: Array<{ color: string | null }>;
         refills: unknown[];
         expenses: unknown[];
       };
     };
     expect(data.tables.vehicles).toHaveLength(1);
+    expect(data.tables.vehicles[0]?.color).toBe("#0d6efd");
     expect(data.tables.refills).toHaveLength(1);
     expect(data.tables.expenses).toHaveLength(1);
   });
@@ -91,6 +93,7 @@ describe("sicarlog schema & sync", () => {
               id: "v1",
               name: "Mi Auto",
               consumption_unit: "km/L",
+              color: "#0d6efd",
               updated_at: 1000,
               deleted: 0,
             },

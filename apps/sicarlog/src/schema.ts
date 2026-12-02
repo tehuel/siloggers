@@ -4,7 +4,7 @@ import type { SyncTable } from "@siloggers/core";
 export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
   {
     table: "vehicles",
-    columns: ["id", "name", "consumption_unit"],
+    columns: ["id", "name", "consumption_unit", "color"],
   },
   {
     table: "refills",
@@ -57,6 +57,7 @@ export function initSicarlogSchema(db: Database): void {
       user_id TEXT NOT NULL,
       name TEXT NOT NULL,
       consumption_unit TEXT NOT NULL DEFAULT 'L/100km',
+      color TEXT,
       updated_at INTEGER NOT NULL,
       deleted INTEGER NOT NULL DEFAULT 0
     );
