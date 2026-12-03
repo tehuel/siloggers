@@ -1,6 +1,5 @@
 {
   "name": "sidaylog",
-  "version": "0.1.0",
   "description": "Simple Daily Logger — offline-first PWA para hábitos, métricas y notas diarias",
   "type": "module",
   "private": true,
