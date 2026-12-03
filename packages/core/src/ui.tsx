@@ -15,6 +15,7 @@ export type IconName =
   | "trash3"
   | "circle-half"
   | "download"
+  | "upload"
   | "person-circle"
   | "box-arrow-right"
   | "grip-vertical"
@@ -78,6 +79,12 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
     <>
       <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5" />
       <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5" />
+      <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708z" />
     </>
   ),
   "person-circle": (
@@ -949,9 +956,15 @@ export interface FooterProps {
   appName: string;
   exportPrefix: string;
   onExport: () => Promise<unknown>;
+  children?: React.ReactNode;
 }
 
-export function Footer({ appName, exportPrefix, onExport }: FooterProps) {
+export function Footer({
+  appName,
+  exportPrefix,
+  onExport,
+  children,
+}: FooterProps) {
   const handleExport = async () => {
     const data = await onExport();
     const json = JSON.stringify(data, null, 2);
@@ -965,17 +978,22 @@ export function Footer({ appName, exportPrefix, onExport }: FooterProps) {
   };
 
   return (
-    <footer className="py-3 mt-auto">
-      <div className="container d-flex align-items-center justify-content-between text-body-secondary small">
-        <span>{appName}</span>
-        <button
-          type="button"
-          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1"
-          onClick={() => void handleExport()}
-        >
-          <Icon name="download" />
-          <span>{commonT("exportJson")}</span>
-        </button>
+    <footer className="mt-auto">
+      <div className="container">
+        <div className="border-top py-3 d-flex align-items-center justify-content-between text-body-secondary small">
+          <span>{appName}</span>
+          <div className="d-flex align-items-center gap-3">
+            {children}
+            <button
+              type="button"
+              className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1"
+              onClick={() => void handleExport()}
+            >
+              <Icon name="download" />
+              <span>{commonT("exportJson")}</span>
+            </button>
+          </div>
+        </div>
       </div>
     </footer>
   );
