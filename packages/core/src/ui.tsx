@@ -789,8 +789,12 @@ export function Pagination({
     : commonT("pageOf", currentPage, totalPages);
 
   return (
-    <nav aria-label={ariaLabel} className="mt-3">
-      <ul className="pagination pagination-sm justify-content-between align-items-center mb-0">
+    <nav
+      aria-label={ariaLabel}
+      className="mt-3 d-flex align-items-center justify-content-end gap-3"
+    >
+      <span className="text-body-secondary small">{centerText}</span>
+      <ul className="pagination pagination-sm mb-0">
         <li className={`page-item ${currentPage <= 1 ? "disabled" : ""}`}>
           <button
             type="button"
@@ -800,7 +804,6 @@ export function Pagination({
             {commonT("prevPage")}
           </button>
         </li>
-        <li className="text-body-secondary small">{centerText}</li>
         <li
           className={`page-item ${currentPage >= totalPages ? "disabled" : ""}`}
         >
