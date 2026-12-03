@@ -7,6 +7,7 @@ import {
   type ChartRange,
   type TrackType,
 } from "./types.ts";
+import { entryDedupeKey, type ParsedCsvEntry } from "./csv.ts";
 
 export interface TrackRecord extends SyncRecord {
   name: string;
@@ -231,6 +232,63 @@ export async function deleteEntry(entryId: string): Promise<void> {
     synced: 0,
   });
   void syncWithServer();
+}
+
+export interface ImportEntriesResult {
+  imported: number;
+  duplicates: number;
+}
+
+export async function importTrackEntries(
+  trackId: string,
+  entries: readonly ParsedCsvEntry[]
+): Promise<ImportEntriesResult> {
+  if (entries.length === 0) return { imported: 0, duplicates: 0 };
+
+  const now = Date.now();
+  let toInsert: EntryRecord[] = [];
+  let duplicates = 0;
+
+  await localDb.transaction("rw", localDb.tracks, localDb.entries, async () => {
+    const track = await localDb.tracks.get(trackId);
+    if (!track || track.deleted === 1) return;
+
+    const existing = await localDb.entries
+      .where("track_id")
+      .equals(trackId)
+      .filter((e) => e.deleted === 0)
+      .toArray();
+    const seen = new Set(existing.map(entryDedupeKey));
+
+    for (const item of entries) {
+      const key = entryDedupeKey(item);
+      if (seen.has(key)) {
+        duplicates++;
+        continue;
+      }
+      seen.add(key);
+      toInsert.push({
+        id: generateId(),
+        track_id: trackId,
+        value: item.value,
+        note: item.note,
+        timestamp: item.timestamp,
+        updated_at: now,
+        deleted: 0,
+        synced: 0,
+      });
+    }
+
+    if (toInsert.length > 0) {
+      await localDb.entries.bulkPut(toInsert);
+    }
+  });
+
+  if (toInsert.length > 0) {
+    void syncWithServer();
+  }
+
+  return { imported: toInsert.length, duplicates };
 }
 
 export interface CreateWebhookInput {
