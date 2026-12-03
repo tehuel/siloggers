@@ -1,0 +1,15 @@
+.git
+.github
+.agents
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+.DS_Store

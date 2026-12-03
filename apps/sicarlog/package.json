@@ -1,6 +1,5 @@
 {
   "name": "sicarlog",
-  "version": "0.1.0",
   "description": "Simple Car Logger — offline-first PWA para combustible y gastos vehiculares",
   "type": "module",
   "private": true,
