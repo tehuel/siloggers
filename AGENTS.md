@@ -18,8 +18,9 @@
 
 ## Git & Commit Rules
 
+- **Branch & PR Workflow**: Never commit directly to `master`. Work on a `feature/*` branch and open a PR against `master`.
 - **Atomic Commits**: Every commit must be an isolated change with a single purpose and a single "why" (never bundle unrelated refactors, features, or fixes into one commit).
-- **Explain the Why**: Every commit message must include a body (after the subject line) that explains *why* the change is needed—the problem, motivation, or trade-off—rather than only describing what was changed.
+- **Explain the Why**: Every commit message must focus on *why* the change is needed—the problem, motivation, or trade-off—rather than describing what files or parts of the app changed (a body is optional when the subject line is enough).
 
 ## UI & Visual Design
 
