@@ -2,9 +2,10 @@ import "./theme.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { useAuthSync, useTheme } from "@siloggers/core/hooks";
-import { AuthGate, Footer, Navbar, Toast, useToast } from "@siloggers/core/ui";
+import { AuthGate, Footer, Icon, Navbar, Toast, useToast } from "@siloggers/core/ui";
 import { AddWebhookPage } from "./pages/AddWebhookPage.tsx";
 import { Dashboard } from "./pages/Dashboard.tsx";
+import { ImportEntriesPage } from "./pages/ImportEntriesPage.tsx";
 import { LogEntryPage } from "./pages/LogEntryPage.tsx";
 import { TrackDetail } from "./pages/TrackDetail.tsx";
 import { TrackFormPage } from "./pages/TrackFormPage.tsx";
@@ -59,6 +60,8 @@ export function SidaylogApp() {
         >
           {route.page === "new-track" ? (
             <TrackFormPage onToast={showToast} />
+          ) : route.page === "import" ? (
+            <ImportEntriesPage onToast={showToast} />
           ) : route.page === "edit-track" ? (
             <TrackFormPage trackId={route.trackId} onToast={showToast} />
           ) : route.page === "new-entry" ? (
@@ -76,7 +79,15 @@ export function SidaylogApp() {
         appName={t("appName")}
         exportPrefix="sidaylog"
         onExport={exportAllData}
-      />
+      >
+        <a
+          href="#/tracks/import"
+          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1"
+        >
+          <Icon name="upload" />
+          <span>{t("importCsv")}</span>
+        </a>
+      </Footer>
       <Toast message={toastMessage} onDismiss={dismissToast} />
     </>
   );

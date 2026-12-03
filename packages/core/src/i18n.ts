@@ -36,7 +36,7 @@ export const commonEs = {
   close: "Cerrar",
   deleteAction: "Eliminar",
   confirmTitle: "Confirmar",
-  exportJson: "Exportar JSON",
+  exportJson: "Exportar",
   switchToLight: "Tema claro",
   switchToDark: "Tema oscuro",
   webhooks: "Webhooks",

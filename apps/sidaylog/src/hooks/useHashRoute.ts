@@ -3,6 +3,7 @@ import { useHashRoute as useCoreHashRoute } from "@siloggers/core/hooks";
 export type SidaylogRoute =
   | { page: "dashboard" }
   | { page: "new-track" }
+  | { page: "import" }
   | { page: "track"; trackId: string }
   | { page: "edit-track"; trackId: string }
   | { page: "new-entry"; trackId: string }
@@ -13,6 +14,9 @@ export function parseSidaylogRoute(
 ): SidaylogRoute {
   if (hash === "#/tracks/new") {
     return { page: "new-track" };
+  }
+  if (hash === "#/tracks/import") {
+    return { page: "import" };
   }
   const editMatch = /^#\/tracks\/([^/]+)\/edit$/.exec(hash);
   if (editMatch?.[1]) {
