@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.0](https://github.com/tehuel/siloggers/compare/v1.1.0...v1.2.0) (2026-12-03)
+
+
+### Features
+
+* **core:** support footer actions and visually separate footer from content ([b748950](https://github.com/tehuel/siloggers/commit/b748950bd7900527ab62d0b44f081d2a2177ca67))
+* **sidaylog:** allow importing CSV entries into an existing track ([dfb286d](https://github.com/tehuel/siloggers/commit/dfb286d898abcaf2904913445987566a01aba9ab))
+* **sidaylog:** import CSV entries into an existing track ([d34b0de](https://github.com/tehuel/siloggers/commit/d34b0de4fe841c04996c934703773274f5b60436))
+
+
+### Bug Fixes
+
+* **sidaylog:** avoid empty-chart flash while track entries load ([00a07fc](https://github.com/tehuel/siloggers/commit/00a07fcdbe2f8280c5831d79678b98c4f7415298))
+* **sidaylog:** prevent empty-chart flash when opening a track ([997e467](https://github.com/tehuel/siloggers/commit/997e46706db33eae7262f0c11db7ab7200dce36a))
+
 ## [1.1.0](https://github.com/tehuel/siloggers/compare/v1.0.0...v1.1.0) (2026-12-03)
 
 
