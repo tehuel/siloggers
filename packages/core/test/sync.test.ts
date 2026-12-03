@@ -3,7 +3,9 @@ import { describe, expect, test } from "bun:test";
 import { Hono } from "hono";
 import {
   openDatabase,
+  createAppServer,
   createSyncRouter,
+  requireUser,
   createSync,
   generateId,
   saveRecord,
@@ -11,6 +13,7 @@ import {
   syncAuthSession,
   clearLocalSession,
   getCachedUser,
+  type AuthEnv,
   type SyncRecord,
   type SyncTable,
 } from "../src/index.ts";
@@ -87,6 +90,59 @@ describe("@siloggers/core sync & central auth", () => {
     } finally {
       if (prevDevUser !== undefined) process.env.DEV_USER = prevDevUser;
     }
+  });
+
+  test("requireUser middleware rejects unauthenticated requests and sets user on context", async () => {
+    const customApp = new Hono<AuthEnv>().get("/protected", requireUser, (c) =>
+      c.json({ who: c.get("user") })
+    );
+    const prevDevUser = process.env.DEV_USER;
+    delete process.env.DEV_USER;
+
+    try {
+      expect((await customApp.request("/protected")).status).toBe(401);
+
+      const okRes = await customApp.request("/protected", {
+        headers: { "Remote-User": "carol" },
+      });
+      expect(okRes.status).toBe(200);
+      expect(await okRes.json()).toEqual({ who: "carol" });
+    } finally {
+      if (prevDevUser !== undefined) process.env.DEV_USER = prevDevUser;
+    }
+  });
+
+  test("createAppServer mounts /api sync routes and optional /api/hooks router", async () => {
+    const db = openDatabase(":memory:");
+    db.exec(`
+      CREATE TABLE parents (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE children (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        parent_id TEXT NOT NULL REFERENCES parents(id),
+        amount REAL NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+
+    const hooks = new Hono().post("/ping", (c) => c.json({ ok: true }));
+    const app = createAppServer({
+      db,
+      syncTables: TEST_TABLES,
+      webhookRouter: hooks,
+    });
+
+    expect((await app.request("/api/health")).status).toBe(200);
+    const hookRes = await app.request("/api/hooks/ping", { method: "POST" });
+    expect(hookRes.status).toBe(200);
+    expect(await hookRes.json()).toEqual({ ok: true });
   });
 
   test("pushes and pulls parent/child records in a single POST request", async () => {

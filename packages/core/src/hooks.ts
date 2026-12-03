@@ -141,3 +141,24 @@ export function useClickOutside(
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [ref, active]);
 }
+
+/**
+ * Tracks the active hash route parsed from `window.location.hash`
+ * and updates whenever the `hashchange` event fires.
+ */
+export function useHashRoute<T>(parse: (hash: string) => T): T {
+  const parseRef = useRef(parse);
+  parseRef.current = parse;
+
+  const [route, setRoute] = useState<T>(() => parse(window.location.hash));
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(parseRef.current(window.location.hash));
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  return route;
+}

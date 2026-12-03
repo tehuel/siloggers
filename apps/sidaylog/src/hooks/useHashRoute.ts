@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useHashRoute as useCoreHashRoute } from "@siloggers/core/hooks";
 
 export type SidaylogRoute =
   | { page: "dashboard" }
@@ -46,15 +46,5 @@ export function parseSidaylogRoute(
  * Tracks the active REST-style hash route in Sidaylog.
  */
 export function useHashRoute(): SidaylogRoute {
-  const [route, setRoute] = useState<SidaylogRoute>(() => parseSidaylogRoute());
-
-  useEffect(() => {
-    const onHashChange = () => {
-      setRoute(parseSidaylogRoute());
-    };
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
-
-  return route;
+  return useCoreHashRoute(parseSidaylogRoute);
 }

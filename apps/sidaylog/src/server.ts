@@ -1,5 +1,4 @@
-import { Hono } from "hono";
-import { createSyncRouter, openDatabase } from "@siloggers/core";
+import { createAppServer, openDatabase } from "@siloggers/core";
 import { initSidaylogSchema, SIDAYLOG_SYNC_TABLES } from "./schema.ts";
 import { createSidaylogWebhookRouter } from "./webhooks.ts";
 import indexHtml from "./index.html";
@@ -15,24 +14,16 @@ const HOST = process.env.HOST || "0.0.0.0";
 const db = openDatabase("sidaylog.sqlite");
 initSidaylogSchema(db);
 
-export const app = new Hono()
-  .get("/sw.js", () =>
-    new Response(Bun.file(swFile as unknown as string), {
-      headers: { "Content-Type": "application/javascript; charset=utf-8" },
-    })
-  )
-  .get("/manifest.json", () =>
-    new Response(Bun.file(manifestFile as unknown as string), {
-      headers: { "Content-Type": "application/manifest+json; charset=utf-8" },
-    })
-  )
-  .get("/icon.svg", () =>
-    new Response(Bun.file(iconFile as unknown as string), {
-      headers: { "Content-Type": "image/svg+xml" },
-    })
-  )
-  .route("/api", createSyncRouter(db, SIDAYLOG_SYNC_TABLES))
-  .route("/api/hooks", createSidaylogWebhookRouter(db));
+export const app = createAppServer({
+  db,
+  syncTables: SIDAYLOG_SYNC_TABLES,
+  webhookRouter: createSidaylogWebhookRouter(db),
+  assets: {
+    sw: swFile as unknown as string,
+    manifest: manifestFile as unknown as string,
+    icon: iconFile as unknown as string,
+  },
+});
 
 if (import.meta.main) {
   const server = Bun.serve({
