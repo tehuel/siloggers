@@ -16,7 +16,6 @@ import {
   localDb,
   updateTrackChartMode,
   updateTrackChartRange,
-  type EntryRecord,
   type TrackChartField,
   type WebhookRecord,
 } from "../db.ts";
@@ -90,8 +89,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
       const found = await localDb.tracks.get(trackId);
       return found && found.deleted === 0 ? found : null;
     },
-    [trackId],
-    undefined
+    [trackId]
   );
 
   const entries = useLiveQuery(
@@ -104,8 +102,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
       rows.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
       return rows;
     },
-    [trackId],
-    [] as EntryRecord[]
+    [trackId]
   );
 
   const webhooks = useLiveQuery(
@@ -122,7 +119,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
     [] as WebhookRecord[]
   );
 
-  if (track === undefined) {
+  if (track === undefined || entries === undefined) {
     return null;
   }
 
