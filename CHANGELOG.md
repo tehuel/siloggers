@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/tehuel/siloggers/compare/v1.0.0...v1.1.0) (2026-12-03)
+
+
+### Features
+
+* **sidaylog:** add 7-day dashboard charts and configurable track detail charts ([469dc11](https://github.com/tehuel/siloggers/commit/469dc11001dc8298037e2cb6ee3c7b7314218679))
+* **sidaylog:** shift brand primary color to teal so green tracks stay distinct ([6da4992](https://github.com/tehuel/siloggers/commit/6da4992d9364353462c2290fdbbbc51231a3a122))
+
+
+### Bug Fixes
+
+* **ui:** keep pagination controls compact and aligned with page summary ([8016ff2](https://github.com/tehuel/siloggers/commit/8016ff2701ee25b1b6902722399340696e222722))
+
 ## 1.0.0 (2026-12-03)
 
 
