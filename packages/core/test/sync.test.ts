@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import {
   openDatabase,
   createSyncRouter,
+  requireUser,
   createSync,
   generateId,
   saveRecord,
@@ -11,6 +12,7 @@ import {
   syncAuthSession,
   clearLocalSession,
   getCachedUser,
+  type AuthEnv,
   type SyncRecord,
   type SyncTable,
 } from "../src/index.ts";
@@ -84,6 +86,26 @@ describe("@siloggers/core sync & central auth", () => {
       });
       expect(meRes.status).toBe(200);
       expect(await meRes.json()).toEqual({ user: "alice" });
+    } finally {
+      if (prevDevUser !== undefined) process.env.DEV_USER = prevDevUser;
+    }
+  });
+
+  test("requireUser middleware rejects unauthenticated requests and sets user on context", async () => {
+    const customApp = new Hono<AuthEnv>().get("/protected", requireUser, (c) =>
+      c.json({ who: c.get("user") })
+    );
+    const prevDevUser = process.env.DEV_USER;
+    delete process.env.DEV_USER;
+
+    try {
+      expect((await customApp.request("/protected")).status).toBe(401);
+
+      const okRes = await customApp.request("/protected", {
+        headers: { "Remote-User": "carol" },
+      });
+      expect(okRes.status).toBe(200);
+      expect(await okRes.json()).toEqual({ who: "carol" });
     } finally {
       if (prevDevUser !== undefined) process.env.DEV_USER = prevDevUser;
     }
