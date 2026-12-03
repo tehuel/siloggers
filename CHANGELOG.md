@@ -1,0 +1,55 @@
+# Changelog
+
+## 1.0.0 (2026-12-03)
+
+
+### Features
+
+* **core:** add central proxy auth and user-scoped sync ([dec016b](https://github.com/tehuel/siloggers/commit/dec016bf1b585b9855f13c6bc2d165817444ef68))
+* **core:** add reusable Collapsible component with rotating indicator and smooth animation ([9242a6d](https://github.com/tehuel/siloggers/commit/9242a6d2f151e41488f7dee814efdf0bbdbbec29))
+* **core:** add shared PageHeader and collapsible WebhooksSection components ([ecf1217](https://github.com/tehuel/siloggers/commit/ecf121751e502af031bd2bbdca7a8656b635295e))
+* **core:** add shared Spanish base translations in @siloggers/core/i18n ([7a580e3](https://github.com/tehuel/siloggers/commit/7a580e375f648621b669ec1ecb8d3e38a6a6a44c))
+* **core:** add shared webhook token, router, i18n, and icon primitives ([bf828bd](https://github.com/tehuel/siloggers/commit/bf828bde08268ca8b7fb17b19cef8c614214d063))
+* **core:** display selectable webhook URL alongside copy button in WebhooksSection ([3b60f00](https://github.com/tehuel/siloggers/commit/3b60f006e70add7929bab78bf9bb7b3c87ba175b))
+* **sicarlog:** add 3-way pricing, datetime, fuel_type, and station to refills ([0307ac7](https://github.com/tehuel/siloggers/commit/0307ac7331fa3480082673cf069e30184fd0a085))
+* **sicarlog:** add blue primary theme and visible app icon ([d68c016](https://github.com/tehuel/siloggers/commit/d68c0162fb02d85762913bc410b2f55c64922a95))
+* **sicarlog:** add bookmarkable hash routing and active vehicle hook ([1fdc45d](https://github.com/tehuel/siloggers/commit/1fdc45d0fbcca8d173541c7421b2e487e873a8cf))
+* **sicarlog:** add configurable consumption_unit on vehicle creation ([b247e8c](https://github.com/tehuel/siloggers/commit/b247e8c957dec1293565cb265cde0d66343b76d2))
+* **sicarlog:** add expense categories and CRUD helpers in db.ts ([11cddc2](https://github.com/tehuel/siloggers/commit/11cddc298e93c65c0c6a1a43e5f1a8f13659ac36))
+* **sicarlog:** add expense list (#expenses) and bookmarkable form (#add-expense) ([5b218b1](https://github.com/tehuel/siloggers/commit/5b218b1157ad71a466f6219606e2f08b8ce19ca6))
+* **sicarlog:** add fuel log list (#fuel) and bookmarkable form (#add-fuel) ([21564eb](https://github.com/tehuel/siloggers/commit/21564eb1aee8cba8d8aaa7f90eaafcf4eed4e480))
+* **sicarlog:** add offline JSON export in footer ([2d39e75](https://github.com/tehuel/siloggers/commit/2d39e759276896b332ca8affe12181f00d65a1d5))
+* **sicarlog:** add optional color per vehicle ([3f08f1f](https://github.com/tehuel/siloggers/commit/3f08f1f5b6db91f2161af31471bee1b2f0f473a5))
+* **sicarlog:** add optional color per vehicle ([c50908a](https://github.com/tehuel/siloggers/commit/c50908afab799cc0f267a985cdaa9eb75f462c1e))
+* **sicarlog:** add refill CRUD helpers in db.ts ([5dba0d5](https://github.com/tehuel/siloggers/commit/5dba0d5cb4ba2f7d461f693460ce1fdfe0542c71))
+* **sicarlog:** add synced webhooks storage and /api/hooks trigger endpoint ([79b02cb](https://github.com/tehuel/siloggers/commit/79b02cb7eea96babd6ad0e543d0a60bc05623869))
+* **sicarlog:** add user_id scoping and minimal authenticated PWA shell ([84a55c0](https://github.com/tehuel/siloggers/commit/84a55c0025e785c05d8ef356b04f347f1f3af216))
+* **sicarlog:** add vehicle CRUD and cascading soft-delete in db.ts ([afbfc25](https://github.com/tehuel/siloggers/commit/afbfc25e858a30b86dbef1a66c0bddca416cb535))
+* **sicarlog:** add vehicle management pages and navbar selector ([c23613a](https://github.com/tehuel/siloggers/commit/c23613aab007c7244a27e06246a1e0a0e380fdc2))
+* **sicarlog:** add vehicle stats dashboard (#stats) ([4a2fefd](https://github.com/tehuel/siloggers/commit/4a2fefd6bc98b36947e770ccc5ef6a29d651cce9))
+* **sicarlog:** add WebhooksModal to manage vehicle webhook links in the UI ([1a8aa68](https://github.com/tehuel/siloggers/commit/1a8aa68a22eda70821b965971ac84502a57fa224))
+* **sicarlog:** require full_tank on current and previous refill to calculate consumption ([607ac72](https://github.com/tehuel/siloggers/commit/607ac720f658ba14fe40143b5b34ba71d2cd7ef8))
+* **sidaylog:** add DragOverlay without drop animation and drop KeyboardSensor ([da9675c](https://github.com/tehuel/siloggers/commit/da9675cf3787bb54ad6ba402ce0fe3b1796cdd42))
+* **sidaylog:** add green primary theme and visible app icon ([1e5bf76](https://github.com/tehuel/siloggers/commit/1e5bf7698f22675fb604fe5d8c647597830dea11))
+* **sidaylog:** add live dashboard search and empty states ([52cceae](https://github.com/tehuel/siloggers/commit/52cceae815e75f8e34a7bc532bf7a9f2f1e38096))
+* **sidaylog:** add LogEntryModal for custom timestamp and note logging ([6250392](https://github.com/tehuel/siloggers/commit/62503927f7e4e9860f5820e6ad031de6f7da919b))
+* **sidaylog:** add navbar light/dark theme toggle ([aa46812](https://github.com/tehuel/siloggers/commit/aa4681259a19e54b7c5f2decdd232dd6ca8678a1))
+* **sidaylog:** add offline JSON data export ([a6403b3](https://github.com/tehuel/siloggers/commit/a6403b346fc519d5999ea30d6a98116558d3d4f9))
+* **sidaylog:** add quick-log entries and toast feedback on dashboard ([b98a93b](https://github.com/tehuel/siloggers/commit/b98a93bb2d9bccc024fd2e2c145965f3a25e7cc2))
+* **sidaylog:** add soft-delete confirmation for entries and tracks ([a1751fc](https://github.com/tehuel/siloggers/commit/a1751fc948411c474bfad2a44119874fd27e209e))
+* **sidaylog:** add synced manual track sorting ([6d813dc](https://github.com/tehuel/siloggers/commit/6d813dcd38335d3416177c61f5dcf90caedf0f3a))
+* **sidaylog:** add synced webhooks storage and /api/hooks trigger endpoint ([3cb2849](https://github.com/tehuel/siloggers/commit/3cb28496c83aef327d166c73d36ab601280ebca4))
+* **sidaylog:** add track creation and dashboard listing ([6f4f170](https://github.com/tehuel/siloggers/commit/6f4f170908b0ccdc5e19d3571e827126399a1062))
+* **sidaylog:** add track detail view, entry history, and hash routing ([5c7d328](https://github.com/tehuel/siloggers/commit/5c7d3285ca2fabca3eeca56d4dc25820e25cf5c9))
+* **sidaylog:** add user_id scoping and minimal authenticated PWA shell ([66b6f0c](https://github.com/tehuel/siloggers/commit/66b6f0c2c2d0a75da788bb250d27eaa164c11bf2))
+* **sidaylog:** add WebhooksModal to manage track webhook links in the UI ([04eb52c](https://github.com/tehuel/siloggers/commit/04eb52cbb2fde6473a5f34239202da0aedc57ef4))
+* **sidaylog:** support editing track details ([8b25aee](https://github.com/tehuel/siloggers/commit/8b25aeee7be571fdaa13641ee7c1960c184a5589))
+* **sidaylog:** unify mobile/desktop drag-and-drop with dnd-kit handle ([f0075a3](https://github.com/tehuel/siloggers/commit/f0075a33672b845be4c1cd05a3575faaa5fc737c))
+
+
+### Bug Fixes
+
+* **apps:** use browser-safe subpath imports from @siloggers/core ([da3a04d](https://github.com/tehuel/siloggers/commit/da3a04d95fa0e138e25a5d572829f40539486126))
+* **core:** fall back to crypto.getRandomValues when crypto.randomUUID is unavailable ([bc9d6be](https://github.com/tehuel/siloggers/commit/bc9d6be64902c699a110e0ede42997111c7dbce5))
+* **sidaylog:** apply optimistic track order on drop ([442af47](https://github.com/tehuel/siloggers/commit/442af473534f61240c39a6e8066cdf88a6e85d66))
+* **ui:** align React-controlled navbar dropdowns to prevent horizontal overflow ([e2cdf54](https://github.com/tehuel/siloggers/commit/e2cdf545b5391a047529049f3342315daa67d5ee))
