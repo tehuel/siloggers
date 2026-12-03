@@ -1,7 +1,12 @@
 import Dexie, { type Table } from "dexie";
 import { createSync, generateId, type SyncRecord } from "@siloggers/core/sync";
 import { generateWebhookToken } from "@siloggers/core/webhooks";
-import { defaultChartMode, type TrackType } from "./types.ts";
+import {
+  defaultChartMode,
+  type ChartMode,
+  type ChartRange,
+  type TrackType,
+} from "./types.ts";
 
 export interface TrackRecord extends SyncRecord {
   name: string;
@@ -12,6 +17,7 @@ export interface TrackRecord extends SyncRecord {
   chart_7d: string;
   chart_30d: string;
   chart_12m: string;
+  chart_range: string;
   sort_order: number;
   created_at: string;
 }
@@ -61,11 +67,12 @@ export interface CreateTrackInput {
   type: TrackType;
   description?: string | null;
   color?: string | null;
+  chart_dashboard?: ChartMode;
 }
 
 export async function createTrack(input: CreateTrackInput): Promise<TrackRecord> {
   const now = Date.now();
-  const mode = defaultChartMode(input.type);
+  const mode = input.chart_dashboard ?? defaultChartMode(input.type);
   const activeCount = await localDb.tracks.where("deleted").equals(0).count();
   const record: TrackRecord = {
     id: generateId(),
@@ -77,6 +84,7 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
     chart_7d: mode,
     chart_30d: mode,
     chart_12m: mode,
+    chart_range: "7d",
     sort_order: activeCount + 1,
     created_at: new Date(now).toISOString(),
     updated_at: now,
@@ -119,6 +127,7 @@ export interface UpdateTrackInput {
   name: string;
   description?: string | null;
   color?: string | null;
+  chart_dashboard?: ChartMode;
 }
 
 export async function updateTrack(
@@ -133,6 +142,52 @@ export async function updateTrack(
     name: patch.name.trim(),
     description: patch.description?.trim() || null,
     color: patch.color ?? null,
+    chart_dashboard: patch.chart_dashboard ?? existing.chart_dashboard,
+    updated_at: Date.now(),
+    synced: 0,
+  };
+  await localDb.tracks.put(updated);
+  void syncWithServer();
+  return updated;
+}
+
+export type TrackChartField =
+  | "chart_dashboard"
+  | "chart_7d"
+  | "chart_30d"
+  | "chart_12m";
+
+export async function updateTrackChartMode(
+  id: string,
+  field: TrackChartField,
+  mode: ChartMode
+): Promise<TrackRecord | null> {
+  const existing = await localDb.tracks.get(id);
+  if (!existing || existing.deleted === 1) return null;
+  if (existing[field] === mode) return existing;
+
+  const updated: TrackRecord = {
+    ...existing,
+    [field]: mode,
+    updated_at: Date.now(),
+    synced: 0,
+  };
+  await localDb.tracks.put(updated);
+  void syncWithServer();
+  return updated;
+}
+
+export async function updateTrackChartRange(
+  id: string,
+  range: ChartRange
+): Promise<TrackRecord | null> {
+  const existing = await localDb.tracks.get(id);
+  if (!existing || existing.deleted === 1) return null;
+  if (existing.chart_range === range) return existing;
+
+  const updated: TrackRecord = {
+    ...existing,
+    chart_range: range,
     updated_at: Date.now(),
     synced: 0,
   };

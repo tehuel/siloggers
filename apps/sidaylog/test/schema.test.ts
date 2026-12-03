@@ -28,6 +28,7 @@ describe("sidaylog schema & sync", () => {
               chart_7d: "bars",
               chart_30d: "bars",
               chart_12m: "bars",
+              chart_range: "30d",
               sort_order: 2,
               created_at: "2026-11-14T00:00:00.000Z",
               updated_at: 1000,
@@ -51,12 +52,13 @@ describe("sidaylog schema & sync", () => {
     expect(res.status).toBe(200);
     const data = (await res.json()) as {
       tables: {
-        tracks: Array<{ id: string; sort_order: number }>;
+        tracks: Array<{ id: string; sort_order: number; chart_range: string }>;
         entries: unknown[];
       };
     };
     expect(data.tables.tracks).toHaveLength(1);
     expect(data.tables.tracks[0]?.sort_order).toBe(2);
+    expect(data.tables.tracks[0]?.chart_range).toBe("30d");
     expect(data.tables.entries).toHaveLength(1);
   });
 
@@ -84,6 +86,7 @@ describe("sidaylog schema & sync", () => {
               chart_7d: "grid",
               chart_30d: "grid",
               chart_12m: "grid",
+              chart_range: "7d",
               sort_order: 1,
               created_at: "2026-11-14T00:00:00.000Z",
               updated_at: 1000,
@@ -123,6 +126,7 @@ describe("sidaylog schema & sync", () => {
               chart_7d: "grid",
               chart_30d: "grid",
               chart_12m: "grid",
+              chart_range: "7d",
               sort_order: 1,
               created_at: "2026-11-14T00:00:00.000Z",
               updated_at: 2000,

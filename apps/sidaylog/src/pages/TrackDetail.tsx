@@ -1,22 +1,58 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
 import {
   ColorDot,
   ConfirmModal,
   Icon,
   Pagination,
   WebhooksSection,
+  type IconName,
 } from "@siloggers/core/ui";
 import {
   deleteEntry,
   deleteTrack,
   deleteWebhook,
   localDb,
+  updateTrackChartMode,
+  updateTrackChartRange,
   type EntryRecord,
+  type TrackChartField,
   type WebhookRecord,
 } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
+import {
+  CHART_MODES,
+  CHART_RANGES,
+  defaultChartMode,
+  getTrackIcon,
+  getTrackTypeLabel,
+  parseChartMode,
+  parseChartRange,
+  type ChartMode,
+  type ChartRange,
+} from "../types.ts";
+import { TrackChart } from "../components/TrackChart.tsx";
+
+const DETAIL_CHART_HEIGHT = 100;
+
+const CHART_MODE_META: Record<ChartMode, { icon: IconName; label: () => string }> = {
+  grid: { icon: "grid-3x3-gap", label: () => t("chartModeGrid") },
+  bars: { icon: "bar-chart", label: () => t("chartModeBars") },
+  line: { icon: "graph-up", label: () => t("chartModeLine") },
+};
+
+const CHART_RANGE_LABELS: Record<ChartRange, () => string> = {
+  "7d": () => t("chartRange7d"),
+  "30d": () => t("chartRange30d"),
+  "12m": () => t("chartRange12m"),
+};
+
+const RANGE_TO_FIELD: Record<ChartRange, TrackChartField> = {
+  "7d": "chart_7d",
+  "30d": "chart_30d",
+  "12m": "chart_12m",
+};
 
 function formatEntryDate(timestamp: string): string {
   const date = new Date(timestamp);
@@ -43,7 +79,12 @@ const PAGE_SIZE = 10;
 
 export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
   const [page, setPage] = useState(1);
+  const [chartMenuOpen, setChartMenuOpen] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
+  const chartMenuRef = useRef<HTMLDivElement>(null);
+
+  useClickOutside(chartMenuRef, chartMenuOpen, () => setChartMenuOpen(false));
+  useEscapeKey(chartMenuOpen, () => setChartMenuOpen(false));
   const track = useLiveQuery(
     async () => {
       const found = await localDb.tracks.get(trackId);
@@ -100,6 +141,21 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
 
   const icon = getTrackIcon(track.type);
   const typeLabel = getTrackTypeLabel(track.type);
+  const range: ChartRange = parseChartRange(track.chart_range);
+  const fallbackMode = defaultChartMode(track.type);
+  const activeMode: ChartMode = parseChartMode(
+    track[RANGE_TO_FIELD[range]],
+    fallbackMode
+  );
+
+  const handleSelectRange = (nextRange: ChartRange) => {
+    void updateTrackChartRange(track.id, nextRange);
+  };
+
+  const handleSelectMode = (nextMode: ChartMode) => {
+    void updateTrackChartMode(track.id, RANGE_TO_FIELD[range], nextMode);
+  };
+
   const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
@@ -138,6 +194,102 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
             <span>{t("deleteAction")}</span>
           </button>
         </div>
+      </div>
+
+      <div className="mb-4 position-relative chart-card">
+        <div
+          ref={chartMenuRef}
+          className="position-absolute top-0 end-0"
+          style={{ zIndex: 10 }}
+        >
+          <button
+            type="button"
+            className={`btn btn-sm btn-link text-body-secondary text-decoration-none p-1 lh-1 bg-body bg-opacity-75 rounded-2 chart-card-trigger${chartMenuOpen ? " is-open" : ""}`}
+            aria-label={t("chartOptionsLabel")}
+            aria-expanded={chartMenuOpen}
+            aria-haspopup="menu"
+            title={t("chartOptionsLabel")}
+            onClick={() => setChartMenuOpen((open) => !open)}
+          >
+            <Icon name="three-dots-vertical" />
+          </button>
+
+          {chartMenuOpen && (
+            <div
+              role="menu"
+              className="card shadow-sm border bg-body rounded-3 p-2 position-absolute end-0 mt-1"
+              style={{ minWidth: "10.5rem" }}
+            >
+              <div className="mb-2">
+                <div className="text-body-secondary small mb-1 px-1">
+                  {t("chartRangeLabel")}
+                </div>
+                <div
+                  className="btn-group btn-group-sm w-100"
+                  role="group"
+                  aria-label={t("chartRangeLabel")}
+                >
+                  {CHART_RANGES.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      className={
+                        range === r
+                          ? "btn btn-sm btn-secondary"
+                          : "btn btn-sm btn-outline-secondary"
+                      }
+                      aria-pressed={range === r}
+                      onClick={() => handleSelectRange(r)}
+                    >
+                      {CHART_RANGE_LABELS[r]()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-body-secondary small mb-1 px-1">
+                  {t("chartModeLabel")}
+                </div>
+                <div
+                  className="btn-group btn-group-sm w-100"
+                  role="group"
+                  aria-label={t("chartModeLabel")}
+                >
+                  {CHART_MODES.map((m) => {
+                    const meta = CHART_MODE_META[m];
+                    const label = meta.label();
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        className={
+                          activeMode === m
+                            ? "btn btn-sm btn-secondary d-flex align-items-center justify-content-center"
+                            : "btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center"
+                        }
+                        aria-label={label}
+                        aria-pressed={activeMode === m}
+                        title={label}
+                        onClick={() => handleSelectMode(m)}
+                      >
+                        <Icon name={meta.icon} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <TrackChart
+          track={track}
+          entries={entries}
+          mode={activeMode}
+          range={range}
+          height={DETAIL_CHART_HEIGHT}
+        />
       </div>
 
       <div className="mb-4">

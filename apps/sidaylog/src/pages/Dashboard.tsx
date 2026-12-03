@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Icon } from "@siloggers/core/ui";
-import { localDb, reorderTracks, type TrackRecord } from "../db.ts";
+import { localDb, reorderTracks, type EntryRecord, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { SortableGrid } from "../components/SortableGrid.tsx";
 import { TrackCard } from "../components/TrackCard.tsx";
@@ -9,6 +9,8 @@ import { TrackCard } from "../components/TrackCard.tsx";
 interface DashboardProps {
   onToast: (message: string) => void;
 }
+
+const EMPTY_ENTRIES: readonly EntryRecord[] = [];
 
 export function Dashboard({ onToast }: DashboardProps) {
   const [query, setQuery] = useState("");
@@ -27,6 +29,33 @@ export function Dashboard({ onToast }: DashboardProps) {
     [],
     [] as TrackRecord[]
   );
+
+  // Fetch 8 days of entries (extra day buffer for local timezone offsets) in one query.
+  const recentEntries = useLiveQuery(
+    async () => {
+      const cutoff = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+      return localDb.entries
+        .where("timestamp")
+        .aboveOrEqual(cutoff)
+        .filter((e) => e.deleted === 0)
+        .toArray();
+    },
+    [],
+    [] as EntryRecord[]
+  );
+
+  const entriesByTrack = useMemo(() => {
+    const map = new Map<string, EntryRecord[]>();
+    for (const entry of recentEntries) {
+      const list = map.get(entry.track_id);
+      if (list) {
+        list.push(entry);
+      } else {
+        map.set(entry.track_id, [entry]);
+      }
+    }
+    return map;
+  }, [recentEntries]);
 
   const trimmedQuery = query.trim();
   const filteredTracks = useMemo(() => {
@@ -128,6 +157,7 @@ export function Dashboard({ onToast }: DashboardProps) {
           renderItem={(track, { handleProps, isDragging, isOverlay }) => (
             <TrackCard
               track={track}
+              entries={entriesByTrack.get(track.id) ?? EMPTY_ENTRIES}
               onToast={onToast}
               handleProps={handleProps}
               isDragging={isDragging}

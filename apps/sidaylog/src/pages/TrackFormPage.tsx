@@ -1,13 +1,23 @@
 import React, { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ColorPicker, Icon, PageHeader } from "@siloggers/core/ui";
+import { ColorPicker, Icon, PageHeader, type IconName } from "@siloggers/core/ui";
 import { createTrack, localDb, updateTrack } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
+  CHART_MODES,
+  defaultChartMode,
   getTrackTypeLabel,
+  parseChartMode,
   TRACK_TYPES,
+  type ChartMode,
   type TrackType,
 } from "../types.ts";
+
+const CHART_MODE_OPTIONS: Record<ChartMode, { icon: IconName; label: () => string }> = {
+  grid: { icon: "grid-3x3-gap", label: () => t("chartModeGrid") },
+  bars: { icon: "bar-chart", label: () => t("chartModeBars") },
+  line: { icon: "graph-up", label: () => t("chartModeLine") },
+};
 
 interface TrackFormPageProps {
   trackId?: string;
@@ -30,6 +40,9 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
   const [type, setType] = useState<TrackType>("habit");
   const [color, setColor] = useState<string | null>(null);
   const [description, setDescription] = useState("");
+  const [chartDashboard, setChartDashboard] = useState<ChartMode>(() =>
+    defaultChartMode("habit")
+  );
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -38,6 +51,9 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
     setType(track.type);
     setColor(track.color ?? null);
     setDescription(track.description ?? "");
+    setChartDashboard(
+      parseChartMode(track.chart_dashboard, defaultChartMode(track.type))
+    );
   }, [track]);
 
   if (isEdit && track === undefined) return null;
@@ -71,6 +87,7 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
           name: trimmed,
           color,
           description,
+          chart_dashboard: chartDashboard,
         });
         onToast(t("trackUpdatedToast"));
         window.location.hash = `#/tracks/${encodeURIComponent(track.id)}`;
@@ -80,6 +97,7 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
           type,
           color,
           description,
+          chart_dashboard: chartDashboard,
         });
         window.location.hash = "#/";
       }
@@ -150,6 +168,41 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
         )}
 
         <ColorPicker value={color} onChange={setColor} name="trackColor" />
+
+        <div className="mb-3">
+          <label className="form-label small fw-medium d-block">
+            {t("chartDashboardLabel")}
+          </label>
+          <div
+            className="btn-group w-100"
+            role="group"
+            aria-label={t("chartDashboardLabel")}
+          >
+            {CHART_MODES.map((mode) => {
+              const option = CHART_MODE_OPTIONS[mode];
+              return (
+                <React.Fragment key={mode}>
+                  <input
+                    type="radio"
+                    className="btn-check"
+                    name="chartDashboard"
+                    id={`chart-dashboard-${mode}`}
+                    value={mode}
+                    checked={chartDashboard === mode}
+                    onChange={() => setChartDashboard(mode)}
+                  />
+                  <label
+                    className="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2 py-2"
+                    htmlFor={`chart-dashboard-${mode}`}
+                  >
+                    <Icon name={option.icon} />
+                    <span>{option.label()}</span>
+                  </label>
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
 
         <div className="mb-3">
           <label

@@ -52,6 +52,16 @@ export const es = {
   webhookDefaultNoteLabel: "Nota por defecto (opcional)",
   webhookCreatedToast: "Webhook creado",
   webhookDeletedToast: "Webhook eliminado",
+  chartRange7d: "7d",
+  chartRange30d: "30d",
+  chartRange12m: "12m",
+  chartModeGrid: "Cuadrícula",
+  chartModeBars: "Barras",
+  chartModeLine: "Línea",
+  chartDashboardLabel: "Gráfico en inicio (7d)",
+  chartRangeLabel: "Período",
+  chartModeLabel: "Tipo de gráfico",
+  chartOptionsLabel: "Opciones del gráfico",
 } as const;
 
 export const t = createTranslator(es);
