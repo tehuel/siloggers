@@ -52,8 +52,33 @@
   animation: page-enter 0.16s ease-out;
 }
 
+.chart-card-trigger {
+  opacity: 0.45;
+  transition: opacity 0.15s ease;
+}
+
+@media (hover: hover) {
+  .chart-card-trigger {
+    opacity: 0;
+  }
+
+  .chart-card:hover .chart-card-trigger,
+  .chart-card:focus-within .chart-card-trigger {
+    opacity: 0.75;
+  }
+}
+
+.chart-card-trigger:hover,
+.chart-card-trigger.is-open {
+  opacity: 1 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-transition {
     animation: none;
+  }
+
+  .chart-card-trigger {
+    transition: none;
   }
 }

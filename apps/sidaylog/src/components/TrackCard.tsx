@@ -1,12 +1,21 @@
 import React, { useState } from "react";
 import { ColorDot, Icon } from "@siloggers/core/ui";
-import { createEntry, type TrackRecord } from "../db.ts";
+import { createEntry, type EntryRecord, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
-import { getTrackIcon, getTrackTypeLabel } from "../types.ts";
+import {
+  defaultChartMode,
+  getTrackIcon,
+  getTrackTypeLabel,
+  parseChartMode,
+} from "../types.ts";
 import type { SortableHandleProps } from "./SortableGrid.tsx";
+import { TrackChart } from "./TrackChart.tsx";
+
+const DASHBOARD_CHART_HEIGHT = 24;
 
 interface TrackCardProps {
   track: TrackRecord;
+  entries?: readonly EntryRecord[];
   onToast: (message: string) => void;
   handleProps?: SortableHandleProps;
   isDragging?: boolean;
@@ -15,6 +24,7 @@ interface TrackCardProps {
 
 export function TrackCard({
   track,
+  entries = [],
   onToast,
   handleProps,
   isDragging = false,
@@ -25,6 +35,10 @@ export function TrackCard({
 
   const icon = getTrackIcon(track.type);
   const typeLabel = getTrackTypeLabel(track.type);
+  const chartMode = parseChartMode(
+    track.chart_dashboard,
+    defaultChartMode(track.type)
+  );
 
   const handleHabitLog = async () => {
     if (submitting) return;
@@ -85,7 +99,7 @@ export function TrackCard({
                 <button
                   ref={handleProps.ref}
                   type="button"
-                  className="btn btn-link btn-sm p-0 text-body-secondary lh-1 flex-shrink-0"
+                  className="btn btn-link btn-sm p-0 text-body-secondary lh-1 flex-shrink-0 position-relative z-2"
                   aria-label={t("reorderTrack")}
                   title={t("reorderTrack")}
                   style={{
@@ -99,10 +113,10 @@ export function TrackCard({
                 </button>
               )}
                 <ColorDot color={track.color} />
-                <h2 className="h6 card-title mb-0 fw-semibold text-truncate" title={track.name}>
+                <h2 className="h6 card-title mb-0 fw-semibold text-truncate">
                   <a
                     href={`#/tracks/${encodeURIComponent(track.id)}`}
-                    className="text-reset text-decoration-none"
+                    className="text-reset text-decoration-none stretched-link"
                   >
                     {track.name}
                   </a>
@@ -120,7 +134,17 @@ export function TrackCard({
             )}
           </div>
 
-          <div className="pt-3">
+          <div className="pt-3 d-flex flex-column gap-2">
+            <TrackChart
+              track={track}
+              entries={entries}
+              mode={chartMode}
+              range="7d"
+              height={DASHBOARD_CHART_HEIGHT}
+              compact
+            />
+
+            <div className="position-relative z-2">
             {track.type === "habit" ? (
               <button
                 type="button"
@@ -179,6 +203,7 @@ export function TrackCard({
                 </div>
               </form>
             )}
+            </div>
           </div>
       </div>
     </div>
