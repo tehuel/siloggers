@@ -70,3 +70,59 @@ export function createSyncRouter(
       }
     });
 }
+
+export interface AppServerOptions {
+  db: Database;
+  syncTables: readonly SyncTable[];
+  webhookRouter?: Hono;
+  assets?: {
+    sw?: string;
+    manifest?: string;
+    icon?: string;
+  };
+}
+
+/**
+ * Creates a standard Siloggers Hono application with PWA static asset routes,
+ * `/api` sync/auth endpoints, and an optional `/api/hooks` webhook router.
+ */
+export function createAppServer({
+  db,
+  syncTables,
+  webhookRouter,
+  assets,
+}: AppServerOptions): Hono {
+  const app = new Hono();
+
+  if (assets?.sw) {
+    const swPath = assets.sw;
+    app.get("/sw.js", () =>
+      new Response(Bun.file(swPath), {
+        headers: { "Content-Type": "application/javascript; charset=utf-8" },
+      })
+    );
+  }
+  if (assets?.manifest) {
+    const manifestPath = assets.manifest;
+    app.get("/manifest.json", () =>
+      new Response(Bun.file(manifestPath), {
+        headers: { "Content-Type": "application/manifest+json; charset=utf-8" },
+      })
+    );
+  }
+  if (assets?.icon) {
+    const iconPath = assets.icon;
+    app.get("/icon.svg", () =>
+      new Response(Bun.file(iconPath), {
+        headers: { "Content-Type": "image/svg+xml" },
+      })
+    );
+  }
+
+  app.route("/api", createSyncRouter(db, syncTables));
+  if (webhookRouter) {
+    app.route("/api/hooks", webhookRouter);
+  }
+
+  return app;
+}
