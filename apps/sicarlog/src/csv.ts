@@ -17,8 +17,11 @@ export interface ParsedCsvRefill {
   volume: number;
   total_cost: number;
   full_tank: number;
+  missed: number;
   fuel_type: FuelType | null;
   station: string | null;
+  latitude: number | null;
+  longitude: number | null;
   notes: string | null;
 }
 
@@ -52,9 +55,12 @@ function parseNumberCell(
   return Number.isFinite(num) ? { valid: true, value: num } : { valid: false };
 }
 
-function parseFullTankCell(raw: string | undefined): number | null {
+function parseBooleanCell(
+  raw: string | undefined,
+  defaultValue: 0 | 1
+): number | null {
   const trimmed = (raw ?? "").trim().toLowerCase();
-  if (!trimmed) return 1;
+  if (!trimmed) return defaultValue;
   if (
     trimmed === "1" ||
     trimmed === "true" ||
@@ -68,6 +74,12 @@ function parseFullTankCell(raw: string | undefined): number | null {
     return 0;
   }
   return null;
+}
+
+function isValidCoordinates(lat: number | null, lng: number | null): boolean {
+  if (lat === null && lng === null) return true;
+  if (lat === null || lng === null) return false;
+  return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
 }
 
 function roundTwo(value: number): number {
@@ -100,7 +112,7 @@ function resolveRefillPricing(
 /**
  * Parses CSV text for vehicle fuel refills.
  * Requires `date`, `odometer`, and at least two of (`volume`, `unit_price`, `total_cost`).
- * Optional columns: `full_tank`, `fuel_type`, `station`, `notes`.
+ * Optional columns: `full_tank`, `missed`, `fuel_type`, `station`, `latitude`, `longitude`, `notes`.
  */
 export function parseRefillsCsv(text: string): RefillCsvParseResult {
   const rows = parseCsvRows(text);
@@ -120,8 +132,11 @@ export function parseRefillsCsv(text: string): RefillCsvParseResult {
   const unitPriceIdx = headers.indexOf("unit_price");
   const totalCostIdx = headers.indexOf("total_cost");
   const fullTankIdx = headers.indexOf("full_tank");
+  const missedIdx = headers.indexOf("missed");
   const fuelTypeIdx = headers.indexOf("fuel_type");
   const stationIdx = headers.indexOf("station");
+  const latitudeIdx = headers.indexOf("latitude");
+  const longitudeIdx = headers.indexOf("longitude");
   const notesIdx = headers.indexOf("notes");
 
   const missingColumns: string[] = [];
@@ -180,8 +195,14 @@ export function parseRefillsCsv(text: string): RefillCsvParseResult {
       continue;
     }
 
-    const fullTank = fullTankIdx >= 0 ? parseFullTankCell(row[fullTankIdx]) : 1;
+    const fullTank = fullTankIdx >= 0 ? parseBooleanCell(row[fullTankIdx], 1) : 1;
     if (fullTank === null) {
+      skipped++;
+      continue;
+    }
+
+    const missed = missedIdx >= 0 ? parseBooleanCell(row[missedIdx], 0) : 0;
+    if (missed === null) {
       skipped++;
       continue;
     }
@@ -198,6 +219,23 @@ export function parseRefillsCsv(text: string): RefillCsvParseResult {
       }
     }
 
+    const latCell =
+      latitudeIdx >= 0
+        ? parseNumberCell(row[latitudeIdx])
+        : { valid: true as const, value: null };
+    const lngCell =
+      longitudeIdx >= 0
+        ? parseNumberCell(row[longitudeIdx])
+        : { valid: true as const, value: null };
+    if (
+      !latCell.valid ||
+      !lngCell.valid ||
+      !isValidCoordinates(latCell.value, lngCell.value)
+    ) {
+      skipped++;
+      continue;
+    }
+
     const station = stationIdx >= 0 ? (row[stationIdx] ?? "").trim() || null : null;
     const notes = notesIdx >= 0 ? (row[notesIdx] ?? "").trim() || null : null;
 
@@ -207,8 +245,11 @@ export function parseRefillsCsv(text: string): RefillCsvParseResult {
       volume: pricing.volume,
       total_cost: pricing.totalCost,
       full_tank: fullTank,
+      missed,
       fuel_type: fuelType,
       station,
+      latitude: latCell.value,
+      longitude: lngCell.value,
       notes,
     });
   }
@@ -313,8 +354,11 @@ export function refillDedupeKey(refill: {
   volume: number;
   total_cost: number;
   full_tank: number;
+  missed?: number;
   fuel_type?: FuelType | null;
   station?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   notes?: string | null;
 }): string {
   return JSON.stringify([
@@ -323,8 +367,11 @@ export function refillDedupeKey(refill: {
     refill.volume,
     refill.total_cost,
     refill.full_tank,
+    refill.missed ?? 0,
     refill.fuel_type ?? null,
     refill.station ?? null,
+    refill.latitude ?? null,
+    refill.longitude ?? null,
     refill.notes ?? null,
   ]);
 }
@@ -351,9 +398,9 @@ const SAMPLE_CSV_BY_TARGET: Record<ImportTarget, CsvSample> = {
   refills: {
     filename: "sicarlog-combustible-ejemplo.csv",
     content: [
-      "date,odometer,volume,unit_price,total_cost,full_tank,fuel_type,station,notes",
-      "2026-01-10T10:30:00Z,45200,42.5,,63750,true,regular,YPF,Viaje en ruta",
-      "2026-01-25T18:15:00Z,45780,38,1550,,true,premium,Shell,",
+      "date,odometer,volume,unit_price,total_cost,full_tank,missed,fuel_type,station,latitude,longitude,notes",
+      "2026-01-10 10:30,45200,42.5,,63750,true,false,regular,YPF,-34.6037,-58.3816,Viaje en ruta",
+      "2026-01-25 18:15,45780,38,1550,,true,false,premium,Shell,,,",
     ].join("\n"),
   },
   expenses: {

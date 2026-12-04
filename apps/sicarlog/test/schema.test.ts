@@ -38,8 +38,11 @@ describe("sicarlog schema & sync", () => {
               volume: 40,
               total_cost: 60000,
               full_tank: 1,
+              missed: 1,
               fuel_type: "regular",
               station: "YPF",
+              latitude: -34.6037,
+              longitude: -58.3816,
               updated_at: 1000,
               deleted: 0,
             },
@@ -63,14 +66,60 @@ describe("sicarlog schema & sync", () => {
     const data = (await res.json()) as {
       tables: {
         vehicles: Array<{ color: string | null }>;
-        refills: unknown[];
+        refills: Array<{
+          missed: number | null;
+          latitude: number | null;
+          longitude: number | null;
+        }>;
         expenses: unknown[];
       };
     };
     expect(data.tables.vehicles).toHaveLength(1);
     expect(data.tables.vehicles[0]?.color).toBe("#0d6efd");
     expect(data.tables.refills).toHaveLength(1);
+    expect(data.tables.refills[0]?.missed).toBe(1);
+    expect(data.tables.refills[0]?.latitude).toBe(-34.6037);
+    expect(data.tables.refills[0]?.longitude).toBe(-58.3816);
     expect(data.tables.expenses).toHaveLength(1);
+  });
+
+  test("migrates legacy refills table missing missed and geolocation columns", () => {
+    const db = openDatabase(":memory:");
+    db.exec(`
+      CREATE TABLE vehicles (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        consumption_unit TEXT NOT NULL DEFAULT 'L/100km',
+        color TEXT,
+        updated_at INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE refills (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        vehicle_id TEXT NOT NULL REFERENCES vehicles(id),
+        date TEXT NOT NULL,
+        odometer REAL NOT NULL,
+        volume REAL NOT NULL,
+        total_cost REAL NOT NULL,
+        full_tank INTEGER NOT NULL DEFAULT 1,
+        fuel_type TEXT,
+        station TEXT,
+        notes TEXT,
+        updated_at INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+
+    initSicarlogSchema(db);
+    const cols = db
+      .query<{ name: string }, []>("PRAGMA table_info(refills)")
+      .all()
+      .map((c) => c.name);
+    expect(cols).toContain("missed");
+    expect(cols).toContain("latitude");
+    expect(cols).toContain("longitude");
   });
 
   test("syncs soft-deleted vehicles, refills, and expenses without foreign key errors", async () => {
@@ -107,8 +156,11 @@ describe("sicarlog schema & sync", () => {
               volume: 40,
               total_cost: 60000,
               full_tank: 1,
+              missed: 1,
               fuel_type: "regular",
               station: "YPF",
+              latitude: -34.6037,
+              longitude: -58.3816,
               updated_at: 1000,
               deleted: 0,
             },

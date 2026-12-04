@@ -16,8 +16,11 @@ export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
       "volume",
       "total_cost",
       "full_tank",
+      "missed",
       "fuel_type",
       "station",
+      "latitude",
+      "longitude",
       "notes",
     ],
     parent: { column: "vehicle_id", table: "vehicles" },
@@ -71,8 +74,11 @@ export function initSicarlogSchema(db: Database): void {
       volume REAL NOT NULL,
       total_cost REAL NOT NULL,
       full_tank INTEGER NOT NULL DEFAULT 1,
+      missed INTEGER DEFAULT 0,
       fuel_type TEXT,
       station TEXT,
+      latitude REAL,
+      longitude REAL,
       notes TEXT,
       updated_at INTEGER NOT NULL,
       deleted INTEGER NOT NULL DEFAULT 0
@@ -112,4 +118,20 @@ export function initSicarlogSchema(db: Database): void {
     CREATE INDEX IF NOT EXISTS idx_webhooks_token ON webhooks(token);
     CREATE INDEX IF NOT EXISTS idx_webhooks_user_updated ON webhooks(user_id, updated_at);
   `);
+
+  const refillCols = new Set(
+    db
+      .query<{ name: string }, []>("PRAGMA table_info(refills)")
+      .all()
+      .map((c) => c.name)
+  );
+  if (!refillCols.has("missed")) {
+    db.exec("ALTER TABLE refills ADD COLUMN missed INTEGER DEFAULT 0");
+  }
+  if (!refillCols.has("latitude")) {
+    db.exec("ALTER TABLE refills ADD COLUMN latitude REAL");
+  }
+  if (!refillCols.has("longitude")) {
+    db.exec("ALTER TABLE refills ADD COLUMN longitude REAL");
+  }
 }

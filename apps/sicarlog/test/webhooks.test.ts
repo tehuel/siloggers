@@ -175,6 +175,9 @@ describe("sicarlog webhooks", () => {
         odometer: 45200,
         volume: 42.5,
         total_cost: 68000,
+        missed: true,
+        latitude: -34.6037,
+        longitude: -58.3816,
         notes: "Viaje",
       }),
     });
@@ -209,8 +212,11 @@ describe("sicarlog webhooks", () => {
       volume: 42.5,
       total_cost: 68000,
       full_tank: 1,
+      missed: 1,
       fuel_type: "premium",
       station: "YPF",
+      latitude: -34.6037,
+      longitude: -58.3816,
       notes: "Viaje",
     });
 
