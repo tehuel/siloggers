@@ -4,6 +4,7 @@ export type SidaylogRoute =
   | { page: "dashboard" }
   | { page: "new-track" }
   | { page: "import" }
+  | { page: "settings" }
   | { page: "track"; trackId: string }
   | { page: "edit-track"; trackId: string }
   | { page: "new-entry"; trackId: string }
@@ -12,6 +13,9 @@ export type SidaylogRoute =
 export function parseSidaylogRoute(
   hash: string = window.location.hash
 ): SidaylogRoute {
+  if (hash === "#/settings") {
+    return { page: "settings" };
+  }
   if (hash === "#/tracks/new") {
     return { page: "new-track" };
   }

@@ -2,7 +2,14 @@ import "./theme.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { useAuthSync, useTheme } from "@siloggers/core/hooks";
-import { AuthGate, Footer, Icon, Navbar, Toast, useToast } from "@siloggers/core/ui";
+import {
+  AuthGate,
+  Icon,
+  Navbar,
+  SettingsPage,
+  Toast,
+  useToast,
+} from "@siloggers/core/ui";
 import { AddWebhookPage } from "./pages/AddWebhookPage.tsx";
 import { Dashboard } from "./pages/Dashboard.tsx";
 import { ImportEntriesPage } from "./pages/ImportEntriesPage.tsx";
@@ -24,7 +31,7 @@ export function SidaylogApp() {
     checkSession,
     logout,
   } = useAuthSync(syncTables, syncWithServer);
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const route = useHashRoute();
   const { message: toastMessage, showToast, dismissToast } = useToast();
 
@@ -42,14 +49,10 @@ export function SidaylogApp() {
     <>
       <Navbar
         appName={t("appName")}
-        user={user}
         isOnline={isOnline}
         isSyncing={isSyncing}
         unsyncedCount={unsyncedCount}
-        theme={theme}
         onTriggerSync={() => void triggerSync()}
-        onToggleTheme={toggleTheme}
-        onLogout={() => void logout()}
       />
       <main className="container py-4 flex-grow-1">
         <div
@@ -62,6 +65,32 @@ export function SidaylogApp() {
             <TrackFormPage onToast={showToast} />
           ) : route.page === "import" ? (
             <ImportEntriesPage onToast={showToast} />
+          ) : route.page === "settings" ? (
+            <SettingsPage
+              appName={t("appName")}
+              user={user}
+              isOnline={isOnline}
+              isSyncing={isSyncing}
+              unsyncedCount={unsyncedCount}
+              theme={theme}
+              exportPrefix="sidaylog"
+              onTriggerSync={() => void triggerSync()}
+              onChangeTheme={setTheme}
+              onExport={exportAllData}
+              onLogout={() => void logout()}
+              dataActions={
+                <a
+                  href="#/tracks/import"
+                  className="list-group-item list-group-item-action border-0 p-3 d-flex justify-content-between align-items-center gap-3 text-decoration-none"
+                >
+                  <span className="d-inline-flex align-items-center gap-2">
+                    <Icon name="upload" className="text-body-secondary" />
+                    <span>{t("importCsv")}</span>
+                  </span>
+                  <Icon name="chevron-right" className="text-body-secondary small" />
+                </a>
+              }
+            />
           ) : route.page === "edit-track" ? (
             <TrackFormPage trackId={route.trackId} onToast={showToast} />
           ) : route.page === "new-entry" ? (
@@ -75,19 +104,6 @@ export function SidaylogApp() {
           )}
         </div>
       </main>
-      <Footer
-        appName={t("appName")}
-        exportPrefix="sidaylog"
-        onExport={exportAllData}
-      >
-        <a
-          href="#/tracks/import"
-          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1"
-        >
-          <Icon name="upload" />
-          <span>{t("importCsv")}</span>
-        </a>
-      </Footer>
       <Toast message={toastMessage} onDismiss={dismissToast} />
     </>
   );
