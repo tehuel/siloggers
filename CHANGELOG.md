@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.4.0](https://github.com/tehuel/siloggers/compare/v1.3.0...v1.4.0) (2026-12-04)
+
+
+### Features
+
+* consolidate settings page and simplify navbar ([485ef30](https://github.com/tehuel/siloggers/commit/485ef3046b045ac31cbaf5228ff8b9914aefefcb))
+* **core:** add useDocumentTitle hook for per-route tab titles ([2197eee](https://github.com/tehuel/siloggers/commit/2197eeeaf90e88d14f40a59761324b4f98fdfd5c))
+* **core:** consolidate settings UI and quiet down navbar ([7353936](https://github.com/tehuel/siloggers/commit/73539367df0f3445a314b69abe7fdf3f1d9217a3))
+* **sicarlog:** adopt settings page and remove footer ([bb6d89b](https://github.com/tehuel/siloggers/commit/bb6d89b4f949e0a90d2adae5a63efce72b40a98a))
+* **sicarlog:** set route-specific document titles ([cb04a81](https://github.com/tehuel/siloggers/commit/cb04a8196afb5787aa0334b438cfdf849a6f8a17))
+* **sidaylog:** adopt settings page and remove footer ([c24e787](https://github.com/tehuel/siloggers/commit/c24e7879bba0c9de7869b5746d50f33816833929))
+* **sidaylog:** improve empty chart state and track description width ([e5e2e69](https://github.com/tehuel/siloggers/commit/e5e2e6985e3879b658c1016ab16dc0e39193f100))
+* **sidaylog:** set route-specific document titles ([718d072](https://github.com/tehuel/siloggers/commit/718d07204204028393fd54af041c7a19f7ad9e5f))
+* **sidaylog:** show dotted skeleton charts when a series has no values ([679d577](https://github.com/tehuel/siloggers/commit/679d577afbaa861742c1ab5fa51256d1aa018bda))
+
+
+### Bug Fixes
+
+* **sidaylog:** span track description full width below header actions ([94daec5](https://github.com/tehuel/siloggers/commit/94daec5153d3a94b90edadaad694a208d9721b64))
+
 ## [1.3.0](https://github.com/tehuel/siloggers/compare/v1.2.0...v1.3.0) (2026-12-04)
 
 
