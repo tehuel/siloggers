@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import { version } from "../../../package.json";
 import { useClickOutside, useEscapeKey } from "./hooks.ts";
 import { commonT } from "./i18n.ts";
 
@@ -1060,7 +1061,9 @@ export function Footer({
     <footer className="mt-auto">
       <div className="container">
         <div className="border-top py-3 d-flex align-items-center justify-content-between text-body-secondary small">
-          <span>{appName}</span>
+          <span>
+            {appName} <span className="opacity-75">v{version}</span>
+          </span>
           <div className="d-flex align-items-center gap-3">
             {children}
             <button
