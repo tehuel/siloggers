@@ -34,8 +34,28 @@ describe("parseCsvTimestamp", () => {
     expect(d.getHours()).toBe(12);
   });
 
+  test("parses local date-time with space or T separator preserving hours and minutes", () => {
+    const withSpace = parseCsvTimestamp("2024-09-25 20:04");
+    expect(withSpace).not.toBeNull();
+    const d1 = new Date(withSpace!);
+    expect(d1.getFullYear()).toBe(2024);
+    expect(d1.getMonth()).toBe(8);
+    expect(d1.getDate()).toBe(25);
+    expect(d1.getHours()).toBe(20);
+    expect(d1.getMinutes()).toBe(4);
+
+    const withT = parseCsvTimestamp("2024-09-25T20:04:30");
+    expect(withT).not.toBeNull();
+    const d2 = new Date(withT!);
+    expect(d2.getHours()).toBe(20);
+    expect(d2.getMinutes()).toBe(4);
+    expect(d2.getSeconds()).toBe(30);
+  });
+
   test("rejects impossible calendar dates and garbage", () => {
     expect(parseCsvTimestamp("2026-02-31")).toBeNull();
+    expect(parseCsvTimestamp("2026-02-31 10:00")).toBeNull();
+    expect(parseCsvTimestamp("2026-03-10 25:00")).toBeNull();
     expect(parseCsvTimestamp("not-a-date")).toBeNull();
     expect(parseCsvTimestamp("   ")).toBeNull();
   });
