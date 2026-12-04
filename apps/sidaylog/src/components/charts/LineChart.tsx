@@ -1,11 +1,14 @@
 import React from "react";
 import {
+  EMPTY_STROKE_PROPS,
   formatNumber,
   resolveChartColor,
   type BaseChartProps,
   type ChartPoint,
 } from "./types.ts";
 import { useContainerWidth } from "./useContainerWidth.ts";
+
+const SKELETON_LINE_RATIOS = [0.35, 0.58, 0.42, 0.72, 0.5, 0.65, 0.45];
 
 function getTooltip(point: ChartPoint): string {
   if (point.value === null) return `${point.label}: —`;
@@ -63,7 +66,13 @@ export function LineChart({
         item !== null
     );
 
+  const isEmpty = plottedPoints.length === 0;
   const polylinePoints = plottedPoints.map((p) => `${p.x},${p.y}`).join(" ");
+  const skeletonPoints = SKELETON_LINE_RATIOS.map((ratio, i) => {
+    const x = pad + (i / (SKELETON_LINE_RATIOS.length - 1)) * plotWidth;
+    const y = pad + (1 - ratio) * plotHeight;
+    return `${x},${y}`;
+  }).join(" ");
 
   return (
     <div ref={containerRef} className="w-100" style={{ height }}>
@@ -73,33 +82,44 @@ export function LineChart({
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={ariaLabel}
+        data-empty={isEmpty ? "true" : undefined}
         className="d-block"
       >
-        {plottedPoints.length >= 2 && (
+        {isEmpty ? (
           <polyline
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth={compact ? 1.75 : 2}
-            strokeLinecap="round"
+            {...EMPTY_STROKE_PROPS}
             strokeLinejoin="round"
-            points={polylinePoints}
+            points={skeletonPoints}
           />
-        )}
+        ) : (
+          <>
+            {plottedPoints.length >= 2 && (
+              <polyline
+                fill="none"
+                stroke={strokeColor}
+                strokeWidth={compact ? 1.75 : 2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={polylinePoints}
+              />
+            )}
 
-        {/* Dots rendered ONLY on days/buckets that have a value */}
-        {plottedPoints.map(({ point, x, y }) => (
-          <g key={point.key}>
-            <circle cx={x} cy={y} r={dotRadius} fill={strokeColor} />
-            <circle
-              cx={x}
-              cy={y}
-              r={Math.max(8, dotRadius * 2.5)}
-              fill="transparent"
-            >
-              <title>{getTooltip(point)}</title>
-            </circle>
-          </g>
-        ))}
+            {/* Dots rendered ONLY on days/buckets that have a value */}
+            {plottedPoints.map(({ point, x, y }) => (
+              <g key={point.key}>
+                <circle cx={x} cy={y} r={dotRadius} fill={strokeColor} />
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={Math.max(8, dotRadius * 2.5)}
+                  fill="transparent"
+                >
+                  <title>{getTooltip(point)}</title>
+                </circle>
+              </g>
+            ))}
+          </>
+        )}
       </svg>
     </div>
   );
