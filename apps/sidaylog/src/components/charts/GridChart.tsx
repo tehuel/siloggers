@@ -1,6 +1,8 @@
 import React from "react";
 import {
   EMPTY_CELL_COLOR,
+  EMPTY_STROKE_PROPS,
+  EMPTY_STROKE_WIDTH,
   formatNumber,
   resolveChartColor,
   type BaseChartProps,
@@ -48,6 +50,7 @@ export function GridChart({
   const nonZeroAbs = data
     .map((d) => (d.value !== null && d.value !== 0 ? Math.abs(d.value) : null))
     .filter((v): v is number => v !== null);
+  const isEmpty = nonZeroAbs.length === 0;
   const maxAbs = nonZeroAbs.length > 0 ? Math.max(...nonZeroAbs) : 0;
   const minAbs = nonZeroAbs.length > 0 ? Math.min(...nonZeroAbs) : 0;
 
@@ -60,6 +63,7 @@ export function GridChart({
     8,
     Math.max(1.5, Math.min(cellWidth, cellHeight) * 0.22)
   );
+  const strokeInset = EMPTY_STROKE_WIDTH / 2;
 
   return (
     <div ref={containerRef} className="w-100" style={{ height }}>
@@ -69,6 +73,7 @@ export function GridChart({
         viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={ariaLabel}
+        data-empty={isEmpty ? "true" : undefined}
         className="d-block"
       >
         {data.map((point, index) => {
@@ -76,6 +81,22 @@ export function GridChart({
           const row = columnMajor ? index % rows : Math.floor(index / cols);
           const x = col * (cellWidth + gap);
           const y = row * (cellHeight + gap);
+
+          if (isEmpty) {
+            return (
+              <rect
+                key={point.key}
+                x={x + strokeInset}
+                y={y + strokeInset}
+                width={Math.max(1, cellWidth - EMPTY_STROKE_WIDTH)}
+                height={Math.max(1, cellHeight - EMPTY_STROKE_WIDTH)}
+                rx={radius}
+                ry={radius}
+                {...EMPTY_STROKE_PROPS}
+              />
+            );
+          }
+
           const active = point.value !== null && point.value !== 0;
           const opacity = getCellOpacity(point.value, minAbs, maxAbs);
 
