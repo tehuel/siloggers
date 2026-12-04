@@ -65,8 +65,8 @@ export function createSicarlogWebhookRouter(db: Database): Hono {
   `);
 
   const insertRefill = db.query(`
-    INSERT INTO refills (id, user_id, vehicle_id, date, odometer, volume, total_cost, full_tank, fuel_type, station, notes, updated_at, deleted)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+    INSERT INTO refills (id, user_id, vehicle_id, date, odometer, volume, total_cost, full_tank, missed, fuel_type, station, latitude, longitude, notes, updated_at, deleted)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
   `);
 
   return createWebhookRouter(({ token, body, c }) => {
@@ -157,6 +157,17 @@ export function createSicarlogWebhookRouter(db: Database): Hono {
         }
       }
 
+      let missed = 0;
+      if (merged.missed !== undefined && merged.missed !== null) {
+        if (typeof merged.missed === "boolean") {
+          missed = merged.missed ? 1 : 0;
+        } else if (merged.missed === 0 || merged.missed === 1) {
+          missed = merged.missed;
+        } else {
+          return c.json({ error: "Invalid missed value" }, 400);
+        }
+      }
+
       let fuelType: FuelType | null = null;
       if (
         merged.fuel_type !== undefined &&
@@ -177,6 +188,30 @@ export function createSicarlogWebhookRouter(db: Database): Hono {
         return c.json({ error: "Station must be a string" }, 400);
       }
 
+      let latitude: number | null = null;
+      let longitude: number | null = null;
+      const hasLat = merged.latitude !== undefined && merged.latitude !== null;
+      const hasLng = merged.longitude !== undefined && merged.longitude !== null;
+      if (hasLat || hasLng) {
+        if (
+          !hasLat ||
+          !hasLng ||
+          !isFiniteNumber(merged.latitude) ||
+          !isFiniteNumber(merged.longitude) ||
+          merged.latitude < -90 ||
+          merged.latitude > 90 ||
+          merged.longitude < -180 ||
+          merged.longitude > 180
+        ) {
+          return c.json(
+            { error: "Valid latitude and longitude pair is required" },
+            400
+          );
+        }
+        latitude = merged.latitude;
+        longitude = merged.longitude;
+      }
+
       const notes = parseOptionalText(merged.notes);
       if (!notes.ok) {
         return c.json({ error: "Notes must be a string" }, 400);
@@ -192,8 +227,11 @@ export function createSicarlogWebhookRouter(db: Database): Hono {
         merged.volume,
         merged.total_cost,
         fullTank,
+        missed,
         fuelType,
         station.value,
+        latitude,
+        longitude,
         notes.value,
         now
       );

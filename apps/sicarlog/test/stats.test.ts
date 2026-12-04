@@ -53,6 +53,15 @@ describe("sicarlog stats & consumption helpers", () => {
     expect(previousPartial.distanceDelta).toBe(500);
     expect(previousPartial.consumption).toBeNull();
     expect(previousPartial.pricePerDistance).toBeNull();
+
+    const missedPrev = calcRefillMetrics(
+      { odometer: 11500, volume: 40, total_cost: 60000, full_tank: 1, missed: 1 },
+      { odometer: 10500, full_tank: 1 },
+      "L/100km"
+    );
+    expect(missedPrev.distanceDelta).toBe(1000);
+    expect(missedPrev.consumption).toBeNull();
+    expect(missedPrev.pricePerDistance).toBeNull();
   });
 
   test("calcVehicleStats aggregates totals and computes average consumption only across consecutive full-tank intervals", () => {
@@ -85,5 +94,19 @@ describe("sicarlog stats & consumption helpers", () => {
     );
     expect(partialStats.totalDistance).toBe(1000);
     expect(partialStats.avgConsumption).toBeNull();
+
+    // Missed interval is skipped, but the following full-to-full interval still counts
+    const withMissedMiddle = [
+      { odometer: 12000, volume: 40, total_cost: 60000, full_tank: 1, missed: 0 },
+      { odometer: 11500, volume: 35, total_cost: 52500, full_tank: 1, missed: 1 },
+      { odometer: 10000, volume: 40, total_cost: 60000, full_tank: 1, missed: 0 },
+    ];
+    const missedStats = calcVehicleStats(
+      withMissedMiddle,
+      expenses,
+      "L/100km"
+    );
+    expect(missedStats.totalDistance).toBe(2000);
+    expect(missedStats.avgConsumption).toBe(8);
   });
 });

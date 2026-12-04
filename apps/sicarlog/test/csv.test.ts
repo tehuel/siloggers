@@ -10,9 +10,9 @@ import {
 describe("parseRefillsCsv", () => {
   test("parses refills with volume + total_cost and optional fields", () => {
     const csv = [
-      "date,odometer,volume,total_cost,full_tank,fuel_type,station,notes",
-      '2026-01-10T12:00:00Z,45200,40.5,60750,true,premium,YPF,"Ruta 2, km 100"',
-      "2026-01-20T12:00:00Z,45700,35,52500,0,regular,,",
+      "date,odometer,volume,total_cost,full_tank,missed,fuel_type,station,latitude,longitude,notes",
+      '2026-01-10T12:00:00Z,45200,40.5,60750,true,true,premium,YPF,-34.6037,-58.3816,"Ruta 2, km 100"',
+      "2026-01-20T12:00:00Z,45700,35,52500,0,,regular,,,,",
     ].join("\n");
 
     const res = parseRefillsCsv(csv);
@@ -26,8 +26,11 @@ describe("parseRefillsCsv", () => {
         volume: 40.5,
         total_cost: 60750,
         full_tank: 1,
+        missed: 1,
         fuel_type: "premium",
         station: "YPF",
+        latitude: -34.6037,
+        longitude: -58.3816,
         notes: "Ruta 2, km 100",
       },
       {
@@ -36,8 +39,11 @@ describe("parseRefillsCsv", () => {
         volume: 35,
         total_cost: 52500,
         full_tank: 0,
+        missed: 0,
         fuel_type: "regular",
         station: null,
+        latitude: null,
+        longitude: null,
         notes: null,
       },
     ]);
@@ -63,8 +69,11 @@ describe("parseRefillsCsv", () => {
         volume: 40,
         total_cost: 60000,
         full_tank: 1,
+        missed: 0,
         fuel_type: null,
         station: null,
+        latitude: null,
+        longitude: null,
         notes: null,
       },
       {
@@ -73,8 +82,11 @@ describe("parseRefillsCsv", () => {
         volume: 40,
         total_cost: 60000,
         full_tank: 1,
+        missed: 0,
         fuel_type: null,
         station: null,
+        latitude: null,
+        longitude: null,
         notes: null,
       },
       {
@@ -83,8 +95,11 @@ describe("parseRefillsCsv", () => {
         volume: 40,
         total_cost: 60000,
         full_tank: 1,
+        missed: 0,
         fuel_type: null,
         station: null,
+        latitude: null,
+        longitude: null,
         notes: null,
       },
     ]);
@@ -97,21 +112,30 @@ describe("parseRefillsCsv", () => {
     expect(res.entries).toEqual([]);
   });
 
-  test("skips rows with invalid fuel_type, full_tank, date, or numbers", () => {
+  test("skips rows with invalid fuel_type, full_tank, missed, coordinates, date, or numbers", () => {
     const csv = [
-      "date,odometer,volume,total_cost,full_tank,fuel_type",
-      "bad-date,10000,40,60000,1,regular",
-      "2026-01-10T12:00:00Z,0,40,60000,1,regular",
-      "2026-01-10T12:00:00Z,10000,40,60000,maybe,regular",
-      "2026-01-10T12:00:00Z,10000,40,60000,1,diesel",
-      "2026-01-10T12:00:00Z,10000,40,60000,sí,REGULAR",
+      "date,odometer,volume,total_cost,full_tank,missed,fuel_type,latitude,longitude",
+      "bad-date,10000,40,60000,1,0,regular,,",
+      "2026-01-10T12:00:00Z,0,40,60000,1,0,regular,,",
+      "2026-01-10T12:00:00Z,10000,40,60000,maybe,0,regular,,",
+      "2026-01-10T12:00:00Z,10000,40,60000,1,maybe,regular,,",
+      "2026-01-10T12:00:00Z,10000,40,60000,1,0,diesel,,",
+      "2026-01-10T12:00:00Z,10000,40,60000,1,0,regular,-34.6,", // missing lng
+      "2026-01-10T12:00:00Z,10000,40,60000,1,0,regular,95,-58.3", // out of range
+      "2026-01-10 14:25,10000,40,60000,sí,no,REGULAR,-34.6,-58.3",
     ].join("\n");
 
     const res = parseRefillsCsv(csv);
     expect(res.entries).toHaveLength(1);
     expect(res.entries[0]!.fuel_type).toBe("regular");
     expect(res.entries[0]!.full_tank).toBe(1);
-    expect(res.skipped).toBe(4);
+    expect(res.entries[0]!.missed).toBe(0);
+    expect(res.entries[0]!.latitude).toBe(-34.6);
+    expect(res.entries[0]!.longitude).toBe(-58.3);
+    const parsedDate = new Date(res.entries[0]!.date);
+    expect(parsedDate.getHours()).toBe(14);
+    expect(parsedDate.getMinutes()).toBe(25);
+    expect(res.skipped).toBe(7);
   });
 
   test("refillDedupeKey normalizes undefined and null identically", () => {
@@ -122,8 +146,11 @@ describe("parseRefillsCsv", () => {
         volume: 40,
         total_cost: 60000,
         full_tank: 1,
+        missed: 0,
         fuel_type: null,
         station: null,
+        latitude: null,
+        longitude: null,
         notes: null,
       })
     ).toBe(

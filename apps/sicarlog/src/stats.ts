@@ -29,7 +29,10 @@ export interface RefillMetrics {
 }
 
 export function calcRefillMetrics(
-  log: Pick<RefillRecord, "odometer" | "volume" | "total_cost" | "full_tank">,
+  log: Pick<
+    RefillRecord,
+    "odometer" | "volume" | "total_cost" | "full_tank" | "missed"
+  >,
   previousLog?: Pick<RefillRecord, "odometer" | "full_tank">,
   consumptionUnit: ConsumptionUnit = "L/100km"
 ): RefillMetrics {
@@ -41,6 +44,7 @@ export function calcRefillMetrics(
   const canCalcConsumption =
     distanceDelta !== null &&
     Boolean(log.full_tank) &&
+    !Boolean(log.missed) &&
     Boolean(previousLog?.full_tank);
   const consumption = canCalcConsumption
     ? calcConsumption(log.volume, distanceDelta, consumptionUnit)
@@ -68,13 +72,13 @@ export interface VehicleStats {
 /**
  * Aggregates fuel and expense totals across a vehicle's history.
  * Expects `fuelLogs` ordered by `odometer` descending (most recent first).
- * Only consecutive full-tank intervals (`log.full_tank && prev.full_tank`) are
- * included in `avgConsumption`.
+ * Only consecutive full-tank intervals (`log.full_tank && !log.missed && prev.full_tank`)
+ * are included in `avgConsumption`.
  */
 export function calcVehicleStats(
   fuelLogs: readonly Pick<
     RefillRecord,
-    "odometer" | "volume" | "total_cost" | "full_tank"
+    "odometer" | "volume" | "total_cost" | "full_tank" | "missed"
   >[],
   expenses: readonly Pick<ExpenseRecord, "amount">[],
   consumptionUnit: ConsumptionUnit = "L/100km"
@@ -104,6 +108,7 @@ export function calcVehicleStats(
     const prev = fuelLogs[i + 1]!;
     if (
       Boolean(current.full_tank) &&
+      !Boolean(current.missed) &&
       Boolean(prev.full_tank) &&
       current.odometer > prev.odometer
     ) {

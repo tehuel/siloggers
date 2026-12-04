@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { toLocalDatetimeInputValue } from "@siloggers/core/sync";
-import { PageHeader } from "@siloggers/core/ui";
+import { Icon, PageHeader } from "@siloggers/core/ui";
 import type { RefillRecord, SaveRefillInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
@@ -25,8 +25,24 @@ export function AddFuelPage({
 }: AddFuelPageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [showOptional, setShowOptional] = useState(() =>
-    Boolean(initialLog?.fuel_type || initialLog?.station || initialLog?.notes)
+    Boolean(
+      initialLog?.fuel_type ||
+        initialLog?.station ||
+        initialLog?.notes ||
+        initialLog?.latitude != null ||
+        initialLog?.longitude != null
+    )
   );
+  const [latitude, setLatitude] = useState(() =>
+    initialLog?.latitude != null ? String(initialLog.latitude) : ""
+  );
+  const [longitude, setLongitude] = useState(() =>
+    initialLog?.longitude != null ? String(initialLog.longitude) : ""
+  );
+  const [locating, setLocating] = useState(false);
+  const [locationFailed, setLocationFailed] = useState(false);
+  const canGeolocate =
+    typeof navigator !== "undefined" && "geolocation" in navigator;
   const units = getVehicleUnits(vehicle.consumption_unit);
 
   const [volume, setVolume] = useState(() =>
@@ -76,6 +92,24 @@ export function AddFuelPage({
     }
   };
 
+  const handleUseCurrentLocation = () => {
+    if (!canGeolocate || locating) return;
+    setLocating(true);
+    setLocationFailed(false);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLatitude(pos.coords.latitude.toFixed(6));
+        setLongitude(pos.coords.longitude.toFixed(6));
+        setLocating(false);
+      },
+      () => {
+        setLocationFailed(true);
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10_000 }
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;
@@ -86,6 +120,26 @@ export function AddFuelPage({
     const parsedTotalCost = Number(totalCost);
     if (!odometer || !(parsedVolume > 0) || Number.isNaN(parsedTotalCost)) {
       return;
+    }
+
+    const latTrimmed = latitude.trim();
+    const lngTrimmed = longitude.trim();
+    let parsedLat: number | null = null;
+    let parsedLng: number | null = null;
+    if (latTrimmed || lngTrimmed) {
+      if (!latTrimmed || !lngTrimmed) return;
+      parsedLat = Number(latTrimmed);
+      parsedLng = Number(lngTrimmed);
+      if (
+        !Number.isFinite(parsedLat) ||
+        !Number.isFinite(parsedLng) ||
+        parsedLat < -90 ||
+        parsedLat > 90 ||
+        parsedLng < -180 ||
+        parsedLng > 180
+      ) {
+        return;
+      }
     }
 
     const rawDate = String(fd.get("date") || "").trim();
@@ -106,8 +160,11 @@ export function AddFuelPage({
           volume: parsedVolume,
           total_cost: parsedTotalCost,
           full_tank: fd.get("fullTank") === "on",
+          missed: fd.get("missed") === "on",
           fuel_type: rawFuelType ? (rawFuelType as FuelType) : null,
           station: String(fd.get("station") || "").trim() || null,
+          latitude: parsedLat,
+          longitude: parsedLng,
           notes: String(fd.get("notes") || "").trim() || null,
         },
         initialLog?.id
@@ -266,6 +323,78 @@ export function AddFuelPage({
             />
           </div>
           <div className="col-12">
+            <div className="d-flex justify-content-between align-items-center mb-1">
+              <label className="form-label small text-body-secondary mb-0">
+                {t("locationLabel")}
+              </label>
+              <div className="d-inline-flex align-items-center gap-2">
+                {canGeolocate && (
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm text-decoration-none p-0 d-inline-flex align-items-center gap-1"
+                    disabled={locating}
+                    onClick={handleUseCurrentLocation}
+                  >
+                    <Icon name="geo-alt" />
+                    <span>
+                      {locating
+                        ? t("locatingLabel")
+                        : t("useCurrentLocation")}
+                    </span>
+                  </button>
+                )}
+                {(latitude || longitude) && (
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0"
+                    onClick={() => {
+                      setLatitude("");
+                      setLongitude("");
+                      setLocationFailed(false);
+                    }}
+                  >
+                    {t("clearLocation")}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="row g-2">
+              <div className="col-6">
+                <input
+                  type="number"
+                  name="latitude"
+                  step="any"
+                  min="-90"
+                  max="90"
+                  className="form-control"
+                  placeholder={t("latitudeLabel")}
+                  aria-label={t("latitudeLabel")}
+                  value={latitude}
+                  required={Boolean(longitude.trim())}
+                  onChange={(e) => setLatitude(e.target.value)}
+                />
+              </div>
+              <div className="col-6">
+                <input
+                  type="number"
+                  name="longitude"
+                  step="any"
+                  min="-180"
+                  max="180"
+                  className="form-control"
+                  placeholder={t("longitudeLabel")}
+                  aria-label={t("longitudeLabel")}
+                  value={longitude}
+                  required={Boolean(latitude.trim())}
+                  onChange={(e) => setLongitude(e.target.value)}
+                />
+              </div>
+            </div>
+            {locationFailed && (
+              <div className="form-text text-danger">{t("locationError")}</div>
+            )}
+          </div>
+          <div className="col-12">
             <label className="form-label small text-body-secondary">
               {t("notesLabel")}
             </label>
@@ -279,18 +408,32 @@ export function AddFuelPage({
           </div>
         </div>
 
-        <div className="d-flex justify-content-between align-items-center">
-          <div className="form-check form-switch mb-0">
-            <input
-              type="checkbox"
-              name="fullTank"
-              className="form-check-input"
-              id="fuelFullTank"
-              defaultChecked={initialLog ? initialLog.full_tank === 1 : true}
-            />
-            <label className="form-check-label small" htmlFor="fuelFullTank">
-              {t("fullTankLabel")}
-            </label>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+          <div className="d-flex flex-wrap align-items-center gap-3">
+            <div className="form-check form-switch mb-0">
+              <input
+                type="checkbox"
+                name="fullTank"
+                className="form-check-input"
+                id="fuelFullTank"
+                defaultChecked={initialLog ? initialLog.full_tank === 1 : true}
+              />
+              <label className="form-check-label small" htmlFor="fuelFullTank">
+                {t("fullTankLabel")}
+              </label>
+            </div>
+            <div className="form-check form-switch mb-0">
+              <input
+                type="checkbox"
+                name="missed"
+                className="form-check-input"
+                id="fuelMissed"
+                defaultChecked={initialLog?.missed === 1}
+              />
+              <label className="form-check-label small" htmlFor="fuelMissed">
+                {t("missedRefillLabel")}
+              </label>
+            </div>
           </div>
           <div className="d-flex align-items-center gap-2">
             <a

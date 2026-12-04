@@ -39,9 +39,19 @@ export const es = {
   detailsToggle: "Detalles",
   stationLabel: "Estación",
   stationPlaceholder: "Ej: YPF, Shell...",
+  locationLabel: "Ubicación",
+  latitudeLabel: "Latitud",
+  longitudeLabel: "Longitud",
+  useCurrentLocation: "Usar ubicación actual",
+  locatingLabel: "Obteniendo...",
+  locationError: "No se pudo obtener la ubicación",
+  clearLocation: "Quitar",
+  openLocationInMap: "Ver ubicación en el mapa",
   notesLabel: "Notas",
   notesOptionalPlaceholder: "Notas adicionales...",
   fullTankLabel: "Tanque lleno",
+  missedRefillLabel: "Carga anterior perdida",
+  missedRefillBadge: "carga previa perdida",
   noFuelLogs: "Todavía no hay cargas registradas.",
   fuelCol: "Carga",
   distanceCol: "Distancia",
@@ -94,7 +104,7 @@ export const es = {
   importNoVehiclesBody:
     "Creá tu primer vehículo para poder importar cargas de combustible o gastos.",
   importCsvHintRefills:
-    "Columnas esperadas: `date`, `odometer` y al menos 2 de (`volume`, `unit_price`, `total_cost`). Opcionales: `full_tank`, `fuel_type` (`regular`|`premium`), `station`, `notes`",
+    "Columnas esperadas: `date`, `odometer` y al menos 2 de (`volume`, `unit_price`, `total_cost`). Opcionales: `full_tank`, `missed`, `fuel_type` (`regular`|`premium`), `station`, `latitude`, `longitude`, `notes`",
   importCsvHintExpenses:
     "Columnas esperadas: `date`, `category` (`maintenance`|`repair`|`insurance`|`tax`|`tolls`|`parking`|`other`), `amount`, `description`. Opcional: `odometer`",
   importMissingColumns: (cols: readonly string[]) =>
