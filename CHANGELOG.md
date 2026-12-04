@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.5.0](https://github.com/tehuel/siloggers/compare/v1.4.0...v1.5.0) (2026-12-04)
+
+
+### Features
+
+* add sample CSV downloads and unify import UX across apps ([5e005fe](https://github.com/tehuel/siloggers/commit/5e005feeca3adf81109893ed35027f202c2b4d01))
+* **sicarlog:** add CSV import for fuel refills and expenses ([deed076](https://github.com/tehuel/siloggers/commit/deed076d7d8803b541b0eea53b246a8ee5768315))
+* **sicarlog:** add missed refill flag, station geolocation, and cross-browser CSV time parsing ([a92d131](https://github.com/tehuel/siloggers/commit/a92d1317c922bcf03da8b42b6c4dec9bf35ba132))
+* **sicarlog:** allow importing fuel refills and expenses from CSV ([cfb125f](https://github.com/tehuel/siloggers/commit/cfb125fbb36355f06fe8e8c0307fd42689e89504))
+* **sicarlog:** track missed previous refills and station geolocation ([6f04ca2](https://github.com/tehuel/siloggers/commit/6f04ca27da08cedee5fee6dd646b0a4b02bb9836))
+
+
+### Bug Fixes
+
+* **core:** parse local CSV date-times consistently across browsers ([3058e9a](https://github.com/tehuel/siloggers/commit/3058e9ad8e6e16bd0f5ea3caad751b821aae56ca))
+
 ## [1.4.0](https://github.com/tehuel/siloggers/compare/v1.3.0...v1.4.0) (2026-12-04)
 
 
