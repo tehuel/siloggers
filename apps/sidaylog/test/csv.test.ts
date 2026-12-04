@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { entryDedupeKey, parseCsvTimestamp, parseEntriesCsv } from "../src/csv.ts";
+import {
+  entryDedupeKey,
+  parseCsvTimestamp,
+  parseEntriesCsv,
+  sampleCsvForTrackType,
+} from "../src/csv.ts";
 
 describe("parseCsvTimestamp", () => {
   test("parses ISO timestamps to canonical UTC ISO string", () => {
@@ -96,5 +101,16 @@ describe("parseEntriesCsv", () => {
     ).toBe(
       entryDedupeKey({ timestamp: "2026-01-10T09:00:00.000Z" })
     );
+  });
+
+  test("sample CSV templates parse cleanly for every track type", () => {
+    for (const type of ["habit", "numeric", "text"] as const) {
+      const sample = sampleCsvForTrackType(type);
+      const res = parseEntriesCsv(sample.content, type);
+      expect(sample.filename).toEndWith(".csv");
+      expect(res.missingTimestampColumn).toBe(false);
+      expect(res.skipped).toBe(0);
+      expect(res.entries).toHaveLength(2);
+    }
   });
 });

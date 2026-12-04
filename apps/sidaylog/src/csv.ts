@@ -1,4 +1,8 @@
-import { parseCsvRows, parseCsvTimestamp } from "@siloggers/core/csv";
+import {
+  parseCsvRows,
+  parseCsvTimestamp,
+  type CsvSample,
+} from "@siloggers/core/csv";
 import type { TrackType } from "./types.ts";
 
 export { parseCsvTimestamp };
@@ -82,4 +86,35 @@ export function entryDedupeKey(entry: {
   note?: string | null;
 }): string {
   return JSON.stringify([entry.timestamp, entry.value ?? null, entry.note ?? null]);
+}
+
+const SAMPLE_CSV_BY_TYPE: Record<TrackType, CsvSample> = {
+  habit: {
+    filename: "sidaylog-habit-ejemplo.csv",
+    content: [
+      "timestamp,note",
+      "2026-01-10T09:00:00Z,",
+      "2026-01-11T09:30:00Z,Sin falta",
+    ].join("\n"),
+  },
+  numeric: {
+    filename: "sidaylog-numeric-ejemplo.csv",
+    content: [
+      "timestamp,value,note",
+      "2026-01-10T08:00:00Z,75.4,En ayunas",
+      "2026-01-11T08:00:00Z,75.1,",
+    ].join("\n"),
+  },
+  text: {
+    filename: "sidaylog-text-ejemplo.csv",
+    content: [
+      "timestamp,note",
+      "2026-01-10T21:00:00Z,Buen día de trabajo",
+      "2026-01-11T21:30:00Z,Salí a caminar 30 minutos",
+    ].join("\n"),
+  },
+};
+
+export function sampleCsvForTrackType(type: TrackType): CsvSample {
+  return SAMPLE_CSV_BY_TYPE[type];
 }

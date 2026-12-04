@@ -1,14 +1,18 @@
 import React, { useMemo, useState } from "react";
-import { Icon, PageHeader } from "@siloggers/core/ui";
-import { parseExpensesCsv, parseRefillsCsv } from "../csv.ts";
+import { downloadCsvFile } from "@siloggers/core/csv";
+import { Icon, InlineCodeText, PageHeader } from "@siloggers/core/ui";
+import {
+  parseExpensesCsv,
+  parseRefillsCsv,
+  sampleCsvForTarget,
+  type ImportTarget,
+} from "../csv.ts";
 import {
   importExpenses,
   importRefills,
   type VehicleRecord,
 } from "../db.ts";
 import { t } from "../i18n/es.ts";
-
-type ImportTarget = "refills" | "expenses";
 
 interface ImportDataPageProps {
   vehicles: VehicleRecord[];
@@ -188,9 +192,22 @@ export function ImportDataPage({
         </div>
 
         <div className="mb-3">
-          <label htmlFor="import-file" className="form-label small fw-medium">
-            {t("importFileLabel")}
-          </label>
+          <div className="d-flex justify-content-between align-items-center mb-2">
+            <label htmlFor="import-file" className="form-label small fw-medium mb-0">
+              {t("importFileLabel")}
+            </label>
+            <button
+              type="button"
+              className="btn btn-link btn-sm text-decoration-none p-0 d-inline-flex align-items-center gap-1"
+              onClick={() => {
+                const sample = sampleCsvForTarget(target);
+                downloadCsvFile(sample.filename, sample.content);
+              }}
+            >
+              <Icon name="download" />
+              <span>{t("importDownloadSample")}</span>
+            </button>
+          </div>
           <input
             id="import-file"
             type="file"
@@ -200,15 +217,21 @@ export function ImportDataPage({
             required
           />
           <div className="form-text">
-            {target === "refills"
-              ? t("importCsvHintRefills")
-              : t("importCsvHintExpenses")}
+            <InlineCodeText
+              text={
+                target === "refills"
+                  ? t("importCsvHintRefills")
+                  : t("importCsvHintExpenses")
+              }
+            />
           </div>
 
           {csvText !== null && (
             <div className="mt-2 small">
               {headerErrors.length > 0 ? (
-                <span className="text-danger">{headerErrors.join(" ")}</span>
+                <span className="text-danger">
+                  <InlineCodeText text={headerErrors.join(" ")} />
+                </span>
               ) : validCount === 0 ? (
                 <span className="text-danger">{t("importNoValidRows")}</span>
               ) : (

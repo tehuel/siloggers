@@ -4,6 +4,7 @@ import {
   parseExpensesCsv,
   parseRefillsCsv,
   refillDedupeKey,
+  sampleCsvForTarget,
 } from "../src/csv.ts";
 
 describe("parseRefillsCsv", () => {
@@ -205,5 +206,22 @@ describe("parseExpensesCsv", () => {
         description: "Aceite",
       })
     );
+  });
+
+  test("sample CSV templates parse cleanly with zero skipped rows", () => {
+    const refillsSample = sampleCsvForTarget("refills");
+    const refills = parseRefillsCsv(refillsSample.content);
+    expect(refillsSample.filename).toEndWith(".csv");
+    expect(refills.missingColumns).toEqual([]);
+    expect(refills.missingPricingColumns).toBe(false);
+    expect(refills.skipped).toBe(0);
+    expect(refills.entries).toHaveLength(2);
+
+    const expensesSample = sampleCsvForTarget("expenses");
+    const expenses = parseExpensesCsv(expensesSample.content);
+    expect(expensesSample.filename).toEndWith(".csv");
+    expect(expenses.missingColumns).toEqual([]);
+    expect(expenses.skipped).toBe(0);
+    expect(expenses.entries).toHaveLength(2);
   });
 });

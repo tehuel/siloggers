@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Icon, PageHeader } from "@siloggers/core/ui";
-import { parseEntriesCsv } from "../csv.ts";
+import { downloadCsvFile } from "@siloggers/core/csv";
+import { Icon, InlineCodeText, PageHeader } from "@siloggers/core/ui";
+import { parseEntriesCsv, sampleCsvForTrackType } from "../csv.ts";
 import { importTrackEntries, localDb } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { getTrackTypeLabel, type TrackType } from "../types.ts";
@@ -131,9 +132,22 @@ export function ImportEntriesPage({ onToast }: ImportEntriesPageProps) {
         </div>
 
         <div className="mb-3">
-          <label htmlFor="import-file" className="form-label small fw-medium">
-            {t("importFileLabel")}
-          </label>
+          <div className="d-flex justify-content-between align-items-center mb-2">
+            <label htmlFor="import-file" className="form-label small fw-medium mb-0">
+              {t("importFileLabel")}
+            </label>
+            <button
+              type="button"
+              className="btn btn-link btn-sm text-decoration-none p-0 d-inline-flex align-items-center gap-1"
+              onClick={() => {
+                const sample = sampleCsvForTrackType(selectedTrack.type);
+                downloadCsvFile(sample.filename, sample.content);
+              }}
+            >
+              <Icon name="download" />
+              <span>{t("importDownloadSample")}</span>
+            </button>
+          </div>
           <input
             id="import-file"
             type="file"
@@ -142,12 +156,16 @@ export function ImportEntriesPage({ onToast }: ImportEntriesPageProps) {
             onChange={(e) => void handleFileChange(e)}
             required
           />
-          <div className="form-text">{csvHintForType(selectedTrack.type)}</div>
+          <div className="form-text">
+            <InlineCodeText text={csvHintForType(selectedTrack.type)} />
+          </div>
 
           {parsed && (
             <div className="mt-2 small">
               {parsed.missingTimestampColumn ? (
-                <span className="text-danger">{t("importMissingTimestamp")}</span>
+                <span className="text-danger">
+                  <InlineCodeText text={t("importMissingTimestamp")} />
+                </span>
               ) : parsed.entries.length === 0 ? (
                 <span className="text-danger">{t("importNoValidRows")}</span>
               ) : (
@@ -164,7 +182,7 @@ export function ImportEntriesPage({ onToast }: ImportEntriesPageProps) {
 
         <div className="d-flex justify-content-end align-items-center gap-2">
           <a
-            href="#/"
+            href="#/settings"
             className="btn btn-link text-secondary text-decoration-none"
           >
             {t("cancel")}

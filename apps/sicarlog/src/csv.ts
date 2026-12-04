@@ -2,6 +2,7 @@ import {
   parseCsvDateOnly,
   parseCsvRows,
   parseCsvTimestamp,
+  type CsvSample,
 } from "@siloggers/core/csv";
 import {
   EXPENSE_CATEGORIES,
@@ -342,4 +343,29 @@ export function expenseDedupeKey(expense: {
     expense.odometer ?? null,
     expense.description,
   ]);
+}
+
+export type ImportTarget = "refills" | "expenses";
+
+const SAMPLE_CSV_BY_TARGET: Record<ImportTarget, CsvSample> = {
+  refills: {
+    filename: "sicarlog-combustible-ejemplo.csv",
+    content: [
+      "date,odometer,volume,unit_price,total_cost,full_tank,fuel_type,station,notes",
+      "2026-01-10T10:30:00Z,45200,42.5,,63750,true,regular,YPF,Viaje en ruta",
+      "2026-01-25T18:15:00Z,45780,38,1550,,true,premium,Shell,",
+    ].join("\n"),
+  },
+  expenses: {
+    filename: "sicarlog-gastos-ejemplo.csv",
+    content: [
+      "date,category,amount,description,odometer",
+      "2026-01-15,maintenance,85000,Cambio de aceite y filtros,45300",
+      "2026-02-01,insurance,42000,Seguro mensual,",
+    ].join("\n"),
+  },
+};
+
+export function sampleCsvForTarget(target: ImportTarget): CsvSample {
+  return SAMPLE_CSV_BY_TARGET[target];
 }

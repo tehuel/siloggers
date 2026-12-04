@@ -204,6 +204,23 @@ export function Icon({
   );
 }
 
+export function InlineCodeText({ text }: { text: string }) {
+  const parts = text.split(/(`[^`]+`)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith("`") && part.endsWith("`") ? (
+          <code key={i} className="font-monospace text-reset">
+            {part.slice(1, -1)}
+          </code>
+        ) : (
+          <React.Fragment key={i}>{part}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
+
 export interface AuthGateProps {
   appName: string;
   authChecked: boolean;

@@ -62,20 +62,14 @@ export const es = {
   chartRangeLabel: "Período",
   chartModeLabel: "Tipo de gráfico",
   chartOptionsLabel: "Opciones del gráfico",
-  importCsv: "Importar",
   importEntriesTitle: "Importar entradas",
   importTrackLabel: "Track",
-  importFileLabel: "Archivo CSV",
-  importCsvHintHabit: "Columnas esperadas: timestamp, note (opcional)",
-  importCsvHintNumeric: "Columnas esperadas: timestamp, value, note (opcional)",
-  importCsvHintText: "Columnas esperadas: timestamp, note",
-  importMissingTimestamp: 'El archivo debe incluir una columna "timestamp".',
-  importNoValidRows: "No se encontraron filas válidas para este track.",
+  importCsvHintHabit: "Columnas esperadas: `timestamp`, `note` (opcional)",
+  importCsvHintNumeric: "Columnas esperadas: `timestamp`, `value`, `note` (opcional)",
+  importCsvHintText: "Columnas esperadas: `timestamp`, `note`",
+  importMissingTimestamp: "El archivo debe incluir una columna `timestamp`.",
   importSummaryReady: (count: number) =>
     count === 1 ? "1 entrada lista" : `${count} entradas listas`,
-  importSummarySkipped: (count: number) =>
-    count === 1 ? "1 fila inválida omitida" : `${count} filas inválidas omitidas`,
-  importSubmit: "Importar",
   importResultToast: (imported: number, duplicates: number) => {
     const base =
       imported === 1 ? "1 entrada importada" : `${imported} entradas importadas`;
