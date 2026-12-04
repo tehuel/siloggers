@@ -1,4 +1,11 @@
+import {
+  parseCsvRows,
+  parseCsvTimestamp,
+  type CsvSample,
+} from "@siloggers/core/csv";
 import type { TrackType } from "./types.ts";
+
+export { parseCsvTimestamp };
 
 export interface ParsedCsvEntry {
   timestamp: string;
@@ -10,89 +17,6 @@ export interface CsvParseResult {
   entries: ParsedCsvEntry[];
   skipped: number;
   missingTimestampColumn: boolean;
-}
-
-const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-/**
- * Parses a timestamp cell into a canonical ISO-8601 UTC string.
- * Date-only values (`YYYY-MM-DD`) are interpreted at local noon so
- * negative UTC offsets do not shift them to the previous calendar day.
- */
-export function parseCsvTimestamp(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-
-  const dateOnly = DATE_ONLY_RE.exec(trimmed);
-  if (dateOnly) {
-    const year = Number(dateOnly[1]);
-    const month = Number(dateOnly[2]);
-    const day = Number(dateOnly[3]);
-    const date = new Date(year, month - 1, day, 12, 0, 0, 0);
-    if (
-      date.getFullYear() !== year ||
-      date.getMonth() !== month - 1 ||
-      date.getDate() !== day
-    ) {
-      return null;
-    }
-    return date.toISOString();
-  }
-
-  const date = new Date(trimmed);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString();
-}
-
-/**
- * Splits RFC-4180 CSV text into rows of cells, supporting quoted fields,
- * escaped double quotes (`""`), and embedded newlines.
- */
-function parseCsvRows(text: string): string[][] {
-  const input = text.startsWith("\uFEFF") ? text.slice(1) : text;
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < input.length; i++) {
-    const ch = input[i]!;
-    if (inQuotes) {
-      if (ch === '"') {
-        if (input[i + 1] === '"') {
-          cell += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        cell += ch;
-      }
-      continue;
-    }
-
-    if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === ",") {
-      row.push(cell);
-      cell = "";
-    } else if (ch === "\r" || ch === "\n") {
-      if (ch === "\r" && input[i + 1] === "\n") i++;
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = "";
-    } else {
-      cell += ch;
-    }
-  }
-
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell);
-    rows.push(row);
-  }
-
-  return rows.filter((r) => r.some((c) => c.trim().length > 0));
 }
 
 /**
@@ -162,4 +86,35 @@ export function entryDedupeKey(entry: {
   note?: string | null;
 }): string {
   return JSON.stringify([entry.timestamp, entry.value ?? null, entry.note ?? null]);
+}
+
+const SAMPLE_CSV_BY_TYPE: Record<TrackType, CsvSample> = {
+  habit: {
+    filename: "sidaylog-habit-ejemplo.csv",
+    content: [
+      "timestamp,note",
+      "2026-01-10T09:00:00Z,",
+      "2026-01-11T09:30:00Z,Sin falta",
+    ].join("\n"),
+  },
+  numeric: {
+    filename: "sidaylog-numeric-ejemplo.csv",
+    content: [
+      "timestamp,value,note",
+      "2026-01-10T08:00:00Z,75.4,En ayunas",
+      "2026-01-11T08:00:00Z,75.1,",
+    ].join("\n"),
+  },
+  text: {
+    filename: "sidaylog-text-ejemplo.csv",
+    content: [
+      "timestamp,note",
+      "2026-01-10T21:00:00Z,Buen día de trabajo",
+      "2026-01-11T21:30:00Z,Salí a caminar 30 minutos",
+    ].join("\n"),
+  },
+};
+
+export function sampleCsvForTrackType(type: TrackType): CsvSample {
+  return SAMPLE_CSV_BY_TYPE[type];
 }

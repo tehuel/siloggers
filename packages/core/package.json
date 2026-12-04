@@ -10,7 +10,8 @@
     "./webhooks": "./src/webhooks.ts",
     "./i18n": "./src/i18n.ts",
     "./hooks": "./src/hooks.ts",
-    "./ui": "./src/ui.tsx"
+    "./ui": "./src/ui.tsx",
+    "./csv": "./src/csv.ts"
   },
   "scripts": {
     "test": "bun test test/",

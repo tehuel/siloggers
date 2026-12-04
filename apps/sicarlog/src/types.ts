@@ -10,6 +10,7 @@ export const PAGES = [
   "stats",
   "vehicles",
   "add-vehicle",
+  "import",
   "settings",
 ] as const;
 
@@ -146,6 +147,9 @@ export function parseRoute(hash: string = window.location.hash): HashRoute {
       return { page: "add-vehicle", editId: decodeURIComponent(second) };
     }
     return { page: "vehicles" };
+  }
+  if (resource === "import") {
+    return { page: "import" };
   }
   if (resource === "settings") {
     return { page: "settings" };

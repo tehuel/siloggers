@@ -45,6 +45,13 @@ export const commonEs = {
   deleteAction: "Eliminar",
   confirmTitle: "Confirmar",
   exportJson: "Exportar JSON",
+  importCsv: "Importar",
+  importFileLabel: "Archivo CSV",
+  importDownloadSample: "Descargar ejemplo",
+  importSubmit: "Importar",
+  importNoValidRows: "No se encontraron filas válidas para importar.",
+  importSummarySkipped: (count: number) =>
+    count === 1 ? "1 fila inválida omitida" : `${count} filas inválidas omitidas`,
   switchToLight: "Tema claro",
   switchToDark: "Tema oscuro",
   webhook: "Webhook",

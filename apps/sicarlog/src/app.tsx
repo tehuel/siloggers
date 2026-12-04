@@ -6,6 +6,7 @@ import { useAuthSync, useDocumentTitle, useTheme } from "@siloggers/core/hooks";
 import {
   AuthGate,
   ConfirmModal,
+  Icon,
   Navbar,
   SettingsPage,
   Toast,
@@ -39,6 +40,7 @@ import { AddVehiclePage } from "./pages/AddVehiclePage.tsx";
 import { AddWebhookPage } from "./pages/AddWebhookPage.tsx";
 import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
+import { ImportDataPage } from "./pages/ImportDataPage.tsx";
 import { StatsPage } from "./pages/StatsPage.tsx";
 import { VehicleListPage } from "./pages/VehicleListPage.tsx";
 
@@ -76,7 +78,8 @@ export function SicarlogApp() {
       vehicles &&
       vehicles.length === 0 &&
       page !== "add-vehicle" &&
-      page !== "settings"
+      page !== "settings" &&
+      page !== "import"
     ) {
       window.location.replace("#/vehicles/new");
     }
@@ -167,6 +170,8 @@ export function SicarlogApp() {
         return t("vehiclesHeading");
       case "add-vehicle":
         return editId ? t("editVehicleTitle") : t("newVehicleTitle");
+      case "import":
+        return t("importCsv");
       case "settings":
         return t("settings");
     }
@@ -287,6 +292,15 @@ export function SicarlogApp() {
             />
           )}
 
+          {page === "import" && (
+            <ImportDataPage
+              vehicles={vehicleList}
+              activeVehicleId={activeVehicleId}
+              onSelectVehicle={selectVehicle}
+              onToast={showToast}
+            />
+          )}
+
           {page === "settings" && (
             <SettingsPage
               appName={t("appName")}
@@ -300,6 +314,21 @@ export function SicarlogApp() {
               onChangeTheme={setTheme}
               onExport={exportAllData}
               onLogout={() => void logout()}
+              dataActions={
+                <a
+                  href="#/import"
+                  className="list-group-item list-group-item-action border-0 p-3 d-flex justify-content-between align-items-center gap-3 text-decoration-none"
+                >
+                  <span className="d-inline-flex align-items-center gap-2">
+                    <Icon name="upload" className="text-body-secondary" />
+                    <span>{t("importCsv")}</span>
+                  </span>
+                  <Icon
+                    name="chevron-right"
+                    className="text-body-secondary small"
+                  />
+                </a>
+              }
             />
           )}
         </div>

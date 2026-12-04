@@ -85,6 +85,44 @@ export const es = {
   webhookDefaultsHeading: "Valores por defecto (opcional)",
   webhookCreatedToast: "Webhook creado",
   webhookDeletedToast: "Webhook eliminado",
+  importDataTitle: "Importar datos",
+  importVehicleLabel: "Vehículo",
+  importTypeLabel: "Tipo de datos",
+  importTypeRefills: "Cargas de combustible",
+  importTypeExpenses: "Gastos",
+  importNoVehiclesTitle: "Todavía no tenés vehículos",
+  importNoVehiclesBody:
+    "Creá tu primer vehículo para poder importar cargas de combustible o gastos.",
+  importCsvHintRefills:
+    "Columnas esperadas: `date`, `odometer` y al menos 2 de (`volume`, `unit_price`, `total_cost`). Opcionales: `full_tank`, `fuel_type` (`regular`|`premium`), `station`, `notes`",
+  importCsvHintExpenses:
+    "Columnas esperadas: `date`, `category` (`maintenance`|`repair`|`insurance`|`tax`|`tolls`|`parking`|`other`), `amount`, `description`. Opcional: `odometer`",
+  importMissingColumns: (cols: readonly string[]) =>
+    cols.length === 1
+      ? `Falta la columna requerida: \`${cols[0]}\`.`
+      : `Faltan columnas requeridas: ${cols.map((c) => `\`${c}\``).join(", ")}.`,
+  importMissingPricingColumns:
+    "Debe incluir al menos 2 de las columnas: `volume`, `unit_price`, `total_cost`.",
+  importSummaryRefillsReady: (count: number) =>
+    count === 1 ? "1 carga lista" : `${count} cargas listas`,
+  importSummaryExpensesReady: (count: number) =>
+    count === 1 ? "1 gasto listo" : `${count} gastos listos`,
+  importRefillsResultToast: (imported: number, duplicates: number) => {
+    const base =
+      imported === 1 ? "1 carga importada" : `${imported} cargas importadas`;
+    if (duplicates === 0) return base;
+    const dupLabel =
+      duplicates === 1 ? "1 duplicada omitida" : `${duplicates} duplicadas omitidas`;
+    return `${base} (${dupLabel})`;
+  },
+  importExpensesResultToast: (imported: number, duplicates: number) => {
+    const base =
+      imported === 1 ? "1 gasto importado" : `${imported} gastos importados`;
+    if (duplicates === 0) return base;
+    const dupLabel =
+      duplicates === 1 ? "1 duplicado omitido" : `${duplicates} duplicados omitidos`;
+    return `${base} (${dupLabel})`;
+  },
 } as const;
 
 export const t = createTranslator(es);
