@@ -933,6 +933,58 @@ export function ColorDot({ color, size = "0.625rem" }: ColorDotProps) {
   );
 }
 
+export interface OptionGroupItem<T extends string> {
+  value: T;
+  content: React.ReactNode;
+  title?: string;
+  ariaLabel?: string;
+}
+
+export interface OptionGroupProps<T extends string> {
+  label: string;
+  value: T;
+  options: readonly OptionGroupItem<T>[];
+  onChange: (value: T) => void;
+}
+
+export function OptionGroup<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: OptionGroupProps<T>) {
+  return (
+    <div className="mb-3">
+      <label className="form-label small fw-medium d-block">{label}</label>
+      <div className="overflow-x-auto">
+        <div
+          className="btn-group align-top"
+          style={{ minWidth: "100%" }}
+          role="group"
+          aria-label={label}
+        >
+          {options.map((opt) => {
+            const active = value === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                className={`btn ${active ? "btn-secondary" : "btn-outline-secondary"} d-flex align-items-center justify-content-center gap-2 px-2 py-2 text-nowrap`}
+                aria-pressed={active}
+                title={opt.title}
+                aria-label={opt.ariaLabel}
+                onClick={() => onChange(opt.value)}
+              >
+                {opt.content}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export interface ColorPickerProps {
   value: string | null;
   onChange: (color: string | null) => void;
@@ -943,64 +995,39 @@ export interface ColorPickerProps {
 export function ColorPicker({
   value,
   onChange,
-  name = "color",
   label = commonT("colorLabel"),
 }: ColorPickerProps) {
-  const idPrefix = useId();
-  const noneId = `${idPrefix}-none`;
+  const options: OptionGroupItem<string>[] = [
+    {
+      value: "",
+      title: commonT("colorNone"),
+      ariaLabel: commonT("colorNone"),
+      content: <Icon name="slash-circle" />,
+    },
+    ...COLOR_PALETTE.map((c) => ({
+      value: c.value,
+      title: c.label,
+      ariaLabel: c.label,
+      content: (
+        <span
+          className="rounded-circle d-inline-block"
+          style={{
+            width: "1rem",
+            height: "1rem",
+            backgroundColor: c.value,
+          }}
+        />
+      ),
+    })),
+  ];
 
   return (
-    <div className="mb-3">
-      <label className="form-label small fw-medium d-block">{label}</label>
-      <div className="btn-group w-100" role="group" aria-label={label}>
-        <input
-          type="radio"
-          className="btn-check"
-          name={name}
-          id={noneId}
-          value=""
-          checked={value === null}
-          onChange={() => onChange(null)}
-        />
-        <label
-          className="btn btn-outline-secondary d-flex align-items-center justify-content-center py-2"
-          htmlFor={noneId}
-          title={commonT("colorNone")}
-        >
-          <Icon name="slash-circle" />
-        </label>
-        {COLOR_PALETTE.map((c) => {
-          const inputId = `${idPrefix}-${c.value.slice(1)}`;
-          return (
-            <React.Fragment key={c.value}>
-              <input
-                type="radio"
-                className="btn-check"
-                name={name}
-                id={inputId}
-                value={c.value}
-                checked={value === c.value}
-                onChange={() => onChange(c.value)}
-              />
-              <label
-                className="btn btn-outline-secondary d-flex align-items-center justify-content-center py-2"
-                htmlFor={inputId}
-                title={c.label}
-              >
-                <span
-                  className="rounded-circle d-inline-block"
-                  style={{
-                    width: "1rem",
-                    height: "1rem",
-                    backgroundColor: c.value,
-                  }}
-                />
-              </label>
-            </React.Fragment>
-          );
-        })}
-      </div>
-    </div>
+    <OptionGroup
+      label={label}
+      value={value ?? ""}
+      options={options}
+      onChange={(next) => onChange(next || null)}
+    />
   );
 }
 
