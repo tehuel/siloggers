@@ -22,6 +22,7 @@
 - **Conventional Commits**: Use Conventional Commit prefixes (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`) so automated releases (`release-please`) and changelogs work cleanly.
 - **Atomic Commits**: Every commit must be an isolated change with a single purpose and a single "why" (never bundle unrelated refactors, features, or fixes into one commit).
 - **Explain the Why**: Every commit message must focus on *why* the change is needed—the problem, motivation, or trade-off—rather than describing what files or parts of the app changed (a body is optional when the subject line is enough).
+- **PR Descriptions**: Keep PR bodies concise with just the description of changes—omit boilerplate headings like `## Summary` and skip verification/test sections.
 
 ## UI & Visual Design
 
