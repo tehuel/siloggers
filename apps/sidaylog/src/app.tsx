@@ -1,7 +1,8 @@
 import "./theme.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { useAuthSync, useTheme } from "@siloggers/core/hooks";
+import { useLiveQuery } from "dexie-react-hooks";
+import { useAuthSync, useDocumentTitle, useTheme } from "@siloggers/core/hooks";
 import {
   AuthGate,
   Icon,
@@ -16,7 +17,7 @@ import { ImportEntriesPage } from "./pages/ImportEntriesPage.tsx";
 import { LogEntryPage } from "./pages/LogEntryPage.tsx";
 import { TrackDetail } from "./pages/TrackDetail.tsx";
 import { TrackFormPage } from "./pages/TrackFormPage.tsx";
-import { exportAllData, syncTables, syncWithServer } from "./db.ts";
+import { exportAllData, localDb, syncTables, syncWithServer } from "./db.ts";
 import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { t } from "./i18n/es.ts";
 
@@ -34,6 +35,37 @@ export function SidaylogApp() {
   const { theme, setTheme } = useTheme();
   const route = useHashRoute();
   const { message: toastMessage, showToast, dismissToast } = useToast();
+
+  const routeTrackId = "trackId" in route ? route.trackId : null;
+  const activeTrack = useLiveQuery(
+    async () => (routeTrackId ? localDb.tracks.get(routeTrackId) : undefined),
+    [routeTrackId]
+  );
+
+  const pageTitle = (() => {
+    if (!user) return undefined;
+    const withTrack = (prefix: string) =>
+      activeTrack ? `${prefix} ${activeTrack.name}` : prefix;
+    switch (route.page) {
+      case "dashboard":
+        return undefined;
+      case "new-track":
+        return t("createTrackTitle");
+      case "import":
+        return t("importCsv");
+      case "settings":
+        return t("settings");
+      case "track":
+        return activeTrack?.name;
+      case "edit-track":
+        return withTrack(t("editTrack"));
+      case "new-entry":
+        return withTrack(t("logAction"));
+      case "new-webhook":
+        return withTrack(t("webhook"));
+    }
+  })();
+  useDocumentTitle(t("appName"), pageTitle);
 
   if (!user) {
     return (
