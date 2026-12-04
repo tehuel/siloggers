@@ -1,6 +1,12 @@
 import Dexie, { type Table } from "dexie";
 import { createSync, generateId, type SyncRecord } from "@siloggers/core/sync";
 import { generateWebhookToken } from "@siloggers/core/webhooks";
+import {
+  expenseDedupeKey,
+  refillDedupeKey,
+  type ParsedCsvExpense,
+  type ParsedCsvRefill,
+} from "./csv.ts";
 import type {
   ConsumptionUnit,
   ExpenseCategory,
@@ -319,6 +325,122 @@ export async function deleteExpense(id: string): Promise<void> {
     synced: 0,
   });
   void syncWithServer();
+}
+
+export interface ImportResult {
+  imported: number;
+  duplicates: number;
+}
+
+export async function importRefills(
+  vehicleId: string,
+  entries: readonly ParsedCsvRefill[]
+): Promise<ImportResult> {
+  if (entries.length === 0) return { imported: 0, duplicates: 0 };
+
+  const now = Date.now();
+  const toInsert: RefillRecord[] = [];
+  let duplicates = 0;
+
+  await localDb.transaction("rw", localDb.vehicles, localDb.refills, async () => {
+    const vehicle = await localDb.vehicles.get(vehicleId);
+    if (!vehicle || vehicle.deleted === 1) return;
+
+    const existing = await localDb.refills
+      .where("vehicle_id")
+      .equals(vehicleId)
+      .filter((r) => r.deleted === 0)
+      .toArray();
+    const seen = new Set(existing.map(refillDedupeKey));
+
+    for (const item of entries) {
+      const key = refillDedupeKey(item);
+      if (seen.has(key)) {
+        duplicates++;
+        continue;
+      }
+      seen.add(key);
+      toInsert.push({
+        id: generateId(),
+        vehicle_id: vehicleId,
+        date: item.date,
+        odometer: item.odometer,
+        volume: item.volume,
+        total_cost: item.total_cost,
+        full_tank: item.full_tank,
+        fuel_type: item.fuel_type,
+        station: item.station,
+        notes: item.notes,
+        updated_at: now,
+        deleted: 0,
+        synced: 0,
+      });
+    }
+
+    if (toInsert.length > 0) {
+      await localDb.refills.bulkPut(toInsert);
+    }
+  });
+
+  if (toInsert.length > 0) {
+    void syncWithServer();
+  }
+
+  return { imported: toInsert.length, duplicates };
+}
+
+export async function importExpenses(
+  vehicleId: string,
+  entries: readonly ParsedCsvExpense[]
+): Promise<ImportResult> {
+  if (entries.length === 0) return { imported: 0, duplicates: 0 };
+
+  const now = Date.now();
+  const toInsert: ExpenseRecord[] = [];
+  let duplicates = 0;
+
+  await localDb.transaction("rw", localDb.vehicles, localDb.expenses, async () => {
+    const vehicle = await localDb.vehicles.get(vehicleId);
+    if (!vehicle || vehicle.deleted === 1) return;
+
+    const existing = await localDb.expenses
+      .where("vehicle_id")
+      .equals(vehicleId)
+      .filter((e) => e.deleted === 0)
+      .toArray();
+    const seen = new Set(existing.map(expenseDedupeKey));
+
+    for (const item of entries) {
+      const key = expenseDedupeKey(item);
+      if (seen.has(key)) {
+        duplicates++;
+        continue;
+      }
+      seen.add(key);
+      toInsert.push({
+        id: generateId(),
+        vehicle_id: vehicleId,
+        date: item.date,
+        category: item.category,
+        amount: item.amount,
+        odometer: item.odometer,
+        description: item.description,
+        updated_at: now,
+        deleted: 0,
+        synced: 0,
+      });
+    }
+
+    if (toInsert.length > 0) {
+      await localDb.expenses.bulkPut(toInsert);
+    }
+  });
+
+  if (toInsert.length > 0) {
+    void syncWithServer();
+  }
+
+  return { imported: toInsert.length, duplicates };
 }
 
 export interface VehicleWithHistory extends VehicleRecord {

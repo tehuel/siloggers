@@ -85,6 +85,50 @@ export const es = {
   webhookDefaultsHeading: "Valores por defecto (opcional)",
   webhookCreatedToast: "Webhook creado",
   webhookDeletedToast: "Webhook eliminado",
+  importCsv: "Importar",
+  importDataTitle: "Importar datos",
+  importVehicleLabel: "Vehículo",
+  importTypeLabel: "Tipo de datos",
+  importTypeRefills: "Cargas de combustible",
+  importTypeExpenses: "Gastos",
+  importFileLabel: "Archivo CSV",
+  importNoVehiclesTitle: "Todavía no tenés vehículos",
+  importNoVehiclesBody:
+    "Creá tu primer vehículo para poder importar cargas de combustible o gastos.",
+  importCsvHintRefills:
+    "Columnas: date, odometer y al menos 2 de (volume, unit_price, total_cost). Opcionales: full_tank, fuel_type (regular|premium), station, notes",
+  importCsvHintExpenses:
+    "Columnas: date, category (maintenance|repair|insurance|tax|tolls|parking|other), amount, description. Opcional: odometer",
+  importMissingColumns: (cols: readonly string[]) =>
+    cols.length === 1
+      ? `Falta la columna requerida: ${cols[0]}.`
+      : `Faltan columnas requeridas: ${cols.join(", ")}.`,
+  importMissingPricingColumns:
+    "Debe incluir al menos 2 de las columnas: volume, unit_price, total_cost.",
+  importNoValidRows: "No se encontraron filas válidas para importar.",
+  importSummaryRefillsReady: (count: number) =>
+    count === 1 ? "1 carga lista" : `${count} cargas listas`,
+  importSummaryExpensesReady: (count: number) =>
+    count === 1 ? "1 gasto listo" : `${count} gastos listos`,
+  importSummarySkipped: (count: number) =>
+    count === 1 ? "1 fila inválida omitida" : `${count} filas inválidas omitidas`,
+  importSubmit: "Importar",
+  importRefillsResultToast: (imported: number, duplicates: number) => {
+    const base =
+      imported === 1 ? "1 carga importada" : `${imported} cargas importadas`;
+    if (duplicates === 0) return base;
+    const dupLabel =
+      duplicates === 1 ? "1 duplicada omitida" : `${duplicates} duplicadas omitidas`;
+    return `${base} (${dupLabel})`;
+  },
+  importExpensesResultToast: (imported: number, duplicates: number) => {
+    const base =
+      imported === 1 ? "1 gasto importado" : `${imported} gastos importados`;
+    if (duplicates === 0) return base;
+    const dupLabel =
+      duplicates === 1 ? "1 duplicado omitido" : `${duplicates} duplicados omitidos`;
+    return `${base} (${dupLabel})`;
+  },
 } as const;
 
 export const t = createTranslator(es);
