@@ -1,5 +1,10 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
 
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 :root,
 [data-bs-theme="light"] {
   --bs-primary: #0f766e;
