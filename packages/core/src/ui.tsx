@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useClickOutside, useEscapeKey } from "./hooks.ts";
+import { version as DEFAULT_APP_VERSION } from "../../../package.json";
+import { useEscapeKey, type Theme } from "./hooks.ts";
 import { commonT } from "./i18n.ts";
 
 export type IconName =
@@ -27,7 +28,8 @@ export type IconName =
   | "three-dots-vertical"
   | "cloud-check"
   | "cloud-arrow-up"
-  | "cloud-slash";
+  | "cloud-slash"
+  | "gear";
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   activity: (
@@ -168,6 +170,12 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
       <path d="m13.646 14.354-12-12 .708-.708 12 12z" />
     </>
   ),
+  gear: (
+    <>
+      <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0" />
+      <path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z" />
+    </>
+  ),
 };
 
 export function Icon({
@@ -236,43 +244,60 @@ export function AuthGate({ appName, authChecked, onRetry }: AuthGateProps) {
 export interface NavbarProps {
   appName: string;
   brandHref?: string;
-  user: string;
+  settingsHref?: string;
   isOnline: boolean;
   isSyncing: boolean;
   unsyncedCount: number;
-  theme: "dark" | "light";
   onTriggerSync: () => void;
-  onToggleTheme: () => void;
-  onLogout: () => void;
   children?: React.ReactNode;
+}
+
+function getSyncLabel(
+  isOnline: boolean,
+  isSyncing: boolean,
+  unsyncedCount: number
+): string {
+  if (isSyncing) return commonT("syncing");
+  if (!isOnline) return commonT("offline", unsyncedCount);
+  if (unsyncedCount > 0) return commonT("unsynced", unsyncedCount);
+  return commonT("synced");
+}
+
+function SyncIcon({
+  isOnline,
+  isSyncing,
+  unsyncedCount,
+}: {
+  isOnline: boolean;
+  isSyncing: boolean;
+  unsyncedCount: number;
+}) {
+  if (isSyncing) {
+    return (
+      <span
+        className="spinner-border spinner-border-sm"
+        role="status"
+        aria-hidden="true"
+      />
+    );
+  }
+  if (!isOnline) return <Icon name="cloud-slash" />;
+  if (unsyncedCount > 0) return <Icon name="cloud-arrow-up" />;
+  return <Icon name="cloud-check" />;
 }
 
 export function Navbar({
   appName,
   brandHref = "#/",
-  user,
+  settingsHref = "#/settings",
   isOnline,
   isSyncing,
   unsyncedCount,
-  theme,
   onTriggerSync,
-  onToggleTheme,
-  onLogout,
   children,
 }: NavbarProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useClickOutside(menuRef, menuOpen, () => setMenuOpen(false));
-  useEscapeKey(menuOpen, () => setMenuOpen(false));
-
-  const syncLabel = isSyncing
-    ? commonT("syncing")
-    : !isOnline
-      ? commonT("offline", unsyncedCount)
-      : unsyncedCount > 0
-        ? commonT("unsynced", unsyncedCount)
-        : commonT("synced");
+  const showSync = isSyncing || !isOnline || unsyncedCount > 0;
+  const syncLabel = getSyncLabel(isOnline, isSyncing, unsyncedCount);
 
   return (
     <nav className="navbar navbar-expand bg-body border-0 app-navbar">
@@ -280,9 +305,10 @@ export function Navbar({
         <a
           href={brandHref}
           className="navbar-brand fw-semibold d-flex align-items-center gap-2 text-decoration-none"
+          aria-label={appName}
         >
           <img src="/icon.svg" alt="" width={24} height={24} className="rounded-2" />
-          {appName}
+          <span className="d-none d-sm-inline">{appName}</span>
         </a>
 
         <div className="d-flex align-items-center gap-2">
@@ -291,79 +317,36 @@ export function Navbar({
             className="btn btn-sm btn-link text-decoration-none text-body-secondary d-inline-flex align-items-center gap-1 text-nowrap px-2"
             title={`${syncLabel} · ${commonT("syncNow")}`}
             aria-label={syncLabel}
-            onClick={onTriggerSync}
+            aria-hidden={!showSync}
+            tabIndex={showSync ? 0 : -1}
+            style={{
+              opacity: showSync ? 1 : 0,
+              visibility: showSync ? "visible" : "hidden",
+              pointerEvents: showSync ? "auto" : "none",
+              transition: "opacity 0.25s ease, visibility 0.25s ease",
+            }}
+            onClick={() => {
+              if (showSync) onTriggerSync();
+            }}
           >
-            {isSyncing ? (
-              <span
-                className="spinner-border spinner-border-sm"
-                role="status"
-                aria-hidden="true"
-              />
-            ) : !isOnline ? (
-              <Icon name="cloud-slash" />
-            ) : unsyncedCount > 0 ? (
-              <Icon name="cloud-arrow-up" />
-            ) : (
-              <Icon name="cloud-check" />
-            )}
-            {!isSyncing && unsyncedCount > 0 && (
-              <span className="d-sm-none">{unsyncedCount}</span>
-            )}
-            <span className="d-none d-sm-inline">{syncLabel}</span>
+            <SyncIcon
+              isOnline={isOnline}
+              isSyncing={isSyncing}
+              unsyncedCount={unsyncedCount}
+            />
+            {!isSyncing && unsyncedCount > 0 && <span>{unsyncedCount}</span>}
           </button>
 
           {children}
 
-          <div className="dropdown" ref={menuRef}>
-            <button
-              type="button"
-              className="btn btn-sm btn-link text-decoration-none text-body-secondary dropdown-toggle d-flex align-items-center gap-2 px-2"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((prev) => !prev)}
-            >
-              <Icon name="person-circle" />
-              <span>{user}</span>
-            </button>
-
-            {menuOpen && (
-              <ul
-                className="dropdown-menu dropdown-menu-end show shadow-sm border mt-2"
-                data-bs-popper="static"
-              >
-                <li>
-                  <button
-                    type="button"
-                    className="dropdown-item text-body-secondary d-flex align-items-center gap-2"
-                    onClick={() => {
-                      onToggleTheme();
-                      setMenuOpen(false);
-                    }}
-                  >
-                    <Icon name="circle-half" />
-                    <span>
-                      {theme === "dark" ? commonT("switchToLight") : commonT("switchToDark")}
-                    </span>
-                  </button>
-                </li>
-                <li>
-                  <hr className="dropdown-divider" />
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    className="dropdown-item text-body-secondary d-flex align-items-center gap-2"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onLogout();
-                    }}
-                  >
-                    <Icon name="box-arrow-right" />
-                    <span>{commonT("logout")}</span>
-                  </button>
-                </li>
-              </ul>
-            )}
-          </div>
+          <a
+            href={settingsHref}
+            className="btn btn-sm btn-link text-decoration-none text-body-secondary d-inline-flex align-items-center px-2"
+            title={commonT("settings")}
+            aria-label={commonT("settings")}
+          >
+            <Icon name="gear" />
+          </a>
         </div>
       </div>
     </nav>
@@ -1004,19 +987,40 @@ export function ColorPicker({
   );
 }
 
-export interface FooterProps {
+export interface SettingsPageProps {
   appName: string;
+  version?: string;
+  user: string;
+  isOnline: boolean;
+  isSyncing: boolean;
+  unsyncedCount: number;
+  theme: Theme;
   exportPrefix: string;
+  onTriggerSync: () => void;
+  onChangeTheme: (theme: Theme) => void;
   onExport: () => Promise<unknown>;
-  children?: React.ReactNode;
+  onLogout: () => void;
+  dataActions?: React.ReactNode;
 }
 
-export function Footer({
+export function SettingsPage({
   appName,
+  version = DEFAULT_APP_VERSION,
+  user,
+  isOnline,
+  isSyncing,
+  unsyncedCount,
+  theme,
   exportPrefix,
+  onTriggerSync,
+  onChangeTheme,
   onExport,
-  children,
-}: FooterProps) {
+  onLogout,
+  dataActions,
+}: SettingsPageProps) {
+  const themeIdPrefix = useId();
+  const syncLabel = getSyncLabel(isOnline, isSyncing, unsyncedCount);
+
   const handleExport = async () => {
     const data = await onExport();
     const json = JSON.stringify(data, null, 2);
@@ -1030,23 +1034,139 @@ export function Footer({
   };
 
   return (
-    <footer className="mt-auto">
-      <div className="container">
-        <div className="border-top py-3 d-flex align-items-center justify-content-between text-body-secondary small">
-          <span>{appName}</span>
-          <div className="d-flex align-items-center gap-3">
-            {children}
-            <button
-              type="button"
-              className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1"
-              onClick={() => void handleExport()}
-            >
-              <Icon name="download" />
-              <span>{commonT("exportJson")}</span>
-            </button>
+    <section>
+      <div className="d-flex flex-column gap-4">
+        <div>
+          <h3 className="small fw-medium text-body-secondary mb-2">
+            {commonT("appearanceSection")}
+          </h3>
+          <div className="card border-0 bg-body rounded-3">
+            <div className="list-group list-group-flush rounded-3 overflow-hidden">
+              <div className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3">
+                <span className="d-inline-flex align-items-center gap-2">
+                  <Icon name="circle-half" className="text-body-secondary" />
+                  <span>{commonT("themeLabel")}</span>
+                </span>
+                <div
+                  className="btn-group btn-group-sm"
+                  role="group"
+                  aria-label={commonT("themeLabel")}
+                >
+                  <input
+                    type="radio"
+                    className="btn-check"
+                    name={`${themeIdPrefix}-theme`}
+                    id={`${themeIdPrefix}-system`}
+                    checked={theme === "system"}
+                    onChange={() => onChangeTheme("system")}
+                  />
+                  <label
+                    className="btn btn-outline-secondary"
+                    htmlFor={`${themeIdPrefix}-system`}
+                  >
+                    {commonT("themeSystem")}
+                  </label>
+                  <input
+                    type="radio"
+                    className="btn-check"
+                    name={`${themeIdPrefix}-theme`}
+                    id={`${themeIdPrefix}-light`}
+                    checked={theme === "light"}
+                    onChange={() => onChangeTheme("light")}
+                  />
+                  <label
+                    className="btn btn-outline-secondary"
+                    htmlFor={`${themeIdPrefix}-light`}
+                  >
+                    {commonT("themeLight")}
+                  </label>
+                  <input
+                    type="radio"
+                    className="btn-check"
+                    name={`${themeIdPrefix}-theme`}
+                    id={`${themeIdPrefix}-dark`}
+                    checked={theme === "dark"}
+                    onChange={() => onChangeTheme("dark")}
+                  />
+                  <label
+                    className="btn btn-outline-secondary"
+                    htmlFor={`${themeIdPrefix}-dark`}
+                  >
+                    {commonT("themeDark")}
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="small fw-medium text-body-secondary mb-2">
+            {commonT("dataSection")}
+          </h3>
+          <div className="card border-0 bg-body rounded-3">
+            <div className="list-group list-group-flush rounded-3 overflow-hidden">
+              {dataActions}
+              <button
+                type="button"
+                className="list-group-item list-group-item-action border-0 p-3 d-flex justify-content-between align-items-center gap-3"
+                onClick={() => void handleExport()}
+              >
+                <span className="d-inline-flex align-items-center gap-2">
+                  <Icon name="download" className="text-body-secondary" />
+                  <span>{commonT("exportJson")}</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="small fw-medium text-body-secondary mb-2">
+            {commonT("accountSection")}
+          </h3>
+          <div className="card border-0 bg-body rounded-3">
+            <div className="list-group list-group-flush rounded-3 overflow-hidden">
+              <div className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3">
+                <span className="d-inline-flex align-items-center gap-2 text-truncate">
+                  <Icon name="person-circle" className="text-body-secondary flex-shrink-0" />
+                  <span className="text-truncate">{user}</span>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm link-danger text-decoration-none p-0 d-inline-flex align-items-center gap-1 flex-shrink-0"
+                  onClick={onLogout}
+                >
+                  <Icon name="box-arrow-right" />
+                  <span>{commonT("logout")}</span>
+                </button>
+              </div>
+              <div className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3">
+                <span className="d-inline-flex align-items-center gap-2 text-body-secondary small">
+                  <SyncIcon
+                    isOnline={isOnline}
+                    isSyncing={isSyncing}
+                    unsyncedCount={unsyncedCount}
+                  />
+                  <span>{syncLabel}</span>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 flex-shrink-0"
+                  disabled={isSyncing || !isOnline}
+                  onClick={onTriggerSync}
+                >
+                  {commonT("syncNow")}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-    </footer>
+
+      <p className="text-body-secondary small text-center mt-4 mb-0">
+        {appName} · v{version}
+      </p>
+    </section>
   );
 }
