@@ -47,6 +47,7 @@ export const commonEs = {
   exportJson: "Exportar JSON",
   switchToLight: "Tema claro",
   switchToDark: "Tema oscuro",
+  webhook: "Webhook",
   webhooks: "Webhooks",
   newWebhook: "Nuevo webhook",
   copyLink: "Copiar enlace",

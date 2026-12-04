@@ -184,3 +184,17 @@ export function useHashRoute<T>(parse: (hash: string) => T): T {
 
   return route;
 }
+
+/**
+ * Updates `document.title` as `"{pageTitle} · {appName}"` or `"{appName}"`.
+ */
+export function useDocumentTitle(
+  appName: string,
+  pageTitle?: string | null | false
+) {
+  const title = pageTitle ? `${pageTitle} · ${appName}` : appName;
+
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+}
