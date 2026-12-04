@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.3.0](https://github.com/tehuel/siloggers/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+
+### Features
+
+* display app version in footer ([950dd6f](https://github.com/tehuel/siloggers/commit/950dd6f0144e5efa00acc726d2d282c55ccdb2b6))
+* display current app version in the footer so users can verify which release is running ([8a27d51](https://github.com/tehuel/siloggers/commit/8a27d51badb3937001726eeab99e0f297141389e))
+
+
+### Bug Fixes
+
+* **core:** prevent navbar sync button from wrapping on mobile ([73087e0](https://github.com/tehuel/siloggers/commit/73087e0b56ab77ecb2a6831a2bc6dd6aa387a38b))
+* **core:** prevent navbar sync button from wrapping on mobile ([625a3df](https://github.com/tehuel/siloggers/commit/625a3df2ddf0b4d18a324639b7aca074d0b5ffaf))
+* prevent extra mobile scroll below footer ([aaa547a](https://github.com/tehuel/siloggers/commit/aaa547a7a2e6af6a2ea20a8bc6660cf5e89cfcaf))
+* prevent extra mobile scroll below footer ([477c1e1](https://github.com/tehuel/siloggers/commit/477c1e194e5c6de9eae60f76243473f22ceb6cf9))
+* unify form button groups inside a scrollable container ([8dc3013](https://github.com/tehuel/siloggers/commit/8dc301358777e02f99b24576427f136b45f8246b))
+* unify form button groups inside a scrollable container ([2526aab](https://github.com/tehuel/siloggers/commit/2526aab04ccbd9a0199791325f627e1635077008))
+
 ## [1.2.0](https://github.com/tehuel/siloggers/compare/v1.1.0...v1.2.0) (2026-12-03)
 
 

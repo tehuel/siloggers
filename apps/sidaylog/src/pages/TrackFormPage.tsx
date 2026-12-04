@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ColorPicker, Icon, PageHeader, type IconName } from "@siloggers/core/ui";
+import { ColorPicker, Icon, OptionGroup, PageHeader, type IconName } from "@siloggers/core/ui";
 import { createTrack, localDb, updateTrack } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
@@ -134,75 +134,41 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
         </div>
 
         {!isEdit && (
-          <div className="mb-3">
-            <label className="form-label small fw-medium d-block">
-              {t("trackTypeLabel")}
-            </label>
-            <div
-              className="btn-group w-100"
-              role="group"
-              aria-label={t("trackTypeLabel")}
-            >
-              {TRACK_TYPES.map((item) => (
-                <React.Fragment key={item.value}>
-                  <input
-                    type="radio"
-                    className="btn-check"
-                    name="trackType"
-                    id={`track-type-${item.value}`}
-                    value={item.value}
-                    checked={type === item.value}
-                    onChange={() => setType(item.value)}
-                  />
-                  <label
-                    className="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2 py-2"
-                    htmlFor={`track-type-${item.value}`}
-                  >
-                    <Icon name={item.icon} />
-                    <span>{getTrackTypeLabel(item.value)}</span>
-                  </label>
-                </React.Fragment>
-              ))}
-            </div>
-          </div>
+          <OptionGroup
+            label={t("trackTypeLabel")}
+            value={type}
+            onChange={setType}
+            options={TRACK_TYPES.map((item) => ({
+              value: item.value,
+              content: (
+                <>
+                  <Icon name={item.icon} />
+                  <span>{getTrackTypeLabel(item.value)}</span>
+                </>
+              ),
+            }))}
+          />
         )}
 
         <ColorPicker value={color} onChange={setColor} name="trackColor" />
 
-        <div className="mb-3">
-          <label className="form-label small fw-medium d-block">
-            {t("chartDashboardLabel")}
-          </label>
-          <div
-            className="btn-group w-100"
-            role="group"
-            aria-label={t("chartDashboardLabel")}
-          >
-            {CHART_MODES.map((mode) => {
-              const option = CHART_MODE_OPTIONS[mode];
-              return (
-                <React.Fragment key={mode}>
-                  <input
-                    type="radio"
-                    className="btn-check"
-                    name="chartDashboard"
-                    id={`chart-dashboard-${mode}`}
-                    value={mode}
-                    checked={chartDashboard === mode}
-                    onChange={() => setChartDashboard(mode)}
-                  />
-                  <label
-                    className="btn btn-outline-secondary d-flex align-items-center justify-content-center gap-2 py-2"
-                    htmlFor={`chart-dashboard-${mode}`}
-                  >
-                    <Icon name={option.icon} />
-                    <span>{option.label()}</span>
-                  </label>
-                </React.Fragment>
-              );
-            })}
-          </div>
-        </div>
+        <OptionGroup
+          label={t("chartDashboardLabel")}
+          value={chartDashboard}
+          onChange={setChartDashboard}
+          options={CHART_MODES.map((mode) => {
+            const option = CHART_MODE_OPTIONS[mode];
+            return {
+              value: mode,
+              content: (
+                <>
+                  <Icon name={option.icon} />
+                  <span>{option.label()}</span>
+                </>
+              ),
+            };
+          })}
+        />
 
         <div className="mb-3">
           <label

@@ -157,4 +157,21 @@ describe("SVG chart components", () => {
     expect(barHtml).toContain('height="36"');
     expect(gridHtml).toContain('height="36"');
   });
+
+  test("all chart components render a dashed skeleton when data has no values", () => {
+    const emptyData = [
+      { key: "2026-12-01", label: "1 dic", value: null },
+      { key: "2026-12-02", label: "2 dic", value: null },
+      { key: "2026-12-03", label: "3 dic", value: null },
+    ];
+
+    for (const Component of [BarChart, LineChart, GridChart]) {
+      const html = renderToStaticMarkup(
+        React.createElement(Component, { data: emptyData, height: 100 })
+      );
+      expect(html).toContain('data-empty="true"');
+      expect(html).toContain('fill="none"');
+      expect(html).toContain("stroke-dasharray=");
+    }
+  });
 });
