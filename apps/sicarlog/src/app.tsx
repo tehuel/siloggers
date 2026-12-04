@@ -2,12 +2,12 @@ import "./theme.css";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useAuthSync, useTheme } from "@siloggers/core/hooks";
+import { useAuthSync, useDocumentTitle, useTheme } from "@siloggers/core/hooks";
 import {
   AuthGate,
   ConfirmModal,
-  Footer,
   Navbar,
+  SettingsPage,
   Toast,
   useToast,
 } from "@siloggers/core/ui";
@@ -59,7 +59,7 @@ export function SicarlogApp() {
     checkSession,
     logout,
   } = useAuthSync(syncTables, syncWithServer);
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { page, editId } = useHashRoute();
   const { message: toastMessage, showToast, dismissToast } = useToast();
   const [confirmTarget, setConfirmTarget] =
@@ -72,7 +72,12 @@ export function SicarlogApp() {
   }, []);
 
   useEffect(() => {
-    if (vehicles && vehicles.length === 0 && page !== "add-vehicle") {
+    if (
+      vehicles &&
+      vehicles.length === 0 &&
+      page !== "add-vehicle" &&
+      page !== "settings"
+    ) {
       window.location.replace("#/vehicles/new");
     }
   }, [vehicles, page]);
@@ -142,6 +147,32 @@ export function SicarlogApp() {
     window.location.hash = "#/expenses";
   };
 
+  const pageTitle = (() => {
+    if (!user) return undefined;
+    switch (page) {
+      case "stats":
+        return activeVehicle?.name;
+      case "fuel":
+        return t("fuelHeading");
+      case "add-fuel":
+        return editId ? t("editFuelTitle") : t("newFuelTitle");
+      case "add-fuel-webhook":
+      case "add-expense-webhook":
+        return t("newWebhook");
+      case "expenses":
+        return t("expensesHeading");
+      case "add-expense":
+        return editId ? t("editExpenseTitle") : t("newExpenseTitle");
+      case "vehicles":
+        return t("vehiclesHeading");
+      case "add-vehicle":
+        return editId ? t("editVehicleTitle") : t("newVehicleTitle");
+      case "settings":
+        return t("settings");
+    }
+  })();
+  useDocumentTitle(t("appName"), pageTitle);
+
   if (!user) {
     return (
       <AuthGate
@@ -157,14 +188,10 @@ export function SicarlogApp() {
       <Navbar
         appName={t("appName")}
         brandHref="#/"
-        user={user}
         isOnline={isOnline}
         isSyncing={isSyncing}
         unsyncedCount={unsyncedCount}
-        theme={theme}
         onTriggerSync={() => void triggerSync()}
-        onToggleTheme={toggleTheme}
-        onLogout={() => void logout()}
       >
         <VehicleDropdown
           vehicles={vehicleList}
@@ -259,13 +286,24 @@ export function SicarlogApp() {
               onSaveVehicle={handleSaveVehicle}
             />
           )}
+
+          {page === "settings" && (
+            <SettingsPage
+              appName={t("appName")}
+              user={user}
+              isOnline={isOnline}
+              isSyncing={isSyncing}
+              unsyncedCount={unsyncedCount}
+              theme={theme}
+              exportPrefix="sicarlog"
+              onTriggerSync={() => void triggerSync()}
+              onChangeTheme={setTheme}
+              onExport={exportAllData}
+              onLogout={() => void logout()}
+            />
+          )}
         </div>
       </main>
-      <Footer
-        appName={t("appName")}
-        exportPrefix="sicarlog"
-        onExport={exportAllData}
-      />
       <ConfirmModal
         open={confirmTarget !== null}
         question={

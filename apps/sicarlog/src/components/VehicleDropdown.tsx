@@ -23,6 +23,19 @@ export function VehicleDropdown({
 
   if (vehicles.length === 0) return null;
 
+  if (vehicles.length === 1) {
+    return (
+      <a
+        href="#/vehicles"
+        className="btn btn-sm btn-link text-decoration-none text-body-secondary px-2 d-inline-flex align-items-center gap-2"
+        title={t("manageVehicles")}
+      >
+        <ColorDot color={activeVehicle?.color} />
+        <span>{activeVehicle ? activeVehicle.name : t("vehicleFallback")}</span>
+      </a>
+    );
+  }
+
   return (
     <div className="btn-group" ref={menuRef}>
       <a

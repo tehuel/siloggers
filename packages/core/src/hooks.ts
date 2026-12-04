@@ -80,18 +80,40 @@ export function useAuthSync(
   };
 }
 
-export type Theme = "dark" | "light";
+export type Theme = "system" | "light" | "dark";
+
+function resolveTheme(theme: Theme, prefersDark: boolean): "light" | "dark" {
+  if (theme === "system") return prefersDark ? "dark" : "light";
+  return theme;
+}
 
 /**
  * Persists and applies the Bootstrap color theme (`data-bs-theme`).
+ * `"system"` clears `localStorage` and follows `prefers-color-scheme`.
  */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() =>
-    localStorage.getItem("theme") === "light" ? "light" : "dark"
-  );
+  const [theme, setTheme] = useState<Theme>(() => {
+    const saved = localStorage.getItem("theme");
+    return saved === "light" || saved === "dark" ? saved : "system";
+  });
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-bs-theme", theme);
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.setAttribute(
+        "data-bs-theme",
+        resolveTheme(theme, media.matches)
+      );
+    };
+
+    apply();
+
+    if (theme === "system") {
+      localStorage.removeItem("theme");
+      media.addEventListener("change", apply);
+      return () => media.removeEventListener("change", apply);
+    }
+
     localStorage.setItem("theme", theme);
   }, [theme]);
 
@@ -99,7 +121,7 @@ export function useTheme() {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   }, []);
 
-  return { theme, toggleTheme };
+  return { theme, setTheme, toggleTheme };
 }
 
 /**
@@ -161,4 +183,18 @@ export function useHashRoute<T>(parse: (hash: string) => T): T {
   }, []);
 
   return route;
+}
+
+/**
+ * Updates `document.title` as `"{pageTitle} · {appName}"` or `"{appName}"`.
+ */
+export function useDocumentTitle(
+  appName: string,
+  pageTitle?: string | null | false
+) {
+  const title = pageTitle ? `${pageTitle} · ${appName}` : appName;
+
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
 }
