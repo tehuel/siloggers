@@ -10,6 +10,7 @@ export const PAGES = [
   "stats",
   "vehicles",
   "add-vehicle",
+  "settings",
 ] as const;
 
 export type PageName = (typeof PAGES)[number];
@@ -145,6 +146,9 @@ export function parseRoute(hash: string = window.location.hash): HashRoute {
       return { page: "add-vehicle", editId: decodeURIComponent(second) };
     }
     return { page: "vehicles" };
+  }
+  if (resource === "settings") {
+    return { page: "settings" };
   }
   return { page: "stats" };
 }

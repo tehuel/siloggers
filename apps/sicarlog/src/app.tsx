@@ -6,8 +6,8 @@ import { useAuthSync, useTheme } from "@siloggers/core/hooks";
 import {
   AuthGate,
   ConfirmModal,
-  Footer,
   Navbar,
+  SettingsPage,
   Toast,
   useToast,
 } from "@siloggers/core/ui";
@@ -59,7 +59,7 @@ export function SicarlogApp() {
     checkSession,
     logout,
   } = useAuthSync(syncTables, syncWithServer);
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { page, editId } = useHashRoute();
   const { message: toastMessage, showToast, dismissToast } = useToast();
   const [confirmTarget, setConfirmTarget] =
@@ -72,7 +72,12 @@ export function SicarlogApp() {
   }, []);
 
   useEffect(() => {
-    if (vehicles && vehicles.length === 0 && page !== "add-vehicle") {
+    if (
+      vehicles &&
+      vehicles.length === 0 &&
+      page !== "add-vehicle" &&
+      page !== "settings"
+    ) {
       window.location.replace("#/vehicles/new");
     }
   }, [vehicles, page]);
@@ -157,14 +162,10 @@ export function SicarlogApp() {
       <Navbar
         appName={t("appName")}
         brandHref="#/"
-        user={user}
         isOnline={isOnline}
         isSyncing={isSyncing}
         unsyncedCount={unsyncedCount}
-        theme={theme}
         onTriggerSync={() => void triggerSync()}
-        onToggleTheme={toggleTheme}
-        onLogout={() => void logout()}
       >
         <VehicleDropdown
           vehicles={vehicleList}
@@ -259,13 +260,24 @@ export function SicarlogApp() {
               onSaveVehicle={handleSaveVehicle}
             />
           )}
+
+          {page === "settings" && (
+            <SettingsPage
+              appName={t("appName")}
+              user={user}
+              isOnline={isOnline}
+              isSyncing={isSyncing}
+              unsyncedCount={unsyncedCount}
+              theme={theme}
+              exportPrefix="sicarlog"
+              onTriggerSync={() => void triggerSync()}
+              onChangeTheme={setTheme}
+              onExport={exportAllData}
+              onLogout={() => void logout()}
+            />
+          )}
         </div>
       </main>
-      <Footer
-        appName={t("appName")}
-        exportPrefix="sicarlog"
-        onExport={exportAllData}
-      />
       <ConfirmModal
         open={confirmTarget !== null}
         question={
