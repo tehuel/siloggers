@@ -160,37 +160,38 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-start gap-3 mb-4">
-        <div>
-          <div className="d-flex align-items-center gap-2">
+      <div className="mb-4">
+        <div className="d-flex justify-content-between align-items-start gap-3">
+          <div className="d-flex align-items-center gap-2 min-w-0">
             <ColorDot color={track.color} size="0.875rem" />
             <h1 className="h4 mb-0 fw-semibold">{track.name}</h1>
             <span className="text-body-secondary lh-1" title={typeLabel}>
               <Icon name={icon} className="fs-5" />
             </span>
           </div>
-          {track.description && (
-            <p className="text-body-secondary mb-0 mt-1">{track.description}</p>
-          )}
+
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <a
+              href={`#/tracks/${encodeURIComponent(track.id)}/edit`}
+              className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
+            >
+              <Icon name="pencil" />
+              <span>{t("editTrack")}</span>
+            </a>
+            <button
+              type="button"
+              className="btn btn-link btn-sm text-danger text-decoration-none px-2 d-flex align-items-center gap-1"
+              onClick={() => setConfirmTarget({ type: "track" })}
+            >
+              <Icon name="trash3" />
+              <span>{t("deleteAction")}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="d-flex align-items-center gap-2 flex-shrink-0">
-          <a
-            href={`#/tracks/${encodeURIComponent(track.id)}/edit`}
-            className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
-          >
-            <Icon name="pencil" />
-            <span>{t("editTrack")}</span>
-          </a>
-          <button
-            type="button"
-            className="btn btn-link btn-sm text-danger text-decoration-none px-2 d-flex align-items-center gap-1"
-            onClick={() => setConfirmTarget({ type: "track" })}
-          >
-            <Icon name="trash3" />
-            <span>{t("deleteAction")}</span>
-          </button>
-        </div>
+        {track.description && (
+          <p className="text-body-secondary mb-0 mt-1">{track.description}</p>
+        )}
       </div>
 
       <div className="mb-4 position-relative chart-card">
