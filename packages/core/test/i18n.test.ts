@@ -13,6 +13,6 @@ describe("@siloggers/core i18n", () => {
     expect(t("entryCount", 1)).toBe("1 entrada");
     expect(t("entryCount", 3)).toBe("3 entradas");
     expect(t("offline", 2)).toBe("Sin conexión (2)");
-    expect(commonT("synced")).toBe("✓ Sincronizado");
+    expect(commonT("synced")).toBe("Sincronizado");
   });
 });

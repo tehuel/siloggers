@@ -30,7 +30,7 @@ export const commonEs = {
   syncNow: "Sincronizar ahora",
   offline: (count: number) => `Sin conexión (${count})`,
   unsynced: (count: number) => `${count} sin sincronizar`,
-  synced: "✓ Sincronizado",
+  synced: "Sincronizado",
   logout: "Salir",
   cancel: "Cancelar",
   close: "Cerrar",
