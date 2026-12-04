@@ -2,7 +2,7 @@ import "./theme.css";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useAuthSync, useTheme } from "@siloggers/core/hooks";
+import { useAuthSync, useDocumentTitle, useTheme } from "@siloggers/core/hooks";
 import {
   AuthGate,
   ConfirmModal,
@@ -146,6 +146,32 @@ export function SicarlogApp() {
     showToast(t("expenseSavedToast"));
     window.location.hash = "#/expenses";
   };
+
+  const pageTitle = (() => {
+    if (!user) return undefined;
+    switch (page) {
+      case "stats":
+        return activeVehicle?.name;
+      case "fuel":
+        return t("fuelHeading");
+      case "add-fuel":
+        return editId ? t("editFuelTitle") : t("newFuelTitle");
+      case "add-fuel-webhook":
+      case "add-expense-webhook":
+        return t("newWebhook");
+      case "expenses":
+        return t("expensesHeading");
+      case "add-expense":
+        return editId ? t("editExpenseTitle") : t("newExpenseTitle");
+      case "vehicles":
+        return t("vehiclesHeading");
+      case "add-vehicle":
+        return editId ? t("editVehicleTitle") : t("newVehicleTitle");
+      case "settings":
+        return t("settings");
+    }
+  })();
+  useDocumentTitle(t("appName"), pageTitle);
 
   if (!user) {
     return (
