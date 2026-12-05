@@ -612,6 +612,34 @@ export function Toast({ message, onDismiss }: ToastProps) {
   );
 }
 
+export interface EmptyStateProps {
+  title?: string;
+  description?: string;
+  action?: React.ReactNode;
+}
+
+export function EmptyState({ title, description, action }: EmptyStateProps) {
+  return (
+    <div className="card border-0 bg-body rounded-3 p-4 text-center">
+      {title && (
+        <h2
+          className={`h6 text-body-secondary ${
+            description || action ? "mb-1" : "mb-0"
+          }`}
+        >
+          {title}
+        </h2>
+      )}
+      {description && (
+        <p className={`small text-body-tertiary ${action ? "mb-3" : "mb-0"}`}>
+          {description}
+        </p>
+      )}
+      {action && <div>{action}</div>}
+    </div>
+  );
+}
+
 export interface PageHeaderProps {
   title: string;
   actionHref?: string;
@@ -764,9 +792,7 @@ export function WebhooksSection({
       >
       <div className="mt-3">
         {items.length === 0 ? (
-          <div className="card text-center text-body-secondary py-4 border-0 rounded-3 bg-body">
-            <p className="small mb-0">{commonT("noWebhooks")}</p>
-          </div>
+          <EmptyState description={commonT("noWebhooks")} />
         ) : (
           <div className="list-group list-group-flush rounded-3 overflow-hidden">
             {items.map((wh) => {

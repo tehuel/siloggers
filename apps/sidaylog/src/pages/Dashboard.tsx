@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Icon } from "@siloggers/core/ui";
+import { EmptyState, Icon } from "@siloggers/core/ui";
 import { localDb, reorderTracks, type EntryRecord, type TrackRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { SortableGrid } from "../components/SortableGrid.tsx";
@@ -120,10 +120,10 @@ export function Dashboard({ onToast }: DashboardProps) {
       </div>
 
       {tracks.length === 0 ? (
-        <div className="card border-0 bg-body rounded-3 p-4 text-center">
-          <h2 className="h6 mb-1">{t("noTracksTitle")}</h2>
-          <p className="small text-body-secondary mb-3">{t("noTracksBody")}</p>
-          <div>
+        <EmptyState
+          title={t("noTracksTitle")}
+          description={t("noTracksBody")}
+          action={
             <a
               href="#/tracks/new"
               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
@@ -131,15 +131,13 @@ export function Dashboard({ onToast }: DashboardProps) {
               <Icon name="plus-lg" />
               <span>{t("newTrack")}</span>
             </a>
-          </div>
-        </div>
+          }
+        />
       ) : filteredTracks.length === 0 ? (
-        <div className="card border-0 bg-body rounded-3 p-4 text-center">
-          <h2 className="h6 mb-1">{t("noSearchMatchesTitle")}</h2>
-          <p className="small text-body-secondary mb-3">
-            {t("noSearchMatchesBody", trimmedQuery)}
-          </p>
-          <div>
+        <EmptyState
+          title={t("noSearchMatchesTitle")}
+          description={t("noSearchMatchesBody", trimmedQuery)}
+          action={
             <button
               type="button"
               className="btn btn-outline-secondary btn-sm"
@@ -147,8 +145,8 @@ export function Dashboard({ onToast }: DashboardProps) {
             >
               {t("clearSearch")}
             </button>
-          </div>
-        </div>
+          }
+        />
       ) : (
         <SortableGrid
           items={filteredTracks}

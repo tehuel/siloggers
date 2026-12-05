@@ -4,6 +4,7 @@ import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
 import {
   ColorDot,
   ConfirmModal,
+  EmptyState,
   Icon,
   Pagination,
   WebhooksSection,
@@ -306,12 +307,7 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         </div>
 
         {entries.length === 0 ? (
-          <div className="card text-center text-body-secondary py-5 border-0 rounded-3 bg-body">
-            <div className="d-flex flex-column align-items-center">
-              <Icon name="activity" className="fs-1 d-block mb-2 text-body-tertiary mx-auto" />
-              <h3 className="h6 fw-semibold mb-0">{t("noEntriesTitle")}</h3>
-            </div>
-          </div>
+          <EmptyState description={t("noEntriesTitle")} />
         ) : (
           <>
             <div className="list-group list-group-flush rounded-3 overflow-hidden">
