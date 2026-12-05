@@ -58,6 +58,7 @@ export const commonEs = {
   webhooks: "Webhooks",
   newWebhook: "Nuevo webhook",
   copyLink: "Copiar enlace",
+  urlLabel: "URL",
   linkCopied: "Enlace copiado",
   pendingSync: "Pendiente de sincronizar",
   createWebhook: "Crear webhook",

@@ -91,66 +91,40 @@ function IntegrationSection({
           {items.map((item) => (
             <div
               key={item.id}
-              className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
+              className="list-group-item border-0 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2 gap-sm-3"
             >
-              <div className="min-w-0 flex-grow-1">
-                <div className="fw-medium text-truncate">{item.label}</div>
+              <div className="d-flex align-items-baseline gap-2 min-w-0 flex-wrap">
+                <span className="fw-medium text-truncate">{item.label}</span>
                 {item.summary && (
-                  <div className="text-body-secondary small text-truncate">
+                  <span className="text-body-secondary small text-nowrap">
                     {item.summary}
-                  </div>
-                )}
-                {item.urls.length === 1 ? (
-                  <div className="font-monospace small text-body-secondary text-break user-select-all">
-                    {item.urls[0]!.url}
-                  </div>
-                ) : (
-                  <div className="d-flex flex-column gap-1 mt-1">
-                    {item.urls.map((link) => (
-                      <div
-                        key={link.url}
-                        className="d-flex align-items-center gap-2 min-w-0"
-                      >
-                        {link.format && (
-                          <span className="small text-body-secondary fw-medium flex-shrink-0">
-                            {link.format}
-                          </span>
-                        )}
-                        <span className="font-monospace small text-body-secondary text-break user-select-all min-w-0">
-                          {link.url}
-                        </span>
-                        <button
-                          type="button"
-                          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1 flex-shrink-0"
-                          title={link.copyLabel}
-                          aria-label={link.copyLabel}
-                          onClick={() => void handleCopy(link.url)}
-                        >
-                          <Icon name="clipboard" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                  </span>
                 )}
                 {item.synced === 0 && (
-                  <div className="text-warning-emphasis small">
+                  <span className="text-warning-emphasis small text-nowrap">
                     {t("pendingSync")}
-                  </div>
+                  </span>
                 )}
               </div>
 
-              <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                {item.urls.length === 1 && (
+              <div className="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
+                {item.urls.map((link) => (
                   <button
+                    key={link.url}
                     type="button"
-                    className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
-                    title={item.urls[0]!.copyLabel}
-                    aria-label={item.urls[0]!.copyLabel}
-                    onClick={() => void handleCopy(item.urls[0]!.url)}
+                    className={
+                      link.format
+                        ? "btn btn-link btn-sm text-body-secondary text-decoration-none px-1 py-1 lh-1 d-inline-flex align-items-center gap-1"
+                        : "btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
+                    }
+                    title={link.copyLabel}
+                    aria-label={link.copyLabel}
+                    onClick={() => void handleCopy(link.url)}
                   >
                     <Icon name="clipboard" />
+                    {link.format && <span>{link.format}</span>}
                   </button>
-                )}
+                ))}
                 <button
                   type="button"
                   className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
@@ -254,7 +228,13 @@ export function TrackIntegrationsPage({
     return {
       id: wh.id,
       label: wh.label,
-      urls: [{ url: `${origin}/api/hooks/${wh.token}`, copyLabel: t("copyLink") }],
+      urls: [
+        {
+          format: t("urlLabel"),
+          url: `${origin}/api/hooks/${wh.token}`,
+          copyLabel: t("copyLink"),
+        },
+      ],
       summary: parts.join(" · ") || undefined,
       synced: wh.synced,
     };
