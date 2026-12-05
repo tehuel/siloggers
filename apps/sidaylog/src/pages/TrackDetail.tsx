@@ -154,28 +154,34 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
             </span>
           </div>
 
-          <div className="d-flex align-items-center gap-2 flex-shrink-0">
+          <div className="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
             <a
               href={`#/tracks/${encodeURIComponent(track.id)}/integrations`}
               className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
+              aria-label={t("integrateTrack")}
+              title={t("integrateTrack")}
             >
-              <Icon name="link-45deg" />
-              <span>{t("integrations")}</span>
+              <Icon name="share" />
+              <span className="d-none d-sm-inline">{t("integrateTrack")}</span>
             </a>
             <a
               href={`#/tracks/${encodeURIComponent(track.id)}/edit`}
               className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
+              aria-label={t("editTrack")}
+              title={t("editTrack")}
             >
               <Icon name="pencil" />
-              <span>{t("editTrack")}</span>
+              <span className="d-none d-sm-inline">{t("editTrack")}</span>
             </a>
             <button
               type="button"
               className="btn btn-link btn-sm text-danger text-decoration-none px-2 d-flex align-items-center gap-1"
+              aria-label={t("deleteAction")}
+              title={t("deleteAction")}
               onClick={() => setConfirmTarget({ type: "track" })}
             >
               <Icon name="trash3" />
-              <span>{t("deleteAction")}</span>
+              <span className="d-none d-sm-inline">{t("deleteAction")}</span>
             </button>
           </div>
         </div>

@@ -63,7 +63,7 @@ export const commonEs = {
   createWebhook: "Crear webhook",
   deleteWebhook: "Eliminar webhook",
   confirmDeleteWebhook: (label: string) => `¿Eliminar el webhook "${label}"?`,
-  noWebhooks: "No hay webhooks configurados.",
+  noWebhooks: "No hay webhooks.",
   webhookLabel: "Nombre",
   webhookLabelPlaceholder: "Ej: Botón físico",
   prevPage: "← Ant",
