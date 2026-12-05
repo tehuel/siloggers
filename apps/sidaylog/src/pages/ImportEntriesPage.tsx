@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { downloadCsvFile } from "@siloggers/core/csv";
-import { Icon, InlineCodeText, PageHeader } from "@siloggers/core/ui";
+import { EmptyState, Icon, InlineCodeText, PageHeader } from "@siloggers/core/ui";
 import { parseEntriesCsv, sampleCsvForTrackType } from "../csv.ts";
 import { importTrackEntries, localDb } from "../db.ts";
 import { t } from "../i18n/es.ts";
@@ -56,10 +56,10 @@ export function ImportEntriesPage({ onToast }: ImportEntriesPageProps) {
     return (
       <section>
         <PageHeader title={t("importEntriesTitle")} />
-        <div className="card border-0 bg-body rounded-3 p-4 text-center">
-          <h2 className="h6 mb-1">{t("noTracksTitle")}</h2>
-          <p className="small text-body-secondary mb-3">{t("noTracksBody")}</p>
-          <div>
+        <EmptyState
+          title={t("noTracksTitle")}
+          description={t("noTracksBody")}
+          action={
             <a
               href="#/tracks/new"
               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
@@ -67,8 +67,8 @@ export function ImportEntriesPage({ onToast }: ImportEntriesPageProps) {
               <Icon name="plus-lg" />
               <span>{t("newTrack")}</span>
             </a>
-          </div>
-        </div>
+          }
+        />
       </section>
     );
   }

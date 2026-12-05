@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { PageHeader, Pagination, WebhooksSection } from "@siloggers/core/ui";
+import { EmptyState, PageHeader, Pagination, WebhooksSection } from "@siloggers/core/ui";
 import {
   deleteWebhook,
   localDb,
@@ -16,7 +16,6 @@ import {
   PAGE_SIZE,
   type FuelType,
 } from "../types.ts";
-import { EmptyState } from "../components/EmptyState.tsx";
 import { FuelLogItem } from "../components/FuelLogItem.tsx";
 
 function summarizeRefillWebhook(wh: WebhookRecord): string | undefined {
@@ -82,10 +81,10 @@ export function FuelListPage({
         actionLabel={`+ ${t("addFuelAction")}`}
       />
 
-      <div className="card border-0 bg-body rounded-3 overflow-hidden">
-        {fuelLogs.length === 0 ? (
-          <EmptyState message={t("noFuelLogs")} />
-        ) : (
+      {fuelLogs.length === 0 ? (
+        <EmptyState description={t("noFuelLogs")} />
+      ) : (
+        <div className="card border-0 bg-body rounded-3 overflow-hidden">
           <div className="table-responsive">
             <table className="table table-sm align-middle mb-0">
               <thead>
@@ -125,8 +124,8 @@ export function FuelListPage({
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <Pagination
         currentPage={safePage}

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { downloadCsvFile } from "@siloggers/core/csv";
-import { Icon, InlineCodeText, PageHeader } from "@siloggers/core/ui";
+import { EmptyState, Icon, InlineCodeText, PageHeader } from "@siloggers/core/ui";
 import {
   parseExpensesCsv,
   parseRefillsCsv,
@@ -57,12 +57,10 @@ export function ImportDataPage({
     return (
       <section>
         <PageHeader title={t("importDataTitle")} />
-        <div className="card border-0 bg-body rounded-3 p-4 text-center">
-          <h2 className="h6 mb-1">{t("importNoVehiclesTitle")}</h2>
-          <p className="small text-body-secondary mb-3">
-            {t("importNoVehiclesBody")}
-          </p>
-          <div>
+        <EmptyState
+          title={t("importNoVehiclesTitle")}
+          description={t("importNoVehiclesBody")}
+          action={
             <a
               href="#/vehicles/new"
               className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
@@ -70,8 +68,8 @@ export function ImportDataPage({
               <Icon name="plus-lg" />
               <span>{t("addVehicleAction")}</span>
             </a>
-          </div>
-        </div>
+          }
+        />
       </section>
     );
   }

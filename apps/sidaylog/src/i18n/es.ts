@@ -26,7 +26,7 @@ export const es = {
   backToDashboard: "← Volver",
   entriesHeading: "Historial de entradas",
   entriesCount: (count: number) => (count === 1 ? "1 entrada" : `${count} entradas`),
-  noEntriesTitle: "Sin entradas",
+  noEntriesTitle: "No hay entradas registradas.",
   trackNotFound: "Track no encontrado",
   logEntryTitle: "Registrar entrada",
   logEntrySubmit: "Registrar entrada",

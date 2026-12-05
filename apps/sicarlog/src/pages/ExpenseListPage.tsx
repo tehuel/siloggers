@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { PageHeader, Pagination, WebhooksSection } from "@siloggers/core/ui";
+import { EmptyState, PageHeader, Pagination, WebhooksSection } from "@siloggers/core/ui";
 import {
   deleteWebhook,
   localDb,
@@ -17,7 +17,6 @@ import {
   PAGE_SIZE,
   type ExpenseCategory,
 } from "../types.ts";
-import { EmptyState } from "../components/EmptyState.tsx";
 import { ExpenseItem } from "../components/ExpenseItem.tsx";
 
 function summarizeExpenseWebhook(wh: WebhookRecord): string | undefined {
@@ -86,10 +85,10 @@ export function ExpenseListPage({
         actionLabel={`+ ${t("addExpenseAction")}`}
       />
 
-      <div className="card border-0 bg-body rounded-3 overflow-hidden">
-        {expenses.length === 0 ? (
-          <EmptyState message={t("noExpenses")} />
-        ) : (
+      {expenses.length === 0 ? (
+        <EmptyState description={t("noExpenses")} />
+      ) : (
+        <div className="card border-0 bg-body rounded-3 overflow-hidden">
           <div className="table-responsive">
             <table className="table table-sm align-middle mb-0">
               <thead>
@@ -127,8 +126,8 @@ export function ExpenseListPage({
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <Pagination
         currentPage={safePage}
