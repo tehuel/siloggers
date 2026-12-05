@@ -62,7 +62,7 @@ export function SidaylogApp() {
       case "edit-track":
         return withTrack(t("editTrack"));
       case "new-entry":
-        return withTrack(t("logAction"));
+        return withTrack(t("logEntryTitle"));
       case "track-integrations":
         return withTrack(t("integrations"));
       case "new-webhook":
