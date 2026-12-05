@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.6.0](https://github.com/tehuel/siloggers/compare/v1.5.1...v1.6.0) (2026-12-05)
+
+
+### Features
+
+* **sidaylog:** add read-only JSON share links and track integrations page ([1948c21](https://github.com/tehuel/siloggers/commit/1948c215904b3a9a0649a2f4a5afde692ecf49e8))
+* **sidaylog:** add read-only JSON share links and track integrations page ([151c43b](https://github.com/tehuel/siloggers/commit/151c43bc0b187ae80c79922d3021c070562cd2ee))
+* **sidaylog:** publish read-only track charts as standalone SVG ([#36](https://github.com/tehuel/siloggers/issues/36)) ([6a1775f](https://github.com/tehuel/siloggers/commit/6a1775f20d1e92f64a11c448330bfd550da5b516))
+
+
+### Bug Fixes
+
+* **core:** align heading hierarchy in PageHeader, SettingsPage, and Modal ([fc47918](https://github.com/tehuel/siloggers/commit/fc4791834b04f8ea79fb3d0672de4dfb5012c594))
+
 ## [1.5.1](https://github.com/tehuel/siloggers/compare/v1.5.0...v1.5.1) (2026-12-05)
 
 
