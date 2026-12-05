@@ -2,8 +2,6 @@ import { createAppServer, openDatabase } from "@siloggers/core";
 import { initSicarlogSchema, SICARLOG_SYNC_TABLES } from "./schema.ts";
 import { createSicarlogWebhookRouter } from "./webhooks.ts";
 import indexHtml from "./index.html";
-// @ts-expect-error Bun file import attribute
-import swFile from "../public/sw.js" with { type: "file" };
 import manifestFile from "../public/manifest.json";
 // @ts-expect-error Bun file import attribute
 import iconFile from "../public/icon.svg" with { type: "file" };
@@ -19,8 +17,8 @@ export const app = createAppServer({
   syncTables: SICARLOG_SYNC_TABLES,
   webhookRouter: createSicarlogWebhookRouter(db),
   assets: {
-    sw: swFile as unknown as string,
-    manifest: manifestFile as unknown as string,
+    swCacheName: "sicarlog-v2",
+    manifest: manifestFile,
     icon: iconFile as unknown as string,
   },
 });

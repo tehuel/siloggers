@@ -77,9 +77,137 @@ export interface AppServerOptions {
   webhookRouter?: Hono;
   assets?: {
     sw?: string;
-    manifest?: string;
+    swCacheName?: string;
+    manifest?: string | Record<string, unknown>;
     icon?: string;
   };
+}
+
+/**
+ * Generates a plain-JavaScript offline-first Service Worker using stale-while-revalidate
+ * for same-origin static assets and precaching the app shell (including bundled assets).
+ * Ignores redirects and cross-origin responses so reverse-proxy auth flows (e.g. TinyAuth)
+ * never poison the offline cache.
+ */
+export function createServiceWorkerScript(cacheName: string): string {
+  return `const CACHE_NAME = ${JSON.stringify(cacheName)};
+const PRECACHE_URLS = ["/", "/manifest.json", "/icon.svg"];
+
+function isCacheableResponse(response) {
+  if (!response || !response.ok || response.redirected) return false;
+  if (response.type !== "basic") return false;
+  try {
+    return new URL(response.url).origin === self.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+async function fetchAndCache(cache, request, cacheKey = request) {
+  const response = await fetch(request);
+  if (isCacheableResponse(response)) {
+    await cache.put(cacheKey, response.clone());
+  }
+  return response;
+}
+
+async function precacheAppShell(cache) {
+  await Promise.all(
+    PRECACHE_URLS.map((url) => {
+      const fullUrl = new URL(url, self.location.origin).href;
+      return fetchAndCache(
+        cache,
+        new Request(fullUrl, { cache: "reload" }),
+        fullUrl
+      ).catch(() => {});
+    })
+  );
+
+  const indexRes = await cache.match("/");
+  if (!indexRes) return;
+
+  const html = await indexRes.text();
+  const assetUrls = new Set();
+  for (const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g)) {
+    try {
+      const url = new URL(match[1], self.location.origin);
+      if (
+        url.origin === self.location.origin &&
+        !url.pathname.startsWith("/api/") &&
+        !PRECACHE_URLS.includes(url.pathname)
+      ) {
+        assetUrls.add(url.href);
+      }
+    } catch {
+      // Ignore malformed URLs in HTML attributes
+    }
+  }
+
+  await Promise.all(
+    Array.from(assetUrls, (url) =>
+      fetchAndCache(cache, new Request(url), url).catch(() => {})
+    )
+  );
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => precacheAppShell(cache))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+    return;
+  }
+
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const isNavigate = request.mode === "navigate";
+      const cacheKey = isNavigate ? "/" : request;
+      const cached = await cache.match(cacheKey, { ignoreSearch: true });
+
+      const networkUpdate = fetchAndCache(cache, request, cacheKey).catch(
+        () => null
+      );
+
+      if (cached) {
+        event.waitUntil(networkUpdate);
+        return cached;
+      }
+
+      const networkResponse = await networkUpdate;
+      if (networkResponse) return networkResponse;
+
+      if (isNavigate) {
+        const fallback = await cache.match("/");
+        if (fallback) return fallback;
+      }
+
+      return Response.error();
+    })()
+  );
+});
+`;
 }
 
 /**
@@ -94,18 +222,33 @@ export function createAppServer({
 }: AppServerOptions): Hono {
   const app = new Hono();
 
-  if (assets?.sw) {
+  if (assets?.swCacheName) {
+    const swScript = createServiceWorkerScript(assets.swCacheName);
+    app.get("/sw.js", () =>
+      new Response(swScript, {
+        headers: {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "no-cache",
+        },
+      })
+    );
+  } else if (assets?.sw) {
     const swPath = assets.sw;
     app.get("/sw.js", () =>
       new Response(Bun.file(swPath), {
-        headers: { "Content-Type": "application/javascript; charset=utf-8" },
+        headers: {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "no-cache",
+        },
       })
     );
   }
   if (assets?.manifest) {
-    const manifestPath = assets.manifest;
+    const manifest = assets.manifest;
+    const manifestBody =
+      typeof manifest === "string" ? null : JSON.stringify(manifest);
     app.get("/manifest.json", () =>
-      new Response(Bun.file(manifestPath), {
+      new Response(manifestBody ?? Bun.file(manifest as string), {
         headers: { "Content-Type": "application/manifest+json; charset=utf-8" },
       })
     );
