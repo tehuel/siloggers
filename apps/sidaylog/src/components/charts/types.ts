@@ -13,8 +13,14 @@ export interface BaseChartProps {
   ariaLabel?: string;
 }
 
+export interface ChartSvgProps extends BaseChartProps {
+  width: number;
+  standalone?: boolean;
+}
+
 export const DEFAULT_CHART_COLOR = "var(--bs-primary)";
-export const EMPTY_CELL_COLOR = "var(--bs-secondary-bg)";
+export const STANDALONE_SVG_STYLE =
+  "svg{--bs-primary:#0d6efd;--bs-secondary-color:#6c757d}@media (prefers-color-scheme:dark){svg{--bs-primary:#6ea8fe;--bs-secondary-color:#adb5bd}}";
 export const EMPTY_STROKE_WIDTH = 1.25;
 export const EMPTY_STROKE_PROPS = {
   fill: "none",
@@ -32,4 +38,9 @@ export function resolveChartColor(color?: string | null): string {
 export function formatNumber(value: number): string {
   if (Number.isInteger(value)) return String(value);
   return Number(value.toFixed(2)).toString();
+}
+
+export function formatChartTooltip(point: ChartPoint): string {
+  if (point.value === null) return `${point.label}: —`;
+  return `${point.label}: ${formatNumber(point.value)}`;
 }

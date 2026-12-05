@@ -1,12 +1,12 @@
 import React from "react";
 import {
-  EMPTY_CELL_COLOR,
   EMPTY_STROKE_PROPS,
   EMPTY_STROKE_WIDTH,
-  formatNumber,
+  STANDALONE_SVG_STYLE,
+  formatChartTooltip,
   resolveChartColor,
   type BaseChartProps,
-  type ChartPoint,
+  type ChartSvgProps,
 } from "./types.ts";
 import { useContainerWidth } from "./useContainerWidth.ts";
 
@@ -15,7 +15,7 @@ function getCellOpacity(
   minAbs: number,
   maxAbs: number
 ): number {
-  if (value === null || value === 0) return 1;
+  if (value === null || value === 0) return 0;
   if (maxAbs === 0 || maxAbs === minAbs) return 1;
   const ratio = Math.abs(value) / maxAbs;
   return 0.3 + ratio * 0.7;
@@ -32,19 +32,15 @@ function getGridDimensions(count: number): {
   return { rows: 7, cols: Math.ceil(count / 7), columnMajor: true };
 }
 
-function getTooltip(point: ChartPoint): string {
-  if (point.value === null) return `${point.label}: —`;
-  return `${point.label}: ${formatNumber(point.value)}`;
-}
-
-export function GridChart({
+export function GridChartSvg({
   data,
+  width,
   height,
   color,
   compact = false,
   ariaLabel,
-}: BaseChartProps) {
-  const [containerRef, width] = useContainerWidth(compact ? 220 : 480);
+  standalone = false,
+}: ChartSvgProps) {
   const fillColor = resolveChartColor(color);
 
   const nonZeroAbs = data
@@ -66,57 +62,66 @@ export function GridChart({
   const strokeInset = EMPTY_STROKE_WIDTH / 2;
 
   return (
-    <div ref={containerRef} className="w-100" style={{ height }}>
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label={ariaLabel}
-        data-empty={isEmpty ? "true" : undefined}
-        className="d-block"
-      >
-        {data.map((point, index) => {
-          const col = columnMajor ? Math.floor(index / rows) : index % cols;
-          const row = columnMajor ? index % rows : Math.floor(index / cols);
-          const x = col * (cellWidth + gap);
-          const y = row * (cellHeight + gap);
+    <svg
+      xmlns={standalone ? "http://www.w3.org/2000/svg" : undefined}
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={ariaLabel}
+      data-empty={isEmpty ? "true" : undefined}
+      className={standalone ? undefined : "d-block"}
+    >
+      {standalone && <style>{STANDALONE_SVG_STYLE}</style>}
+      {data.map((point, index) => {
+        const col = columnMajor ? Math.floor(index / rows) : index % cols;
+        const row = columnMajor ? index % rows : Math.floor(index / cols);
+        const x = col * (cellWidth + gap);
+        const y = row * (cellHeight + gap);
 
-          if (isEmpty) {
-            return (
-              <rect
-                key={point.key}
-                x={x + strokeInset}
-                y={y + strokeInset}
-                width={Math.max(1, cellWidth - EMPTY_STROKE_WIDTH)}
-                height={Math.max(1, cellHeight - EMPTY_STROKE_WIDTH)}
-                rx={radius}
-                ry={radius}
-                {...EMPTY_STROKE_PROPS}
-              />
-            );
-          }
-
-          const active = point.value !== null && point.value !== 0;
-          const opacity = getCellOpacity(point.value, minAbs, maxAbs);
-
+        if (isEmpty) {
           return (
             <rect
               key={point.key}
-              x={x}
-              y={y}
-              width={cellWidth}
-              height={cellHeight}
+              x={x + strokeInset}
+              y={y + strokeInset}
+              width={Math.max(1, cellWidth - EMPTY_STROKE_WIDTH)}
+              height={Math.max(1, cellHeight - EMPTY_STROKE_WIDTH)}
               rx={radius}
               ry={radius}
-              fill={active ? fillColor : EMPTY_CELL_COLOR}
-              fillOpacity={active ? opacity : 1}
-            >
-              <title>{getTooltip(point)}</title>
-            </rect>
+              {...EMPTY_STROKE_PROPS}
+            />
           );
-        })}
-      </svg>
+        }
+
+        const opacity = getCellOpacity(point.value, minAbs, maxAbs);
+
+        return (
+          <rect
+            key={point.key}
+            x={x}
+            y={y}
+            width={cellWidth}
+            height={cellHeight}
+            rx={radius}
+            ry={radius}
+            fill={fillColor}
+            fillOpacity={opacity}
+          >
+            <title>{formatChartTooltip(point)}</title>
+          </rect>
+        );
+      })}
+    </svg>
+  );
+}
+
+export function GridChart(props: BaseChartProps) {
+  const [containerRef, width] = useContainerWidth(props.compact ? 220 : 480);
+
+  return (
+    <div ref={containerRef} className="w-100" style={{ height: props.height }}>
+      <GridChartSvg {...props} width={width} />
     </div>
   );
 }

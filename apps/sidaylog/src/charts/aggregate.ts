@@ -1,10 +1,21 @@
-import type { EntryRecord } from "../db.ts";
 import type { ChartPoint } from "../components/charts/types.ts";
 import type { ChartMode, ChartRange, TrackType } from "../types.ts";
 
 export type { ChartPoint };
 
+export interface ChartEntryInput {
+  value?: number | null;
+  timestamp: string;
+  deleted?: number;
+}
+
 const WEEKDAY_INITIALS = ["D", "L", "M", "X", "J", "V", "S"] as const;
+
+export const RANGE_DAYS: Record<ChartRange, number> = {
+  "7d": 7,
+  "30d": 30,
+  "12m": 365,
+};
 
 export function toLocalDateKey(date: Date): string {
   const y = date.getFullYear();
@@ -13,37 +24,85 @@ export function toLocalDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-export function toLocalMonthKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  return `${y}-${m}`;
+function formatUtcDateKey(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
-function addLocalDays(base: Date, delta: number): Date {
-  return new Date(base.getFullYear(), base.getMonth(), base.getDate() + delta);
+function parseFixedUtcOffsetMinutes(raw: string): number | null {
+  if (/^UTC$/i.test(raw)) return 0;
+  const match = /^UTC([+-])(\d{1,2})(?::?(\d{2}))?$/i.exec(raw);
+  if (!match) return null;
+  const sign = match[1] === "-" ? -1 : 1;
+  const hours = Number(match[2]);
+  const minutes = match[3] ? Number(match[3]) : 0;
+  if (hours > 14 || minutes >= 60) return null;
+  return sign * (hours * 60 + minutes);
 }
 
-function addLocalMonths(base: Date, delta: number): Date {
-  return new Date(base.getFullYear(), base.getMonth() + delta, 1);
+/**
+ * Creates a `YYYY-MM-DD` formatter for a fixed UTC offset (e.g. `UTC-3`),
+ * an IANA timezone name, or UTC fallback when `timeZone` is null/invalid.
+ */
+export function createDateKeyFormatter(
+  timeZone: string | null
+): (date: Date) => string {
+  const candidate = timeZone?.trim();
+  if (candidate) {
+    const offsetMinutes = parseFixedUtcOffsetMinutes(candidate);
+    if (offsetMinutes !== null) {
+      const offsetMs = offsetMinutes * 60_000;
+      return (date: Date) => formatUtcDateKey(new Date(date.getTime() + offsetMs));
+    }
+    try {
+      const dtf = new Intl.DateTimeFormat("en-CA", {
+        timeZone: candidate,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      });
+      return (date: Date) => dtf.format(date);
+    } catch {
+      // Fall back to UTC if stored timezone is invalid.
+    }
+  }
+  return formatUtcDateKey;
 }
 
-function formatDayLabel(date: Date): string {
-  return date.toLocaleDateString("es-AR", {
+export function buildDateWindow(todayKey: string, days: number): string[] {
+  const [y, m, d] = todayKey.split("-").map(Number) as [number, number, number];
+  const dates: string[] = [];
+  for (let offset = -(days - 1); offset <= 0; offset++) {
+    dates.push(formatUtcDateKey(new Date(Date.UTC(y, m - 1, d + offset))));
+  }
+  return dates;
+}
+
+export function roundChartTotal(value: number): number {
+  return Number.isInteger(value) ? value : Number(value.toFixed(6));
+}
+
+function formatUtcDayLabel(y: number, m: number, d: number): string {
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("es-AR", {
     day: "numeric",
     month: "short",
+    timeZone: "UTC",
   });
 }
 
-function formatMonthLabel(date: Date): string {
-  return date.toLocaleDateString("es-AR", {
+function formatUtcMonthLabel(y: number, m: number): string {
+  return new Date(Date.UTC(y, m - 1, 15, 12)).toLocaleDateString("es-AR", {
     month: "short",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
-function formatShortMonth(date: Date): string {
-  return date
-    .toLocaleDateString("es-AR", { month: "short" })
+function formatUtcShortMonth(y: number, m: number): string {
+  return new Date(Date.UTC(y, m - 1, 15, 12))
+    .toLocaleDateString("es-AR", { month: "short", timeZone: "UTC" })
     .replace(/\.$/, "");
 }
 
@@ -60,17 +119,20 @@ interface BucketAccumulator {
 function createBuckets(
   mode: ChartMode,
   range: ChartRange,
-  now: Date
+  todayKey: string
 ): { buckets: BucketAccumulator[]; isMonthly: boolean } {
+  const [y, m] = todayKey.split("-").map(Number) as [number, number];
+
   if (range === "12m" && mode !== "grid") {
-    const startMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const buckets: BucketAccumulator[] = [];
     for (let offset = -11; offset <= 0; offset++) {
-      const date = addLocalMonths(startMonth, offset);
+      const dt = new Date(Date.UTC(y, m - 1 + offset, 1));
+      const yy = dt.getUTCFullYear();
+      const mm = dt.getUTCMonth() + 1;
       buckets.push({
-        key: toLocalMonthKey(date),
-        label: formatMonthLabel(date),
-        shortLabel: formatShortMonth(date),
+        key: `${yy}-${String(mm).padStart(2, "0")}`,
+        label: formatUtcMonthLabel(yy, mm),
+        shortLabel: formatUtcShortMonth(yy, mm),
         count: 0,
         sum: 0,
         hasNumericValue: false,
@@ -80,22 +142,27 @@ function createBuckets(
     return { buckets, isMonthly: true };
   }
 
-  const days = range === "7d" ? 7 : range === "30d" ? 30 : 365;
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const buckets: BucketAccumulator[] = [];
-  for (let offset = -(days - 1); offset <= 0; offset++) {
-    const date = addLocalDays(today, offset);
-    buckets.push({
-      key: toLocalDateKey(date),
-      label: formatDayLabel(date),
-      shortLabel:
-        days <= 7 ? WEEKDAY_INITIALS[date.getDay()] : undefined,
-      count: 0,
-      sum: 0,
-      hasNumericValue: false,
-      latestValue: null,
-    });
-  }
+  const days = RANGE_DAYS[range];
+  const buckets: BucketAccumulator[] = buildDateWindow(todayKey, days).map(
+    (dateKey) => {
+      const [yy, mm, dd] = dateKey.split("-").map(Number) as [
+        number,
+        number,
+        number,
+      ];
+      const dt = new Date(Date.UTC(yy, mm - 1, dd));
+      return {
+        key: dateKey,
+        label: formatUtcDayLabel(yy, mm, dd),
+        shortLabel:
+          days <= 7 ? WEEKDAY_INITIALS[dt.getUTCDay()] : undefined,
+        count: 0,
+        sum: 0,
+        hasNumericValue: false,
+        latestValue: null,
+      };
+    }
+  );
   return { buckets, isMonthly: false };
 }
 
@@ -104,15 +171,20 @@ function createBuckets(
  * - `bars` / `grid`: sums numeric values (or counts entries for habit/text tracks).
  * - `line`: takes the latest numeric value in each bucket (or entry count for habit/text tracks).
  * - Buckets with no entries yield `value: null`.
+ * - When `timeZone` is omitted, uses the runtime's local timezone; otherwise uses the specified timezone (or UTC fallback).
  */
 export function buildChartSeries(
-  entries: readonly EntryRecord[],
+  entries: readonly ChartEntryInput[],
   trackType: TrackType,
   mode: ChartMode,
   range: ChartRange,
-  now: Date = new Date()
+  now: Date = new Date(),
+  timeZone?: string | null
 ): ChartPoint[] {
-  const { buckets, isMonthly } = createBuckets(mode, range, now);
+  const formatDateKey =
+    timeZone === undefined ? toLocalDateKey : createDateKeyFormatter(timeZone);
+  const todayKey = formatDateKey(now);
+  const { buckets, isMonthly } = createBuckets(mode, range, todayKey);
   const byKey = new Map<string, BucketAccumulator>(
     buckets.map((bucket) => [bucket.key, bucket])
   );
@@ -132,7 +204,8 @@ export function buildChartSeries(
     const date = new Date(entry.timestamp);
     if (Number.isNaN(date.getTime())) continue;
 
-    const key = isMonthly ? toLocalMonthKey(date) : toLocalDateKey(date);
+    const dateKey = formatDateKey(date);
+    const key = isMonthly ? dateKey.slice(0, 7) : dateKey;
     const bucket = byKey.get(key);
     if (!bucket) continue;
 
@@ -153,7 +226,8 @@ export function buildChartSeries(
     let value: number | null = null;
     if (trackType === "numeric") {
       if (bucket.hasNumericValue) {
-        value = mode === "line" ? bucket.latestValue : bucket.sum;
+        value =
+          mode === "line" ? bucket.latestValue : roundChartTotal(bucket.sum);
       }
     } else if (bucket.count > 0) {
       value = bucket.count;
@@ -166,9 +240,4 @@ export function buildChartSeries(
       value,
     };
   });
-}
-
-export function formatChartValue(value: number): string {
-  if (Number.isInteger(value)) return String(value);
-  return Number(value.toFixed(2)).toString();
 }
