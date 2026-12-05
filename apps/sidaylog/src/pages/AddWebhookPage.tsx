@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { PageHeader } from "@siloggers/core/ui";
+import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
 import { createWebhook, localDb } from "../db.ts";
 import { t } from "../i18n/es.ts";
 
@@ -45,7 +45,7 @@ export function AddWebhookPage({ trackId, onToast }: AddWebhookPageProps) {
   const valueValid =
     !isNumeric || parsedValue === null || Number.isFinite(parsedValue);
   const isValid = label.trim().length > 0 && valueValid;
-  const backHref = `#/tracks/${encodeURIComponent(track.id)}`;
+  const backHref = `#/tracks/${encodeURIComponent(track.id)}/integrations`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,7 +68,11 @@ export function AddWebhookPage({ trackId, onToast }: AddWebhookPageProps) {
 
   return (
     <section>
-      <PageHeader title={t("newWebhook")} />
+      <TrackBreadcrumb
+        track={track}
+        parent={{ label: t("integrations"), href: backHref }}
+        section={t("newWebhook")}
+      />
 
       <form
         onSubmit={(e) => void handleSubmit(e)}

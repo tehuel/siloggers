@@ -39,10 +39,20 @@ export interface WebhookRecord extends SyncRecord {
   created_at: string;
 }
 
+export interface ShareRecord extends SyncRecord {
+  track_id: string;
+  label: string;
+  token: string;
+  range: ChartRange;
+  timezone?: string | null;
+  created_at: string;
+}
+
 class SidaylogDatabase extends Dexie {
   tracks!: Table<TrackRecord, string>;
   entries!: Table<EntryRecord, string>;
   webhooks!: Table<WebhookRecord, string>;
+  shares!: Table<ShareRecord, string>;
 
   constructor() {
     super("sidaylog_db");
@@ -55,11 +65,22 @@ class SidaylogDatabase extends Dexie {
       entries: "id, track_id, timestamp, deleted, synced",
       webhooks: "id, track_id, deleted, synced",
     });
+    this.version(3).stores({
+      tracks: "id, sort_order, created_at, deleted, synced",
+      entries: "id, track_id, timestamp, deleted, synced",
+      webhooks: "id, track_id, deleted, synced",
+      shares: "id, track_id, deleted, synced",
+    });
   }
 }
 
 export const localDb = new SidaylogDatabase();
-export const syncTables = [localDb.tracks, localDb.entries, localDb.webhooks] as const;
+export const syncTables = [
+  localDb.tracks,
+  localDb.entries,
+  localDb.webhooks,
+  localDb.shares,
+] as const;
 
 export const syncWithServer = createSync(syncTables);
 
@@ -332,6 +353,47 @@ export async function deleteWebhook(id: string): Promise<void> {
   void syncWithServer();
 }
 
+export interface CreateShareInput {
+  track_id: string;
+  label: string;
+  range: ChartRange;
+  timezone?: string | null;
+}
+
+export async function createShare(
+  input: CreateShareInput
+): Promise<ShareRecord> {
+  const now = Date.now();
+  const record: ShareRecord = {
+    id: generateId(),
+    track_id: input.track_id,
+    label: input.label.trim(),
+    token: generateWebhookToken(),
+    range: input.range,
+    timezone: input.timezone?.trim() || null,
+    created_at: new Date(now).toISOString(),
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.shares.put(record);
+  void syncWithServer();
+  return record;
+}
+
+export async function deleteShare(id: string): Promise<void> {
+  const existing = await localDb.shares.get(id);
+  if (!existing || existing.deleted === 1) return;
+
+  await localDb.shares.put({
+    ...existing,
+    deleted: 1,
+    updated_at: Date.now(),
+    synced: 0,
+  });
+  void syncWithServer();
+}
+
 export async function deleteTrack(id: string): Promise<void> {
   const now = Date.now();
   await localDb.transaction(
@@ -339,6 +401,7 @@ export async function deleteTrack(id: string): Promise<void> {
     localDb.tracks,
     localDb.entries,
     localDb.webhooks,
+    localDb.shares,
     async () => {
       const existing = await localDb.tracks.get(id);
       if (!existing || existing.deleted === 1) return;
@@ -377,6 +440,23 @@ export async function deleteTrack(id: string): Promise<void> {
         await localDb.webhooks.bulkPut(
           webhooks.map((w) => ({
             ...w,
+            deleted: 1,
+            updated_at: now,
+            synced: 0,
+          }))
+        );
+      }
+
+      const shares = await localDb.shares
+        .where("track_id")
+        .equals(id)
+        .filter((s) => s.deleted === 0)
+        .toArray();
+
+      if (shares.length > 0) {
+        await localDb.shares.bulkPut(
+          shares.map((s) => ({
+            ...s,
             deleted: 1,
             updated_at: now,
             synced: 0,

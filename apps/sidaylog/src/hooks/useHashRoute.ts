@@ -8,7 +8,9 @@ export type SidaylogRoute =
   | { page: "track"; trackId: string }
   | { page: "edit-track"; trackId: string }
   | { page: "new-entry"; trackId: string }
-  | { page: "new-webhook"; trackId: string };
+  | { page: "track-integrations"; trackId: string }
+  | { page: "new-webhook"; trackId: string }
+  | { page: "new-share"; trackId: string };
 
 export function parseSidaylogRoute(
   hash: string = window.location.hash
@@ -33,11 +35,25 @@ export function parseSidaylogRoute(
       trackId: decodeURIComponent(newEntryMatch[1]),
     };
   }
+  const integrationsMatch = /^#\/tracks\/([^/]+)\/integrations$/.exec(hash);
+  if (integrationsMatch?.[1]) {
+    return {
+      page: "track-integrations",
+      trackId: decodeURIComponent(integrationsMatch[1]),
+    };
+  }
   const newWebhookMatch = /^#\/tracks\/([^/]+)\/webhooks\/new$/.exec(hash);
   if (newWebhookMatch?.[1]) {
     return {
       page: "new-webhook",
       trackId: decodeURIComponent(newWebhookMatch[1]),
+    };
+  }
+  const newShareMatch = /^#\/tracks\/([^/]+)\/shares\/new$/.exec(hash);
+  if (newShareMatch?.[1]) {
+    return {
+      page: "new-share",
+      trackId: decodeURIComponent(newShareMatch[1]),
     };
   }
   const trackMatch = /^#\/tracks\/([^/]+)$/.exec(hash);

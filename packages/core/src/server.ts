@@ -75,6 +75,7 @@ export interface AppServerOptions {
   db: Database;
   syncTables: readonly SyncTable[];
   webhookRouter?: Hono;
+  publicRouter?: Hono;
   assets?: {
     sw?: string;
     swCacheName?: string;
@@ -218,6 +219,7 @@ export function createAppServer({
   db,
   syncTables,
   webhookRouter,
+  publicRouter,
   assets,
 }: AppServerOptions): Hono {
   const app = new Hono();
@@ -265,6 +267,9 @@ export function createAppServer({
   app.route("/api", createSyncRouter(db, syncTables));
   if (webhookRouter) {
     app.route("/api/hooks", webhookRouter);
+  }
+  if (publicRouter) {
+    app.route("/api/public", publicRouter);
   }
 
   return app;

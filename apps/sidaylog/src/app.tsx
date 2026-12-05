@@ -11,12 +11,14 @@ import {
   Toast,
   useToast,
 } from "@siloggers/core/ui";
+import { AddSharePage } from "./pages/AddSharePage.tsx";
 import { AddWebhookPage } from "./pages/AddWebhookPage.tsx";
 import { Dashboard } from "./pages/Dashboard.tsx";
 import { ImportEntriesPage } from "./pages/ImportEntriesPage.tsx";
 import { LogEntryPage } from "./pages/LogEntryPage.tsx";
 import { TrackDetail } from "./pages/TrackDetail.tsx";
 import { TrackFormPage } from "./pages/TrackFormPage.tsx";
+import { TrackIntegrationsPage } from "./pages/TrackIntegrationsPage.tsx";
 import { exportAllData, localDb, syncTables, syncWithServer } from "./db.ts";
 import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { t } from "./i18n/es.ts";
@@ -61,8 +63,12 @@ export function SidaylogApp() {
         return withTrack(t("editTrack"));
       case "new-entry":
         return withTrack(t("logAction"));
+      case "track-integrations":
+        return withTrack(t("integrations"));
       case "new-webhook":
         return withTrack(t("webhook"));
+      case "new-share":
+        return withTrack(t("newShare"));
     }
   })();
   useDocumentTitle(t("appName"), pageTitle);
@@ -127,8 +133,12 @@ export function SidaylogApp() {
             <TrackFormPage trackId={route.trackId} onToast={showToast} />
           ) : route.page === "new-entry" ? (
             <LogEntryPage trackId={route.trackId} onToast={showToast} />
+          ) : route.page === "track-integrations" ? (
+            <TrackIntegrationsPage trackId={route.trackId} onToast={showToast} />
           ) : route.page === "new-webhook" ? (
             <AddWebhookPage trackId={route.trackId} onToast={showToast} />
+          ) : route.page === "new-share" ? (
+            <AddSharePage trackId={route.trackId} onToast={showToast} />
           ) : route.page === "track" ? (
             <TrackDetail trackId={route.trackId} onToast={showToast} />
           ) : (

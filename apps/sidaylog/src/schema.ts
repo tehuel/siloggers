@@ -37,6 +37,19 @@ export const SIDAYLOG_SYNC_TABLES: readonly SyncTable[] = [
     ],
     parent: { column: "track_id", table: "tracks" },
   },
+  {
+    table: "shares",
+    columns: [
+      "id",
+      "track_id",
+      "label",
+      "token",
+      "range",
+      "timezone",
+      "created_at",
+    ],
+    parent: { column: "track_id", table: "tracks" },
+  },
 ];
 
 export function initSidaylogSchema(db: Database): void {
@@ -83,10 +96,25 @@ export function initSidaylogSchema(db: Database): void {
       deleted INTEGER NOT NULL DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS shares (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      track_id TEXT NOT NULL REFERENCES tracks(id),
+      label TEXT NOT NULL,
+      token TEXT NOT NULL UNIQUE,
+      range TEXT NOT NULL DEFAULT '30d',
+      timezone TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at INTEGER NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0
+    );
+
     CREATE INDEX IF NOT EXISTS idx_tracks_user_updated ON tracks(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_entries_track_timestamp ON entries(track_id, timestamp DESC);
     CREATE INDEX IF NOT EXISTS idx_entries_user_updated ON entries(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_webhooks_token ON webhooks(token);
     CREATE INDEX IF NOT EXISTS idx_webhooks_user_updated ON webhooks(user_id, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_shares_token ON shares(token);
+    CREATE INDEX IF NOT EXISTS idx_shares_user_updated ON shares(user_id, updated_at);
   `);
 }
