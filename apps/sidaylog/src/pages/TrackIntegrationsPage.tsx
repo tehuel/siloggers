@@ -18,10 +18,16 @@ const RANGE_LABELS: Record<ChartRange, () => string> = {
   "12m": () => t("chartRange12m"),
 };
 
+interface IntegrationLinkUrl {
+  format?: string;
+  url: string;
+  copyLabel: string;
+}
+
 interface IntegrationLinkItem {
   id: string;
   label: string;
-  url: string;
+  urls: readonly IntegrationLinkUrl[];
   summary?: string;
   synced?: number;
 }
@@ -87,16 +93,45 @@ function IntegrationSection({
               key={item.id}
               className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
             >
-              <div className="min-w-0">
+              <div className="min-w-0 flex-grow-1">
                 <div className="fw-medium text-truncate">{item.label}</div>
                 {item.summary && (
                   <div className="text-body-secondary small text-truncate">
                     {item.summary}
                   </div>
                 )}
-                <div className="font-monospace small text-body-secondary text-break user-select-all">
-                  {item.url}
-                </div>
+                {item.urls.length === 1 ? (
+                  <div className="font-monospace small text-body-secondary text-break user-select-all">
+                    {item.urls[0]!.url}
+                  </div>
+                ) : (
+                  <div className="d-flex flex-column gap-1 mt-1">
+                    {item.urls.map((link) => (
+                      <div
+                        key={link.url}
+                        className="d-flex align-items-center gap-2 min-w-0"
+                      >
+                        {link.format && (
+                          <span className="small text-body-secondary fw-medium flex-shrink-0">
+                            {link.format}
+                          </span>
+                        )}
+                        <span className="font-monospace small text-body-secondary text-break user-select-all min-w-0">
+                          {link.url}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1 flex-shrink-0"
+                          title={link.copyLabel}
+                          aria-label={link.copyLabel}
+                          onClick={() => void handleCopy(link.url)}
+                        >
+                          <Icon name="clipboard" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {item.synced === 0 && (
                   <div className="text-warning-emphasis small">
                     {t("pendingSync")}
@@ -105,15 +140,17 @@ function IntegrationSection({
               </div>
 
               <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                <button
-                  type="button"
-                  className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
-                  title={t("copyLink")}
-                  aria-label={t("copyLink")}
-                  onClick={() => void handleCopy(item.url)}
-                >
-                  <Icon name="clipboard" />
-                </button>
+                {item.urls.length === 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
+                    title={item.urls[0]!.copyLabel}
+                    aria-label={item.urls[0]!.copyLabel}
+                    onClick={() => void handleCopy(item.urls[0]!.url)}
+                  >
+                    <Icon name="clipboard" />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
@@ -217,7 +254,7 @@ export function TrackIntegrationsPage({
     return {
       id: wh.id,
       label: wh.label,
-      url: `${origin}/api/hooks/${wh.token}`,
+      urls: [{ url: `${origin}/api/hooks/${wh.token}`, copyLabel: t("copyLink") }],
       summary: parts.join(" · ") || undefined,
       synced: wh.synced,
     };
@@ -225,10 +262,14 @@ export function TrackIntegrationsPage({
 
   const shareItems: IntegrationLinkItem[] = shares.map((share) => {
     const rangeLabel = RANGE_LABELS[parseChartRange(share.range, "30d")]();
+    const baseUrl = `${origin}/api/public/${share.token}`;
     return {
       id: share.id,
       label: share.label,
-      url: `${origin}/api/public/${share.token}`,
+      urls: [
+        { format: "JSON", url: baseUrl, copyLabel: t("copyJsonLink") },
+        { format: "SVG", url: `${baseUrl}.svg`, copyLabel: t("copySvgLink") },
+      ],
       summary: share.timezone ? `${rangeLabel} · ${share.timezone}` : rangeLabel,
       synced: share.synced,
     };
