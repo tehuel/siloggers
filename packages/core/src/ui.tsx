@@ -803,53 +803,48 @@ export function WebhooksSection({
           <EmptyState description={commonT("noWebhooks")} />
         ) : (
           <div className="list-group list-group-flush rounded-3 overflow-hidden">
-            {items.map((wh) => {
-              const url = buildUrl(wh.token);
-              return (
-                <div
-                  key={wh.id}
-                  className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="fw-medium text-truncate">{wh.label}</div>
-                    {wh.summary && (
-                      <div className="text-body-secondary small text-truncate">
-                        {wh.summary}
-                      </div>
-                    )}
-                    <div className="font-monospace small text-body-secondary text-break user-select-all">
-                      {url}
-                    </div>
-                    {wh.synced === 0 && (
-                      <div className="text-warning-emphasis small">
-                        {commonT("pendingSync")}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
-                      title={commonT("copyLink")}
-                      aria-label={commonT("copyLink")}
-                      onClick={() => void handleCopy(wh.token)}
-                    >
-                      <Icon name="clipboard" />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
-                      title={commonT("deleteWebhook")}
-                      aria-label={commonT("deleteWebhook")}
-                      onClick={() => setDeleteTarget(wh)}
-                    >
-                      <Icon name="trash3" />
-                    </button>
-                  </div>
+            {items.map((wh) => (
+              <div
+                key={wh.id}
+                className="list-group-item border-0 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2 gap-sm-3"
+              >
+                <div className="d-flex align-items-baseline gap-2 min-w-0 flex-wrap">
+                  <span className="fw-medium text-truncate">{wh.label}</span>
+                  {wh.summary && (
+                    <span className="text-body-secondary small text-nowrap">
+                      {wh.summary}
+                    </span>
+                  )}
+                  {wh.synced === 0 && (
+                    <span className="text-warning-emphasis small text-nowrap">
+                      {commonT("pendingSync")}
+                    </span>
+                  )}
                 </div>
-              );
-            })}
+
+                <div className="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm text-body-secondary text-decoration-none px-1 py-1 lh-1 d-inline-flex align-items-center gap-1"
+                    title={commonT("copyLink")}
+                    aria-label={commonT("copyLink")}
+                    onClick={() => void handleCopy(wh.token)}
+                  >
+                    <Icon name="clipboard" />
+                    <span>{commonT("urlLabel")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
+                    title={commonT("deleteWebhook")}
+                    aria-label={commonT("deleteWebhook")}
+                    onClick={() => setDeleteTarget(wh)}
+                  >
+                    <Icon name="trash3" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
