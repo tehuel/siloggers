@@ -385,7 +385,7 @@ export function Modal({
   onClose,
   title,
   size,
-  titleClassName = "modal-title",
+  titleClassName = "modal-title h5",
   disableClose = false,
   children,
 }: ModalProps) {
@@ -417,9 +417,9 @@ export function Modal({
         <div className={`modal-dialog modal-dialog-centered ${dialogSizeClass}`.trim()}>
           <div className="modal-content border-0">
             <div className="modal-header border-0 pb-0">
-              <h5 className={titleClassName} id={titleId}>
+              <h2 className={titleClassName} id={titleId}>
                 {title}
-              </h5>
+              </h2>
               <button
                 type="button"
                 className="btn-close"
@@ -625,7 +625,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <div className="d-flex justify-content-between align-items-center mb-3">
-      <h2 className="h6 mb-0 fw-medium text-body-secondary">{title}</h2>
+      <h1 className="h6 mb-0 fw-medium text-body-secondary">{title}</h1>
       {actionHref && actionLabel && (
         <a href={actionHref} className="btn btn-sm btn-primary">
           {actionLabel}
@@ -1081,9 +1081,9 @@ export function SettingsPage({
     <section>
       <div className="d-flex flex-column gap-4">
         <div>
-          <h3 className="small fw-medium text-body-secondary mb-2">
+          <h2 className="small fw-medium text-body-secondary mb-2">
             {commonT("appearanceSection")}
-          </h3>
+          </h2>
           <div className="card border-0 bg-body rounded-3">
             <div className="list-group list-group-flush rounded-3 overflow-hidden">
               <div className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3">
@@ -1145,9 +1145,9 @@ export function SettingsPage({
         </div>
 
         <div>
-          <h3 className="small fw-medium text-body-secondary mb-2">
+          <h2 className="small fw-medium text-body-secondary mb-2">
             {commonT("dataSection")}
-          </h3>
+          </h2>
           <div className="card border-0 bg-body rounded-3">
             <div className="list-group list-group-flush rounded-3 overflow-hidden">
               {dataActions}
@@ -1166,9 +1166,9 @@ export function SettingsPage({
         </div>
 
         <div>
-          <h3 className="small fw-medium text-body-secondary mb-2">
+          <h2 className="small fw-medium text-body-secondary mb-2">
             {commonT("accountSection")}
-          </h3>
+          </h2>
           <div className="card border-0 bg-body rounded-3">
             <div className="list-group list-group-flush rounded-3 overflow-hidden">
               <div className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3">
