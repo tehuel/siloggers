@@ -7,18 +7,15 @@ import {
   EmptyState,
   Icon,
   Pagination,
-  WebhooksSection,
   type IconName,
 } from "@siloggers/core/ui";
 import {
   deleteEntry,
   deleteTrack,
-  deleteWebhook,
   localDb,
   updateTrackChartMode,
   updateTrackChartRange,
   type TrackChartField,
-  type WebhookRecord,
 } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
@@ -106,20 +103,6 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
     [trackId]
   );
 
-  const webhooks = useLiveQuery(
-    async () => {
-      const rows = await localDb.webhooks
-        .where("track_id")
-        .equals(trackId)
-        .filter((w) => w.deleted === 0)
-        .toArray();
-      rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
-      return rows;
-    },
-    [trackId],
-    [] as WebhookRecord[]
-  );
-
   if (track === undefined || entries === undefined) {
     return null;
   }
@@ -172,6 +155,13 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
           </div>
 
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <a
+              href={`#/tracks/${encodeURIComponent(track.id)}/integrations`}
+              className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
+            >
+              <Icon name="link-45deg" />
+              <span>{t("integrations")}</span>
+            </a>
             <a
               href={`#/tracks/${encodeURIComponent(track.id)}/edit`}
               className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
@@ -348,29 +338,6 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
           </>
         )}
       </div>
-
-      <WebhooksSection
-        items={webhooks.map((wh) => {
-          const parts: string[] = [];
-          if (wh.default_value !== null && wh.default_value !== undefined) {
-            parts.push(`${t("valueLabel")}: ${wh.default_value}`);
-          }
-          if (wh.default_note) {
-            parts.push(`${t("noteLabel")}: ${wh.default_note}`);
-          }
-          return {
-            id: wh.id,
-            label: wh.label,
-            token: wh.token,
-            summary: parts.join(" · ") || undefined,
-            synced: wh.synced,
-          };
-        })}
-        createHref={`#/tracks/${encodeURIComponent(track.id)}/webhooks/new`}
-        onDelete={deleteWebhook}
-        onToast={onToast}
-        deletedToast={t("webhookDeletedToast")}
-      />
 
       <ConfirmModal
         open={confirmTarget !== null}

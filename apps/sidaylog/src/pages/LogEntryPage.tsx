@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { toLocalDatetimeInputValue } from "@siloggers/core/sync";
-import { PageHeader } from "@siloggers/core/ui";
+import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
 import { createEntry, localDb } from "../db.ts";
 import { t } from "../i18n/es.ts";
 
@@ -76,7 +76,7 @@ export function LogEntryPage({ trackId, onToast }: LogEntryPageProps) {
 
   return (
     <section>
-      <PageHeader title={t("logEntryTitle")} />
+      <TrackBreadcrumb track={track} section={t("logEntryTitle")} />
 
       <form
         onSubmit={(e) => void handleSubmit(e)}

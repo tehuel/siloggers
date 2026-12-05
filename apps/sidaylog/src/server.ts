@@ -1,5 +1,6 @@
 import { createAppServer, openDatabase } from "@siloggers/core";
 import { initSidaylogSchema, SIDAYLOG_SYNC_TABLES } from "./schema.ts";
+import { createSidaylogPublicRouter } from "./public.ts";
 import { createSidaylogWebhookRouter } from "./webhooks.ts";
 import indexHtml from "./index.html";
 import manifestFile from "../public/manifest.json";
@@ -16,6 +17,7 @@ export const app = createAppServer({
   db,
   syncTables: SIDAYLOG_SYNC_TABLES,
   webhookRouter: createSidaylogWebhookRouter(db),
+  publicRouter: createSidaylogPublicRouter(db),
   assets: {
     swCacheName: "sidaylog-v2",
     manifest: manifestFile,

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ColorPicker, Icon, OptionGroup, PageHeader, type IconName } from "@siloggers/core/ui";
+import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
 import { createTrack, localDb, updateTrack } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import {
@@ -108,9 +109,11 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
 
   return (
     <section>
-      <PageHeader
-        title={isEdit ? t("editTrackTitle") : t("createTrackTitle")}
-      />
+      {isEdit && track ? (
+        <TrackBreadcrumb track={track} section={t("editTrackTitle")} />
+      ) : (
+        <PageHeader title={t("createTrackTitle")} />
+      )}
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
