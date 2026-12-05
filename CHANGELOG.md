@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.0](https://github.com/tehuel/siloggers/compare/v1.6.0...v1.7.0) (2026-12-05)
+
+
+### Features
+
+* **ui:** compact webhook and public link rows into single-line actions ([#39](https://github.com/tehuel/siloggers/issues/39)) ([96849da](https://github.com/tehuel/siloggers/commit/96849da850f93c4c35e5e0ddbbd30665960562bb))
+
+
+### Bug Fixes
+
+* **sidaylog:** improve track detail actions on mobile and simplify integrations copy ([#37](https://github.com/tehuel/siloggers/issues/37)) ([bbd623b](https://github.com/tehuel/siloggers/commit/bbd623b565e014739204cbab0a7b429df49abecb))
+
 ## [1.6.0](https://github.com/tehuel/siloggers/compare/v1.5.1...v1.6.0) (2026-12-05)
 
 
