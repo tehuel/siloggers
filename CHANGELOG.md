@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.1](https://github.com/tehuel/siloggers/compare/v1.5.0...v1.5.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* serve valid offline-first service worker and manifest across apps ([ed0d635](https://github.com/tehuel/siloggers/commit/ed0d63552483bbd7c5c7a40682c321d253f78a91))
+* serve valid offline-first service worker and manifest across apps ([371f7fd](https://github.com/tehuel/siloggers/commit/371f7fd6904811bea9398342a1ee3858b2f170b4))
+
 ## [1.5.0](https://github.com/tehuel/siloggers/compare/v1.4.0...v1.5.0) (2026-12-04)
 
 
