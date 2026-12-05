@@ -155,7 +155,10 @@ describe("SVG chart components", () => {
     );
 
     expect(barHtml).toContain('height="36"');
+    expect(barHtml).toContain('fill-opacity="0"');
     expect(gridHtml).toContain('height="36"');
+    expect(gridHtml).toContain('fill-opacity="0"');
+    expect(gridHtml).toContain('fill-opacity="1"');
   });
 
   test("all chart components render a dashed skeleton when data has no values", () => {

@@ -57,7 +57,9 @@ export const es = {
     "Enlaces de escritura para registrar entradas desde otros servicios o atajos.",
   shares: "Enlaces públicos",
   sharesDescription:
-    "Enlaces de solo lectura para consultar los datos diarios agregados en JSON.",
+    "Enlaces de solo lectura para consultar los datos diarios en JSON o el gráfico en SVG.",
+  copyJsonLink: "Copiar enlace JSON",
+  copySvgLink: "Copiar enlace SVG",
   newShare: "Nuevo enlace",
   noShares: "No hay enlaces públicos configurados.",
   shareLabel: "Nombre",

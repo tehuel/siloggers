@@ -374,7 +374,159 @@ describe("sidaylog shares & public API", () => {
       expect(res.status).toBe(404);
       expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
       expect(res.headers.get("Cache-Control")).toBeNull();
+
+      const svgRes = await app.request(`/api/public/${token}.svg`);
+      expect(svgRes.status).toBe(404);
+      expect(svgRes.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(svgRes.headers.get("Cache-Control")).toBeNull();
     }
+  });
+
+  test("renders standalone SVG chart using track mode, range, timezone, and ignores query params", async () => {
+    const fixedNow = new Date("2026-12-06T01:30:00.000Z"); // 2026-12-05 22:30 UTC-3
+    const { app } = createTestApp(fixedNow);
+
+    await syncPush(app, "alice", {
+      tracks: [
+        {
+          id: "t-bars",
+          name: "Agua",
+          type: "numeric",
+          description: "Nota privada",
+          color: "#0d6efd",
+          chart_dashboard: "bars",
+          chart_7d: "bars",
+          chart_30d: "line",
+          chart_12m: "grid",
+          chart_range: "7d",
+          sort_order: 1,
+          created_at: "2026-12-01T00:00:00.000Z",
+          updated_at: 1000,
+          deleted: 0,
+        },
+        {
+          id: "t-line-12m",
+          name: "Peso",
+          type: "numeric",
+          color: "javascript:alert(1)",
+          chart_dashboard: "line",
+          chart_7d: "line",
+          chart_30d: "line",
+          chart_12m: "line",
+          chart_range: "12m",
+          sort_order: 2,
+          created_at: "2026-01-01T00:00:00.000Z",
+          updated_at: 1000,
+          deleted: 0,
+        },
+      ],
+      entries: [
+        {
+          id: "e1",
+          track_id: "t-bars",
+          value: 0.5,
+          note: "secreto agua",
+          timestamp: "2026-12-05T15:00:00.000Z",
+          updated_at: 1000,
+          deleted: 0,
+        },
+        {
+          id: "e2",
+          track_id: "t-bars",
+          value: 1.25,
+          note: "secreto noche",
+          timestamp: "2026-12-06T01:30:00.000Z",
+          updated_at: 1000,
+          deleted: 0,
+        },
+        {
+          id: "e3",
+          track_id: "t-line-12m",
+          value: 80,
+          note: "enero 1",
+          timestamp: "2026-01-05T10:00:00.000Z",
+          updated_at: 1000,
+          deleted: 0,
+        },
+        {
+          id: "e4",
+          track_id: "t-line-12m",
+          value: 78.5,
+          note: "enero 2",
+          timestamp: "2026-01-20T10:00:00.000Z",
+          updated_at: 1000,
+          deleted: 0,
+        },
+        {
+          id: "e5",
+          track_id: "t-line-12m",
+          value: 76,
+          note: "dic",
+          timestamp: "2026-12-05T10:00:00.000Z",
+          updated_at: 1000,
+          deleted: 0,
+        },
+      ],
+      shares: [
+        {
+          id: "sh-bars",
+          track_id: "t-bars",
+          label: "Portfolio",
+          token: "pub_bars_svg",
+          range: "7d",
+          timezone: "UTC-3",
+          created_at: "2026-12-01T00:00:00.000Z",
+          updated_at: 1000,
+          deleted: 0,
+        },
+        {
+          id: "sh-line",
+          track_id: "t-line-12m",
+          label: "Progreso",
+          token: "pub_line_svg",
+          range: "12m",
+          timezone: "UTC",
+          created_at: "2026-12-01T00:00:00.000Z",
+          updated_at: 1000,
+          deleted: 0,
+        },
+      ],
+    });
+
+    // Query params must be ignored
+    const barsRes = await app.request(
+      "/api/public/pub_bars_svg.svg?mode=line&w=999&h=999&theme=dark"
+    );
+    expect(barsRes.status).toBe(200);
+    expect(barsRes.headers.get("Content-Type")).toBe(
+      "image/svg+xml; charset=utf-8"
+    );
+    expect(barsRes.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(barsRes.headers.get("Cache-Control")).toBe("public, max-age=300");
+    expect(barsRes.headers.get("Content-Security-Policy")).toBe(
+      "default-src 'none'; style-src 'unsafe-inline'"
+    );
+
+    const barsSvg = await barsRes.text();
+    expect(barsSvg).toStartWith('<svg xmlns="http://www.w3.org/2000/svg"');
+    expect(barsSvg).toContain('viewBox="0 0 480 100"');
+    expect(barsSvg).toContain("prefers-color-scheme:dark");
+    expect(barsSvg).toContain('fill="#0d6efd"');
+    expect(barsSvg).toContain("1.75");
+    expect(barsSvg).not.toContain("<polyline");
+    expect(barsSvg).not.toContain("alice");
+    expect(barsSvg).not.toContain("secreto");
+    expect(barsSvg).not.toContain("Nota privada");
+
+    // 12m line chart uses monthly buckets, latest numeric value, and sanitizes invalid color
+    const lineRes = await app.request("/api/public/pub_line_svg.svg");
+    expect(lineRes.status).toBe(200);
+    const lineSvg = await lineRes.text();
+    expect(lineSvg).toContain("<polyline");
+    expect(lineSvg).toContain("78.5");
+    expect(lineSvg).not.toContain(": 80<");
+    expect(lineSvg).not.toContain("javascript:");
+    expect(lineSvg).toContain("var(--bs-primary)");
   });
 
   test("parses integrations and new share hash routes", () => {

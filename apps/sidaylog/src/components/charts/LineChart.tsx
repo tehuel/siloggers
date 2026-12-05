@@ -1,28 +1,26 @@
 import React from "react";
 import {
   EMPTY_STROKE_PROPS,
-  formatNumber,
+  STANDALONE_SVG_STYLE,
+  formatChartTooltip,
   resolveChartColor,
   type BaseChartProps,
   type ChartPoint,
+  type ChartSvgProps,
 } from "./types.ts";
 import { useContainerWidth } from "./useContainerWidth.ts";
 
 const SKELETON_LINE_RATIOS = [0.35, 0.58, 0.42, 0.72, 0.5, 0.65, 0.45];
 
-function getTooltip(point: ChartPoint): string {
-  if (point.value === null) return `${point.label}: —`;
-  return `${point.label}: ${formatNumber(point.value)}`;
-}
-
-export function LineChart({
+export function LineChartSvg({
   data,
+  width,
   height,
   color,
   compact = false,
   ariaLabel,
-}: BaseChartProps) {
-  const [containerRef, width] = useContainerWidth(compact ? 220 : 480);
+  standalone = false,
+}: ChartSvgProps) {
   const strokeColor = resolveChartColor(color);
 
   const values = data
@@ -75,52 +73,62 @@ export function LineChart({
   }).join(" ");
 
   return (
-    <div ref={containerRef} className="w-100" style={{ height }}>
-      <svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label={ariaLabel}
-        data-empty={isEmpty ? "true" : undefined}
-        className="d-block"
-      >
-        {isEmpty ? (
-          <polyline
-            {...EMPTY_STROKE_PROPS}
-            strokeLinejoin="round"
-            points={skeletonPoints}
-          />
-        ) : (
-          <>
-            {plottedPoints.length >= 2 && (
-              <polyline
-                fill="none"
-                stroke={strokeColor}
-                strokeWidth={compact ? 1.75 : 2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={polylinePoints}
-              />
-            )}
+    <svg
+      xmlns={standalone ? "http://www.w3.org/2000/svg" : undefined}
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      role="img"
+      aria-label={ariaLabel}
+      data-empty={isEmpty ? "true" : undefined}
+      className={standalone ? undefined : "d-block"}
+    >
+      {standalone && <style>{STANDALONE_SVG_STYLE}</style>}
+      {isEmpty ? (
+        <polyline
+          {...EMPTY_STROKE_PROPS}
+          strokeLinejoin="round"
+          points={skeletonPoints}
+        />
+      ) : (
+        <>
+          {plottedPoints.length >= 2 && (
+            <polyline
+              fill="none"
+              stroke={strokeColor}
+              strokeWidth={compact ? 1.75 : 2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              points={polylinePoints}
+            />
+          )}
 
-            {/* Dots rendered ONLY on days/buckets that have a value */}
-            {plottedPoints.map(({ point, x, y }) => (
-              <g key={point.key}>
-                <circle cx={x} cy={y} r={dotRadius} fill={strokeColor} />
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={Math.max(8, dotRadius * 2.5)}
-                  fill="transparent"
-                >
-                  <title>{getTooltip(point)}</title>
-                </circle>
-              </g>
-            ))}
-          </>
-        )}
-      </svg>
+          {/* Dots rendered ONLY on days/buckets that have a value */}
+          {plottedPoints.map(({ point, x, y }) => (
+            <g key={point.key}>
+              <circle cx={x} cy={y} r={dotRadius} fill={strokeColor} />
+              <circle
+                cx={x}
+                cy={y}
+                r={Math.max(8, dotRadius * 2.5)}
+                fill="transparent"
+              >
+                <title>{formatChartTooltip(point)}</title>
+              </circle>
+            </g>
+          ))}
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function LineChart(props: BaseChartProps) {
+  const [containerRef, width] = useContainerWidth(props.compact ? 220 : 480);
+
+  return (
+    <div ref={containerRef} className="w-100" style={{ height: props.height }}>
+      <LineChartSvg {...props} width={width} />
     </div>
   );
 }
