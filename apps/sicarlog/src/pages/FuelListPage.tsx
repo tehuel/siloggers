@@ -8,7 +8,7 @@ import {
   type VehicleRecord,
   type WebhookRecord,
 } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import {
   FUEL_TYPES,
   getFuelTypeLabel,

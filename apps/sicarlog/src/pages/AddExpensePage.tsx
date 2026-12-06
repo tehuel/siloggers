@@ -5,7 +5,7 @@ import type {
   SaveExpenseInput,
   VehicleRecord,
 } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import {
   EXPENSE_CATEGORIES,
   getExpenseCategoryLabel,
