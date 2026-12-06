@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { version as DEFAULT_APP_VERSION } from "../../../package.json";
-import { useEscapeKey, type Theme } from "./hooks.ts";
-import { commonT } from "./i18n.ts";
+import { useEscapeKey, useLocale, type Theme } from "./hooks.ts";
+import { LOCALE_LABELS, SUPPORTED_LOCALES, commonT } from "./i18n.ts";
 
 export type IconName =
   | "activity"
@@ -31,7 +31,8 @@ export type IconName =
   | "cloud-slash"
   | "gear"
   | "geo-alt"
-  | "share";
+  | "share"
+  | "globe";
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   activity: (
@@ -183,6 +184,9 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
   ),
   share: (
     <path d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3" />
+  ),
+  globe: (
+    <path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855A8 8 0 0 0 5.145 4H7.5zM4.09 4a9.3 9.3 0 0 1 .64-1.539 7 7 0 0 1 .597-.933A7.03 7.03 0 0 0 2.255 4zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a7 7 0 0 0-.656 2.5zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5zM8.5 5v2.5h2.99a12.5 12.5 0 0 0-.337-2.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5zM5.145 12q.208.58.468 1.068c.552 1.035 1.218 1.65 1.887 1.855V12zm.182 2.472a7 7 0 0 1-.597-.933A9.3 9.3 0 0 1 4.09 12H2.255a7 7 0 0 0 3.072 2.472M3.82 11a13.7 13.7 0 0 1-.312-2.5h-2.49c.062.89.291 1.733.656 2.5zm6.853 3.472A7 7 0 0 0 13.745 12H11.91a9.3 9.3 0 0 1-.64 1.539 7 7 0 0 1-.597.933M8.5 12v2.923c.67-.204 1.335-.82 1.887-1.855q.26-.487.468-1.068zm3.68-1h2.146c.365-.767.594-1.61.656-2.5h-2.49a13.7 13.7 0 0 1-.312 2.5m2.802-3.5a7 7 0 0 0-.656-2.5H12.18c.174.782.282 1.623.312 2.5zM11.27 2.461c.247.464.462.98.64 1.539h1.835a7 7 0 0 0-3.072-2.472c.218.284.418.598.597.933M10.855 4a8 8 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077V4z" />
   ),
 };
 
@@ -932,20 +936,30 @@ export function Pagination({
   );
 }
 
+export type ColorLabelKey =
+  | "colorRed"
+  | "colorOrange"
+  | "colorYellow"
+  | "colorGreen"
+  | "colorCyan"
+  | "colorBlue"
+  | "colorPurple"
+  | "colorPink";
+
 export interface ColorOption {
   value: string;
-  label: string;
+  labelKey: ColorLabelKey;
 }
 
 export const COLOR_PALETTE: readonly ColorOption[] = [
-  { value: "#dc3545", label: "Rojo" },
-  { value: "#fd7e14", label: "Naranja" },
-  { value: "#ffc107", label: "Amarillo" },
-  { value: "#198754", label: "Verde" },
-  { value: "#0dcaf0", label: "Cian" },
-  { value: "#0d6efd", label: "Azul" },
-  { value: "#6f42c1", label: "Violeta" },
-  { value: "#d63384", label: "Rosa" },
+  { value: "#dc3545", labelKey: "colorRed" },
+  { value: "#fd7e14", labelKey: "colorOrange" },
+  { value: "#ffc107", labelKey: "colorYellow" },
+  { value: "#198754", labelKey: "colorGreen" },
+  { value: "#0dcaf0", labelKey: "colorCyan" },
+  { value: "#0d6efd", labelKey: "colorBlue" },
+  { value: "#6f42c1", labelKey: "colorPurple" },
+  { value: "#d63384", labelKey: "colorPink" },
 ];
 
 export interface ColorDotProps {
@@ -1038,21 +1052,24 @@ export function ColorPicker({
       ariaLabel: commonT("colorNone"),
       content: <Icon name="slash-circle" />,
     },
-    ...COLOR_PALETTE.map((c) => ({
-      value: c.value,
-      title: c.label,
-      ariaLabel: c.label,
-      content: (
-        <span
-          className="rounded-circle d-inline-block"
-          style={{
-            width: "1rem",
-            height: "1rem",
-            backgroundColor: c.value,
-          }}
-        />
-      ),
-    })),
+    ...COLOR_PALETTE.map((c) => {
+      const colorName = commonT(c.labelKey);
+      return {
+        value: c.value,
+        title: colorName,
+        ariaLabel: colorName,
+        content: (
+          <span
+            className="rounded-circle d-inline-block"
+            style={{
+              width: "1rem",
+              height: "1rem",
+              backgroundColor: c.value,
+            }}
+          />
+        ),
+      };
+    }),
   ];
 
   return (
@@ -1097,6 +1114,8 @@ export function SettingsPage({
   dataActions,
 }: SettingsPageProps) {
   const themeIdPrefix = useId();
+  const localeIdPrefix = useId();
+  const { locale, setLocale } = useLocale();
   const syncLabel = getSyncLabel(isOnline, isSyncing, unsyncedCount);
 
   const handleExport = async () => {
@@ -1172,6 +1191,36 @@ export function SettingsPage({
                   >
                     {commonT("themeDark")}
                   </label>
+                </div>
+              </div>
+              <div className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3">
+                <span className="d-inline-flex align-items-center gap-2">
+                  <Icon name="globe" className="text-body-secondary" />
+                  <span>{commonT("languageLabel")}</span>
+                </span>
+                <div
+                  className="btn-group btn-group-sm"
+                  role="group"
+                  aria-label={commonT("languageLabel")}
+                >
+                  {SUPPORTED_LOCALES.map((code) => (
+                    <React.Fragment key={code}>
+                      <input
+                        type="radio"
+                        className="btn-check"
+                        name={`${localeIdPrefix}-locale`}
+                        id={`${localeIdPrefix}-${code}`}
+                        checked={locale === code}
+                        onChange={() => setLocale(code)}
+                      />
+                      <label
+                        className="btn btn-outline-secondary"
+                        htmlFor={`${localeIdPrefix}-${code}`}
+                      >
+                        {LOCALE_LABELS[code]}
+                      </label>
+                    </React.Fragment>
+                  ))}
                 </div>
               </div>
             </div>
