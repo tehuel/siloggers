@@ -17,7 +17,8 @@ import {
   updateTrackChartRange,
   type TrackChartField,
 } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { getFormattingLocale } from "@siloggers/core/i18n";
+import { t } from "../i18n/index.ts";
 import {
   CHART_MODES,
   CHART_RANGES,
@@ -54,7 +55,7 @@ const RANGE_TO_FIELD: Record<ChartRange, TrackChartField> = {
 function formatEntryDate(timestamp: string): string {
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return timestamp;
-  return date.toLocaleString("es-AR", {
+  return date.toLocaleString(getFormattingLocale(), {
     month: "short",
     day: "numeric",
     hour: "2-digit",

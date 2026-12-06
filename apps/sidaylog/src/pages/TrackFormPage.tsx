@@ -3,7 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { ColorPicker, Icon, OptionGroup, PageHeader, type IconName } from "@siloggers/core/ui";
 import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
 import { createTrack, localDb, updateTrack } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import {
   CHART_MODES,
   defaultChartMode,

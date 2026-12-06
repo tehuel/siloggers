@@ -1,3 +1,4 @@
+import { getFormattingLocale } from "@siloggers/core/i18n";
 import type { ChartPoint } from "../components/charts/types.ts";
 import type { ChartMode, ChartRange, TrackType } from "../types.ts";
 
@@ -9,7 +10,14 @@ export interface ChartEntryInput {
   deleted?: number;
 }
 
-const WEEKDAY_INITIALS = ["D", "L", "M", "X", "J", "V", "S"] as const;
+const WEEKDAY_INITIALS_EN = ["S", "M", "T", "W", "T", "F", "S"] as const;
+const WEEKDAY_INITIALS_ES = ["D", "L", "M", "X", "J", "V", "S"] as const;
+
+function getWeekdayInitials(locale: string) {
+  return locale.toLowerCase().startsWith("es")
+    ? WEEKDAY_INITIALS_ES
+    : WEEKDAY_INITIALS_EN;
+}
 
 export const RANGE_DAYS: Record<ChartRange, number> = {
   "7d": 7,
@@ -84,25 +92,30 @@ export function roundChartTotal(value: number): number {
   return Number.isInteger(value) ? value : Number(value.toFixed(6));
 }
 
-function formatUtcDayLabel(y: number, m: number, d: number): string {
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("es-AR", {
+function formatUtcDayLabel(
+  y: number,
+  m: number,
+  d: number,
+  locale: string
+): string {
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(locale, {
     day: "numeric",
     month: "short",
     timeZone: "UTC",
   });
 }
 
-function formatUtcMonthLabel(y: number, m: number): string {
-  return new Date(Date.UTC(y, m - 1, 15, 12)).toLocaleDateString("es-AR", {
+function formatUtcMonthLabel(y: number, m: number, locale: string): string {
+  return new Date(Date.UTC(y, m - 1, 15, 12)).toLocaleDateString(locale, {
     month: "short",
     year: "numeric",
     timeZone: "UTC",
   });
 }
 
-function formatUtcShortMonth(y: number, m: number): string {
+function formatUtcShortMonth(y: number, m: number, locale: string): string {
   return new Date(Date.UTC(y, m - 1, 15, 12))
-    .toLocaleDateString("es-AR", { month: "short", timeZone: "UTC" })
+    .toLocaleDateString(locale, { month: "short", timeZone: "UTC" })
     .replace(/\.$/, "");
 }
 
@@ -119,7 +132,8 @@ interface BucketAccumulator {
 function createBuckets(
   mode: ChartMode,
   range: ChartRange,
-  todayKey: string
+  todayKey: string,
+  locale: string
 ): { buckets: BucketAccumulator[]; isMonthly: boolean } {
   const [y, m] = todayKey.split("-").map(Number) as [number, number];
 
@@ -131,8 +145,8 @@ function createBuckets(
       const mm = dt.getUTCMonth() + 1;
       buckets.push({
         key: `${yy}-${String(mm).padStart(2, "0")}`,
-        label: formatUtcMonthLabel(yy, mm),
-        shortLabel: formatUtcShortMonth(yy, mm),
+        label: formatUtcMonthLabel(yy, mm, locale),
+        shortLabel: formatUtcShortMonth(yy, mm, locale),
         count: 0,
         sum: 0,
         hasNumericValue: false,
@@ -143,6 +157,7 @@ function createBuckets(
   }
 
   const days = RANGE_DAYS[range];
+  const weekdayInitials = getWeekdayInitials(locale);
   const buckets: BucketAccumulator[] = buildDateWindow(todayKey, days).map(
     (dateKey) => {
       const [yy, mm, dd] = dateKey.split("-").map(Number) as [
@@ -153,9 +168,9 @@ function createBuckets(
       const dt = new Date(Date.UTC(yy, mm - 1, dd));
       return {
         key: dateKey,
-        label: formatUtcDayLabel(yy, mm, dd),
+        label: formatUtcDayLabel(yy, mm, dd, locale),
         shortLabel:
-          days <= 7 ? WEEKDAY_INITIALS[dt.getUTCDay()] : undefined,
+          days <= 7 ? weekdayInitials[dt.getUTCDay()] : undefined,
         count: 0,
         sum: 0,
         hasNumericValue: false,
@@ -179,12 +194,13 @@ export function buildChartSeries(
   mode: ChartMode,
   range: ChartRange,
   now: Date = new Date(),
-  timeZone?: string | null
+  timeZone?: string | null,
+  locale: string = getFormattingLocale()
 ): ChartPoint[] {
   const formatDateKey =
     timeZone === undefined ? toLocalDateKey : createDateKeyFormatter(timeZone);
   const todayKey = formatDateKey(now);
-  const { buckets, isMonthly } = createBuckets(mode, range, todayKey);
+  const { buckets, isMonthly } = createBuckets(mode, range, todayKey, locale);
   const byKey = new Map<string, BucketAccumulator>(
     buckets.map((bucket) => [bucket.key, bucket])
   );
