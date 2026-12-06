@@ -20,7 +20,7 @@ export interface ChartSvgProps extends BaseChartProps {
 
 export const DEFAULT_CHART_COLOR = "var(--bs-primary)";
 export const STANDALONE_SVG_STYLE =
-  "svg{--bs-primary:#0d6efd;--bs-secondary-color:#6c757d}@media (prefers-color-scheme:dark){svg{--bs-primary:#6ea8fe;--bs-secondary-color:#adb5bd}}";
+  "svg{font-family:system-ui,-apple-system,sans-serif;--bs-primary:#0d6efd;--bs-secondary-color:#6c757d}@media (prefers-color-scheme:dark){svg{--bs-primary:#6ea8fe;--bs-secondary-color:#adb5bd}}";
 export const EMPTY_STROKE_WIDTH = 1.25;
 export const EMPTY_STROKE_PROPS = {
   fill: "none",

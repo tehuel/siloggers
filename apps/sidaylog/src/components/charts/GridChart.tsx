@@ -1,14 +1,79 @@
 import React from "react";
 import {
+  ChartAxes,
+  buildXTicks,
+  getAxisLayout,
+  type AxisXTick,
+  type AxisYTick,
+} from "./ChartAxes.tsx";
+import {
   EMPTY_STROKE_PROPS,
   EMPTY_STROKE_WIDTH,
   STANDALONE_SVG_STYLE,
   formatChartTooltip,
   resolveChartColor,
   type BaseChartProps,
+  type ChartPoint,
   type ChartSvgProps,
 } from "./types.ts";
 import { useContainerWidth } from "./useContainerWidth.ts";
+
+const WEEKDAYS_MON = ["L", "M", "X", "J", "V", "S", "D"] as const;
+const LABELED_WEEKDAY_ROWS = [0, 2, 4, 6] as const;
+
+function getMondayWeekday(dateKey: string): number {
+  const [y, m, d] = dateKey.split("-").map(Number) as [number, number, number];
+  if (!y || !m || !d) return 0;
+  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+}
+
+function formatShortMonth(year: number, month: number): string {
+  return new Date(Date.UTC(year, month - 1, 15, 12))
+    .toLocaleDateString("es-AR", { month: "short", timeZone: "UTC" })
+    .replace(/\.$/, "");
+}
+
+function buildMonthXTicks(
+  data: readonly ChartPoint[],
+  startOffset: number,
+  plotLeft: number,
+  plotRight: number,
+  colPitch: number
+): AxisXTick[] {
+  const raw: { x: number; label: string }[] = [];
+  let prevYm = "";
+
+  for (let i = 0; i < data.length; i++) {
+    const key = data[i]!.key;
+    const ym = key.slice(0, 7);
+    if (ym === prevYm) continue;
+    prevYm = ym;
+
+    const [y, m] = ym.split("-").map(Number) as [number, number];
+    if (!y || !m) continue;
+    const col = Math.floor((startOffset + i) / 7);
+    raw.push({
+      x: plotLeft + col * colPitch,
+      label: formatShortMonth(y, m),
+    });
+  }
+
+  // Drop the opening partial-month label if it would collide with the next month.
+  const minGap = 24;
+  if (raw.length >= 2 && raw[1]!.x - raw[0]!.x < minGap) {
+    raw.shift();
+  }
+
+  const ticks: AxisXTick[] = [];
+  for (const item of raw) {
+    if (plotRight - item.x < 18) continue;
+    if (ticks.length > 0 && item.x - ticks[ticks.length - 1]!.x < minGap) {
+      continue;
+    }
+    ticks.push({ x: item.x, label: item.label, anchor: "start" });
+  }
+  return ticks;
+}
 
 function getCellOpacity(
   value: number | null,
@@ -21,15 +86,43 @@ function getCellOpacity(
   return 0.3 + ratio * 0.7;
 }
 
-function getGridDimensions(count: number): {
+type GridLayoutKind = "week" | "calendar" | "year";
+
+function getGridDimensions(data: readonly ChartPoint[]): {
+  kind: GridLayoutKind;
   rows: number;
   cols: number;
   columnMajor: boolean;
+  startOffset: number;
 } {
-  if (count <= 7) return { rows: 1, cols: Math.max(1, count), columnMajor: false };
-  if (count <= 35) return { rows: 3, cols: Math.ceil(count / 3), columnMajor: false };
-  // Yearly contribution grid: 7 rows (days of week) × N weeks, filled column-by-column.
-  return { rows: 7, cols: Math.ceil(count / 7), columnMajor: true };
+  if (data.length <= 7) {
+    return {
+      kind: "week",
+      rows: 1,
+      cols: Math.max(1, data.length),
+      columnMajor: false,
+      startOffset: 0,
+    };
+  }
+  const startOffset = data.length > 0 ? getMondayWeekday(data[0]!.key) : 0;
+  if (data.length <= 35) {
+    // Monthly calendar: 7 columns (Mon..Sun) × 5–6 week rows, filled row-by-row.
+    return {
+      kind: "calendar",
+      rows: Math.ceil((startOffset + data.length) / 7),
+      cols: 7,
+      columnMajor: false,
+      startOffset,
+    };
+  }
+  // Yearly contribution grid: 7 rows (Mon..Sun) × ~53 week columns, filled column-by-column.
+  return {
+    kind: "year",
+    rows: 7,
+    cols: Math.ceil((startOffset + data.length) / 7),
+    columnMajor: true,
+    startOffset,
+  };
 }
 
 export function GridChartSvg({
@@ -50,16 +143,80 @@ export function GridChartSvg({
   const maxAbs = nonZeroAbs.length > 0 ? Math.max(...nonZeroAbs) : 0;
   const minAbs = nonZeroAbs.length > 0 ? Math.min(...nonZeroAbs) : 0;
 
-  const { rows, cols, columnMajor } = getGridDimensions(data.length);
-  const gap = data.length > 35 ? 2 : compact ? 4 : 6;
+  const { kind, rows, cols, columnMajor, startOffset } = getGridDimensions(data);
+  const gap = kind === "year" ? 2 : kind === "calendar" ? 3 : compact ? 4 : 6;
 
-  const cellWidth = Math.max(2, (width - gap * (cols - 1)) / cols);
-  const cellHeight = Math.max(2, (height - gap * (rows - 1)) / rows);
+  const yLabels = compact
+    ? []
+    : kind === "year"
+      ? LABELED_WEEKDAY_ROWS.map((r) => WEEKDAYS_MON[r]!)
+      : kind === "calendar" && data.length > 0
+        ? [data[0]!.label, data[data.length - 1]!.label]
+        : [];
+
+  const layout = compact
+    ? null
+    : getAxisLayout({
+        width,
+        height,
+        yLabels,
+        padLeft: kind === "week" ? 6 : 8,
+        padRight: 6,
+        padTop: 6,
+        padBottom: 5,
+      });
+  const plotLeft = layout ? layout.plotLeft : 0;
+  const plotRight = layout ? layout.plotRight : width;
+  const plotTop = layout ? layout.plotTop : 0;
+  const plotWidth = layout ? layout.plotWidth : width;
+  const plotHeight = layout ? layout.plotHeight : height;
+
+  const cellWidth = Math.max(2, (plotWidth - gap * (cols - 1)) / cols);
+  const cellHeight = Math.max(2, (plotHeight - gap * (rows - 1)) / rows);
   const radius = Math.min(
     8,
     Math.max(1.5, Math.min(cellWidth, cellHeight) * 0.22)
   );
   const strokeInset = EMPTY_STROKE_WIDTH / 2;
+
+  const yTicks: AxisYTick[] = !layout
+    ? []
+    : kind === "year"
+      ? LABELED_WEEKDAY_ROWS.map((row) => ({
+          y: plotTop + row * (cellHeight + gap) + cellHeight / 2,
+          label: WEEKDAYS_MON[row]!,
+        }))
+      : kind === "calendar" && data.length > 0
+        ? [
+            { y: plotTop + cellHeight / 2, label: data[0]!.label },
+            {
+              y: plotTop + (rows - 1) * (cellHeight + gap) + cellHeight / 2,
+              label: data[data.length - 1]!.label,
+            },
+          ]
+        : [];
+  const xTicks: AxisXTick[] = !layout
+    ? []
+    : kind === "year"
+      ? buildMonthXTicks(
+          data,
+          startOffset,
+          plotLeft,
+          plotRight,
+          cellWidth + gap
+        )
+      : kind === "calendar"
+        ? WEEKDAYS_MON.map((label, col) => ({
+            x: plotLeft + col * (cellWidth + gap) + cellWidth / 2,
+            label,
+            anchor: "middle",
+          }))
+        : buildXTicks(
+            data,
+            (index) => plotLeft + index * (cellWidth + gap) + cellWidth / 2,
+            plotLeft,
+            plotRight
+          );
 
   return (
     <svg
@@ -73,11 +230,14 @@ export function GridChartSvg({
       className={standalone ? undefined : "d-block"}
     >
       {standalone && <style>{STANDALONE_SVG_STYLE}</style>}
+      {layout && <ChartAxes layout={layout} yTicks={yTicks} xTicks={xTicks} />}
       {data.map((point, index) => {
-        const col = columnMajor ? Math.floor(index / rows) : index % cols;
-        const row = columnMajor ? index % rows : Math.floor(index / cols);
-        const x = col * (cellWidth + gap);
-        const y = row * (cellHeight + gap);
+        const slot = startOffset + index;
+        const col = columnMajor ? Math.floor(slot / rows) : slot % cols;
+        const row = columnMajor ? slot % rows : Math.floor(slot / cols);
+        const x = plotLeft + col * (cellWidth + gap);
+        const y = plotTop + row * (cellHeight + gap);
+        const isToday = kind === "calendar" && !compact && index === data.length - 1;
 
         if (isEmpty) {
           return (
@@ -90,6 +250,9 @@ export function GridChartSvg({
               rx={radius}
               ry={radius}
               {...EMPTY_STROKE_PROPS}
+              strokeOpacity={isToday ? 0.6 : EMPTY_STROKE_PROPS.strokeOpacity}
+              strokeDasharray={isToday ? undefined : EMPTY_STROKE_PROPS.strokeDasharray}
+              data-today={isToday ? "true" : undefined}
             />
           );
         }
@@ -99,14 +262,18 @@ export function GridChartSvg({
         return (
           <rect
             key={point.key}
-            x={x}
-            y={y}
-            width={cellWidth}
-            height={cellHeight}
+            x={isToday ? x + 0.5 : x}
+            y={isToday ? y + 0.5 : y}
+            width={isToday ? Math.max(1, cellWidth - 1) : cellWidth}
+            height={isToday ? Math.max(1, cellHeight - 1) : cellHeight}
             rx={radius}
             ry={radius}
             fill={fillColor}
             fillOpacity={opacity}
+            stroke={isToday ? "var(--bs-secondary-color)" : undefined}
+            strokeOpacity={isToday ? 0.55 : undefined}
+            strokeWidth={isToday ? 1 : undefined}
+            data-today={isToday ? "true" : undefined}
           >
             <title>{formatChartTooltip(point)}</title>
           </rect>

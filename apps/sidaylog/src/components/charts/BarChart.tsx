@@ -1,9 +1,17 @@
 import React from "react";
 import {
+  ChartAxes,
+  buildXTicks,
+  getAxisLayout,
+  getNiceBounds,
+  type AxisYTick,
+} from "./ChartAxes.tsx";
+import {
   EMPTY_STROKE_PROPS,
   EMPTY_STROKE_WIDTH,
   STANDALONE_SVG_STYLE,
   formatChartTooltip,
+  formatNumber,
   resolveChartColor,
   type BaseChartProps,
   type ChartSvgProps,
@@ -28,19 +36,61 @@ export function BarChartSvg({
     .filter((v): v is number => v !== null && Number.isFinite(v));
 
   const isEmpty = values.length === 0;
-  const maxVal = values.length > 0 ? Math.max(0, ...values) : 1;
-  const minVal = values.length > 0 ? Math.min(0, ...values) : 0;
+  const rawMax = values.length > 0 ? Math.max(0, ...values) : 1;
+  const rawMin = values.length > 0 ? Math.min(0, ...values) : 0;
+  const { min: minVal, max: maxVal } = isEmpty
+    ? { min: 0, max: 1 }
+    : getNiceBounds(rawMin, rawMax);
   const span = maxVal - minVal || 1;
 
-  const padY = 2;
-  const plotHeight = Math.max(4, height - padY * 2);
-  const zeroY = padY + (maxVal / span) * plotHeight;
+  const yLabels = isEmpty
+    ? []
+    : maxVal === minVal
+      ? [formatNumber(maxVal)]
+      : [formatNumber(maxVal), formatNumber(minVal)];
+
+  const layout = compact
+    ? null
+    : getAxisLayout({
+        width,
+        height,
+        yLabels,
+        padLeft: 8,
+        padRight: 6,
+        padTop: 8,
+        padBottom: 5,
+      });
+  const plotLeft = layout ? layout.plotLeft : 0;
+  const plotRight = layout ? layout.plotRight : width;
+  const plotTop = layout ? layout.plotTop : 2;
+  const plotBottom = layout ? layout.plotBottom : height - 2;
+  const plotWidth = layout ? layout.plotWidth : width;
+  const plotHeight = layout ? layout.plotHeight : Math.max(4, height - 4);
+  const zeroY = plotTop + (maxVal / span) * plotHeight;
 
   const count = Math.max(1, data.length);
   const gap = count > 20 ? 2 : compact ? 4 : 6;
-  const barWidth = Math.max(2, (width - gap * (count - 1)) / count);
+  const barWidth = Math.max(2, (plotWidth - gap * (count - 1)) / count);
   const radius = Math.min(6, barWidth / 3);
   const strokeInset = EMPTY_STROKE_WIDTH / 2;
+
+  const yTicks: AxisYTick[] =
+    !layout || isEmpty
+      ? []
+      : maxVal === minVal
+        ? [{ y: zeroY, label: formatNumber(maxVal) }]
+        : [
+            { y: plotTop, label: formatNumber(maxVal) },
+            { y: plotBottom, label: formatNumber(minVal) },
+          ];
+  const xTicks = layout
+    ? buildXTicks(
+        data,
+        (index) => plotLeft + index * (barWidth + gap) + barWidth / 2,
+        plotLeft,
+        plotRight
+      )
+    : [];
 
   return (
     <svg
@@ -54,13 +104,21 @@ export function BarChartSvg({
       className={standalone ? undefined : "d-block"}
     >
       {standalone && <style>{STANDALONE_SVG_STYLE}</style>}
+      {layout && (
+        <ChartAxes
+          layout={layout}
+          yTicks={yTicks}
+          xTicks={xTicks}
+          zeroY={!isEmpty && minVal < 0 && maxVal > 0 ? zeroY : null}
+        />
+      )}
       {isEmpty
         ? data.map((point, index) => {
-            const x = index * (barWidth + gap);
+            const x = plotLeft + index * (barWidth + gap);
             const ratio =
               SKELETON_BAR_RATIOS[index % SKELETON_BAR_RATIOS.length]!;
             const barH = Math.max(4, ratio * plotHeight);
-            const barY = padY + (plotHeight - barH);
+            const barY = plotTop + (plotHeight - barH);
 
             return (
               <rect
@@ -76,14 +134,14 @@ export function BarChartSvg({
             );
           })
         : data.map((point, index) => {
-            const x = index * (barWidth + gap);
+            const x = plotLeft + index * (barWidth + gap);
 
             if (point.value === null) {
               return (
                 <rect
                   key={point.key}
                   x={x}
-                  y={padY}
+                  y={plotTop}
                   width={barWidth}
                   height={plotHeight}
                   fill={fillColor}
@@ -94,7 +152,7 @@ export function BarChartSvg({
               );
             }
 
-            const valY = padY + ((maxVal - point.value) / span) * plotHeight;
+            const valY = plotTop + ((maxVal - point.value) / span) * plotHeight;
             const barY = Math.min(valY, zeroY);
             const barH = Math.max(2, Math.abs(zeroY - valY));
 
