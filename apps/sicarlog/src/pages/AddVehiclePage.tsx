@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ColorPicker, PageHeader } from "@siloggers/core/ui";
 import type { SaveVehicleInput, VehicleRecord } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import {
   CONSUMPTION_UNITS,
   getVehicleUnits,

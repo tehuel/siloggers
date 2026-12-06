@@ -1,20 +1,13 @@
 import React from "react";
 import { Icon } from "@siloggers/core/ui";
 import type { ExpenseRecord } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import {
   formatCurrency,
   formatNumber,
+  formatShortDate,
   getExpenseCategoryLabel,
 } from "../types.ts";
-
-function formatShortDate(raw: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    const [y, m, d] = raw.split("-");
-    return `${d}/${m}/${y!.slice(2)}`;
-  }
-  return raw;
-}
 
 interface ExpenseItemProps {
   expense: ExpenseRecord;

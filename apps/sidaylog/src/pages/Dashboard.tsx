@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { EmptyState, Icon } from "@siloggers/core/ui";
 import { localDb, reorderTracks, type EntryRecord, type TrackRecord } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import { SortableGrid } from "../components/SortableGrid.tsx";
 import { TrackCard } from "../components/TrackCard.tsx";
 

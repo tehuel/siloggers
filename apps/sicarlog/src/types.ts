@@ -1,4 +1,5 @@
-import { t } from "./i18n/es.ts";
+import { getFormattingLocale } from "@siloggers/core/i18n";
+import { t } from "./i18n/index.ts";
 
 export const PAGES = [
   "fuel",
@@ -83,14 +84,40 @@ export function getExpenseCategoryLabel(category: ExpenseCategory): string {
 export const PAGE_SIZE = 10;
 
 export function formatNumber(value: number, maxDecimals = 0): string {
-  return value.toLocaleString("es-AR", {
+  return value.toLocaleString(getFormattingLocale(), {
     minimumFractionDigits: 0,
     maximumFractionDigits: maxDecimals,
   });
 }
 
 export function formatCurrency(value: number): string {
-  return `$${Math.round(value).toLocaleString("es-AR")}`;
+  return `$${Math.round(value).toLocaleString(getFormattingLocale())}`;
+}
+
+export function formatShortDate(raw: string): string {
+  const locale = getFormattingLocale();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    const [y, m, d] = raw.split("-").map(Number) as [number, number, number];
+    return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(locale, {
+      day: "2-digit",
+      month: "2-digit",
+      year: "2-digit",
+      timeZone: "UTC",
+    });
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  const date = parsed.toLocaleDateString(locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
+  const time = parsed.toLocaleTimeString(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  return `${date} ${time}`;
 }
 
 export function todayISO(): string {

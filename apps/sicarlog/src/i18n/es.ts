@@ -1,6 +1,7 @@
-import { commonEs, createTranslator } from "@siloggers/core/i18n";
+import { commonEs, type TranslationSchema } from "@siloggers/core/i18n";
+import type { en } from "./en.ts";
 
-export const es = {
+export const es: TranslationSchema<typeof en> = {
   ...commonEs,
   appName: "Sicarlog",
   vehicleFallback: "Vehículo",
@@ -133,6 +134,4 @@ export const es = {
       duplicates === 1 ? "1 duplicado omitido" : `${duplicates} duplicados omitidos`;
     return `${base} (${dupLabel})`;
   },
-} as const;
-
-export const t = createTranslator(es);
+};

@@ -3,7 +3,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { toLocalDatetimeInputValue } from "@siloggers/core/sync";
 import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
 import { createEntry, localDb } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 
 interface LogEntryPageProps {
   trackId: string;

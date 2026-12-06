@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
 import { ColorDot } from "@siloggers/core/ui";
 import type { VehicleRecord } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 
 interface VehicleDropdownProps {
   vehicles: readonly VehicleRecord[];
