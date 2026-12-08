@@ -8,7 +8,7 @@ import {
   type EntryRecord,
   type TrackRecord,
 } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import { SortableGrid } from "../components/SortableGrid.tsx";
 import { TrackCard } from "../components/TrackCard.tsx";
 

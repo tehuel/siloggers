@@ -17,7 +17,7 @@ import {
   type TrackMemberRecord,
   type WebhookRecord,
 } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import { parseChartRange, type ChartRange } from "../types.ts";
 
 const RANGE_LABELS: Record<ChartRange, () => string> = {
@@ -114,7 +114,13 @@ export function TrackIntegrationsPage({
     return {
       id: wh.id,
       label: wh.label,
-      urls: [{ url: `${origin}/api/hooks/${wh.token}`, copyLabel: t("copyLink") }],
+      urls: [
+        {
+          format: t("urlLabel"),
+          url: `${origin}/api/hooks/${wh.token}`,
+          copyLabel: t("copyLink"),
+        },
+      ],
       summary: parts.join(" · ") || undefined,
       synced: wh.synced,
     };

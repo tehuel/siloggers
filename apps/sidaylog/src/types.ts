@@ -1,5 +1,5 @@
 import { COLOR_PALETTE } from "@siloggers/core/ui";
-import { t } from "./i18n/es.ts";
+import { t } from "./i18n/index.ts";
 
 export type TrackType = "habit" | "numeric" | "text";
 

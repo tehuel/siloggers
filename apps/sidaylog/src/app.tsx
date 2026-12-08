@@ -2,7 +2,12 @@ import "./theme.css";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useAuthSync, useDocumentTitle, useTheme } from "@siloggers/core/hooks";
+import {
+  useAuthSync,
+  useDocumentTitle,
+  useLocale,
+  useTheme,
+} from "@siloggers/core/hooks";
 import {
   AuthGate,
   Icon,
@@ -21,7 +26,7 @@ import { TrackFormPage } from "./pages/TrackFormPage.tsx";
 import { TrackIntegrationsPage } from "./pages/TrackIntegrationsPage.tsx";
 import { exportAllData, localDb, syncTables, syncWithServer } from "./db.ts";
 import { useHashRoute } from "./hooks/useHashRoute.ts";
-import { t } from "./i18n/es.ts";
+import { t } from "./i18n/index.ts";
 
 export function SidaylogApp() {
   const {
@@ -35,6 +40,7 @@ export function SidaylogApp() {
     logout,
   } = useAuthSync(syncTables, syncWithServer);
   const { theme, setTheme } = useTheme();
+  useLocale();
   const route = useHashRoute();
   const { message: toastMessage, showToast, dismissToast } = useToast();
 

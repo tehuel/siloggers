@@ -1,7 +1,7 @@
 import React from "react";
 import { ColorDot, Icon, ResourceActions } from "@siloggers/core/ui";
 import type { VehicleRecord } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 
 interface VehicleItemProps {
   vehicle: VehicleRecord;

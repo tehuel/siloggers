@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ColorDot, Icon } from "@siloggers/core/ui";
 import { createEntry, type EntryRecord, type TrackRecord } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import {
   defaultChartMode,
   getTrackIcon,

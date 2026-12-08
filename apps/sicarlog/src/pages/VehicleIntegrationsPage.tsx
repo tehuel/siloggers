@@ -16,7 +16,7 @@ import {
   type VehicleRecord,
   type WebhookRecord,
 } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import {
   EXPENSE_CATEGORIES,
   FUEL_TYPES,
@@ -127,7 +127,13 @@ export function VehicleIntegrationsPage({
   const webhookItems: IntegrationLinkItem[] = webhooks.map((wh) => ({
     id: wh.id,
     label: wh.label,
-    urls: [{ url: `${origin}/api/hooks/${wh.token}`, copyLabel: t("copyLink") }],
+    urls: [
+      {
+        format: t("urlLabel"),
+        url: `${origin}/api/hooks/${wh.token}`,
+        copyLabel: t("copyLink"),
+      },
+    ],
     summary: summarizeWebhook(wh),
     synced: wh.synced,
   }));

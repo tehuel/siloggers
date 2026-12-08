@@ -11,7 +11,7 @@ import {
   type IconName,
 } from "@siloggers/core/ui";
 import { createTrack, localDb, updateTrack } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import {
   CHART_MODES,
   defaultChartMode,

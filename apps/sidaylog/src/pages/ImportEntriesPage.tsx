@@ -10,7 +10,7 @@ import {
 } from "@siloggers/core/ui";
 import { parseEntriesCsv, sampleCsvForTrackType } from "../csv.ts";
 import { importTrackEntries, localDb, sortTracksLocally } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import { getTrackTypeLabel, type TrackType } from "../types.ts";
 
 interface ImportEntriesPageProps {

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { EmptyState, FormActions, ResourceBreadcrumb } from "@siloggers/core/ui";
 import { createWebhook, localDb } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 
 interface AddWebhookPageProps {
   trackId: string;

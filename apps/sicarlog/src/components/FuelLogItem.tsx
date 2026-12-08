@@ -1,34 +1,15 @@
 import React from "react";
 import { Icon } from "@siloggers/core/ui";
 import type { RefillRecord, VehicleRecord } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import { calcRefillMetrics } from "../stats.ts";
 import {
   formatCurrency,
   formatNumber,
+  formatShortDate,
   getFuelTypeLabel,
   getVehicleUnits,
 } from "../types.ts";
-
-function formatShortDate(raw: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    const [y, m, d] = raw.split("-");
-    return `${d}/${m}/${y!.slice(2)}`;
-  }
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  const date = parsed.toLocaleDateString("es-AR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-  });
-  const time = parsed.toLocaleTimeString("es-AR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  return `${date} ${time}`;
-}
 
 interface FuelLogItemProps {
   log: RefillRecord;

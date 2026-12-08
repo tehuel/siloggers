@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { toLocalDatetimeInputValue } from "@siloggers/core/sync";
 import { FormActions, Icon, ResourceBreadcrumb } from "@siloggers/core/ui";
 import type { RefillRecord, SaveRefillInput, VehicleRecord } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import {
   FUEL_TYPES,
   getFuelTypeLabel,

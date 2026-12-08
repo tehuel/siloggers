@@ -1,6 +1,19 @@
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { Table } from "dexie";
 import { useLiveQuery } from "dexie-react-hooks";
+import {
+  DEFAULT_LOCALE,
+  getLocale,
+  setLocale,
+  subscribeLocale,
+} from "./i18n.ts";
 import {
   clearLocalSession,
   getCachedUser,
@@ -122,6 +135,24 @@ export function useTheme() {
   }, []);
 
   return { theme, setTheme, toggleTheme };
+}
+
+/**
+ * Subscribes to the active UI locale (`"en"` default, `"es"` optional),
+ * keeps `<html lang>` synchronized, and persists changes to `localStorage`.
+ */
+export function useLocale() {
+  const locale = useSyncExternalStore(
+    subscribeLocale,
+    getLocale,
+    () => DEFAULT_LOCALE
+  );
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  return { locale, setLocale };
 }
 
 /**

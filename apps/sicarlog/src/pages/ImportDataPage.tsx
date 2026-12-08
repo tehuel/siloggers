@@ -18,7 +18,7 @@ import {
   importRefills,
   type VehicleRecord,
 } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 
 interface ImportDataPageProps {
   vehicles: VehicleRecord[];

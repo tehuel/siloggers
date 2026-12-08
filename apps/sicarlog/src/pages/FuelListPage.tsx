@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { EmptyState, PageHeader, Pagination } from "@siloggers/core/ui";
 import type { RefillRecord, VehicleRecord } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import { getVehicleUnits, PAGE_SIZE } from "../types.ts";
 import { FuelLogItem } from "../components/FuelLogItem.tsx";
 

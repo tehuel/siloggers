@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { version as DEFAULT_APP_VERSION } from "../../../package.json";
-import { useEscapeKey, type Theme } from "./hooks.ts";
-import { commonT } from "./i18n.ts";
+import { useEscapeKey, useLocale, type Theme } from "./hooks.ts";
+import { LOCALE_LABELS, SUPPORTED_LOCALES, commonT } from "./i18n.ts";
 
 export type IconName =
   | "activity"
@@ -32,7 +32,8 @@ export type IconName =
   | "gear"
   | "geo-alt"
   | "share"
-  | "people";
+  | "people"
+  | "globe";
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   activity: (
@@ -187,6 +188,9 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
   ),
   people: (
     <path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1zm-7.978-1L7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002-.014.002zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4m3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.936 9.28a6 6 0 0 0-1.23-.247A7 7 0 0 0 5 9c-4 0-5 3-5 4q0 1 1 1h4.216A2.24 2.24 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816M4.92 10A5.5 5.5 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275ZM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4" />
+  ),
+  globe: (
+    <path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855A8 8 0 0 0 5.145 4H7.5zM4.09 4a9.3 9.3 0 0 1 .64-1.539 7 7 0 0 1 .597-.933A7.03 7.03 0 0 0 2.255 4zm-.582 3.5c.03-.877.138-1.718.312-2.5H1.674a7 7 0 0 0-.656 2.5zM4.847 5a12.5 12.5 0 0 0-.338 2.5H7.5V5zM8.5 5v2.5h2.99a12.5 12.5 0 0 0-.337-2.5zM4.51 8.5a12.5 12.5 0 0 0 .337 2.5H7.5V8.5zm3.99 0V11h2.653c.187-.765.306-1.608.338-2.5zM5.145 12q.208.58.468 1.068c.552 1.035 1.218 1.65 1.887 1.855V12zm.182 2.472a7 7 0 0 1-.597-.933A9.3 9.3 0 0 1 4.09 12H2.255a7 7 0 0 0 3.072 2.472M3.82 11a13.7 13.7 0 0 1-.312-2.5h-2.49c.062.89.291 1.733.656 2.5zm6.853 3.472A7 7 0 0 0 13.745 12H11.91a9.3 9.3 0 0 1-.64 1.539 7 7 0 0 1-.597.933M8.5 12v2.923c.67-.204 1.335-.82 1.887-1.855q.26-.487.468-1.068zm3.68-1h2.146c.365-.767.594-1.61.656-2.5h-2.49a13.7 13.7 0 0 1-.312 2.5m2.802-3.5a7 7 0 0 0-.656-2.5H12.18c.174.782.282 1.623.312 2.5zM11.27 2.461c.247.464.462.98.64 1.539h1.835a7 7 0 0 0-3.072-2.472c.218.284.418.598.597.933M10.855 4a8 8 0 0 0-.468-1.068C9.835 1.897 9.17 1.282 8.5 1.077V4z" />
   ),
 };
 
@@ -900,66 +904,40 @@ export function IntegrationSection({
           {items.map((item) => (
             <div
               key={item.id}
-              className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
+              className="list-group-item border-0 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2 gap-sm-3"
             >
-              <div className="min-w-0 flex-grow-1">
-                <div className="fw-medium text-truncate">{item.label}</div>
+              <div className="d-flex align-items-baseline gap-2 min-w-0 flex-wrap">
+                <span className="fw-medium text-truncate">{item.label}</span>
                 {item.summary && (
-                  <div className="text-body-secondary small text-truncate">
+                  <span className="text-body-secondary small text-nowrap">
                     {item.summary}
-                  </div>
-                )}
-                {item.urls.length === 1 ? (
-                  <div className="font-monospace small text-body-secondary text-break user-select-all">
-                    {item.urls[0]!.url}
-                  </div>
-                ) : (
-                  <div className="d-flex flex-column gap-1 mt-1">
-                    {item.urls.map((link) => (
-                      <div
-                        key={link.url}
-                        className="d-flex align-items-center gap-2 min-w-0"
-                      >
-                        {link.format && (
-                          <span className="small text-body-secondary fw-medium flex-shrink-0">
-                            {link.format}
-                          </span>
-                        )}
-                        <span className="font-monospace small text-body-secondary text-break user-select-all min-w-0">
-                          {link.url}
-                        </span>
-                        <button
-                          type="button"
-                          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1 flex-shrink-0"
-                          title={link.copyLabel}
-                          aria-label={link.copyLabel}
-                          onClick={() => void handleCopy(link.url)}
-                        >
-                          <Icon name="clipboard" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                  </span>
                 )}
                 {item.synced === 0 && (
-                  <div className="text-warning-emphasis small">
+                  <span className="text-warning-emphasis small text-nowrap">
                     {commonT("pendingSync")}
-                  </div>
+                  </span>
                 )}
               </div>
 
-              <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                {item.urls.length === 1 && (
+              <div className="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
+                {item.urls.map((link) => (
                   <button
+                    key={link.url}
                     type="button"
-                    className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
-                    title={item.urls[0]!.copyLabel}
-                    aria-label={item.urls[0]!.copyLabel}
-                    onClick={() => void handleCopy(item.urls[0]!.url)}
+                    className={
+                      link.format
+                        ? "btn btn-link btn-sm text-body-secondary text-decoration-none px-1 py-1 lh-1 d-inline-flex align-items-center gap-1"
+                        : "btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
+                    }
+                    title={link.copyLabel}
+                    aria-label={link.copyLabel}
+                    onClick={() => void handleCopy(link.url)}
                   >
                     <Icon name="clipboard" />
+                    {link.format && <span>{link.format}</span>}
                   </button>
-                )}
+                ))}
                 <button
                   type="button"
                   className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
@@ -1214,20 +1192,30 @@ export function Pagination({
   );
 }
 
+export type ColorLabelKey =
+  | "colorRed"
+  | "colorOrange"
+  | "colorYellow"
+  | "colorGreen"
+  | "colorCyan"
+  | "colorBlue"
+  | "colorPurple"
+  | "colorPink";
+
 export interface ColorOption {
   value: string;
-  label: string;
+  labelKey: ColorLabelKey;
 }
 
 export const COLOR_PALETTE: readonly ColorOption[] = [
-  { value: "#dc3545", label: "Rojo" },
-  { value: "#fd7e14", label: "Naranja" },
-  { value: "#ffc107", label: "Amarillo" },
-  { value: "#198754", label: "Verde" },
-  { value: "#0dcaf0", label: "Cian" },
-  { value: "#0d6efd", label: "Azul" },
-  { value: "#6f42c1", label: "Violeta" },
-  { value: "#d63384", label: "Rosa" },
+  { value: "#dc3545", labelKey: "colorRed" },
+  { value: "#fd7e14", labelKey: "colorOrange" },
+  { value: "#ffc107", labelKey: "colorYellow" },
+  { value: "#198754", labelKey: "colorGreen" },
+  { value: "#0dcaf0", labelKey: "colorCyan" },
+  { value: "#0d6efd", labelKey: "colorBlue" },
+  { value: "#6f42c1", labelKey: "colorPurple" },
+  { value: "#d63384", labelKey: "colorPink" },
 ];
 
 export interface ColorDotProps {
@@ -1320,21 +1308,24 @@ export function ColorPicker({
       ariaLabel: commonT("colorNone"),
       content: <Icon name="slash-circle" />,
     },
-    ...COLOR_PALETTE.map((c) => ({
-      value: c.value,
-      title: c.label,
-      ariaLabel: c.label,
-      content: (
-        <span
-          className="rounded-circle d-inline-block"
-          style={{
-            width: "1rem",
-            height: "1rem",
-            backgroundColor: c.value,
-          }}
-        />
-      ),
-    })),
+    ...COLOR_PALETTE.map((c) => {
+      const colorName = commonT(c.labelKey);
+      return {
+        value: c.value,
+        title: colorName,
+        ariaLabel: colorName,
+        content: (
+          <span
+            className="rounded-circle d-inline-block"
+            style={{
+              width: "1rem",
+              height: "1rem",
+              backgroundColor: c.value,
+            }}
+          />
+        ),
+      };
+    }),
   ];
 
   return (
@@ -1379,6 +1370,8 @@ export function SettingsPage({
   dataActions,
 }: SettingsPageProps) {
   const themeIdPrefix = useId();
+  const localeIdPrefix = useId();
+  const { locale, setLocale } = useLocale();
   const syncLabel = getSyncLabel(isOnline, isSyncing, unsyncedCount);
 
   const handleExport = async () => {
@@ -1454,6 +1447,36 @@ export function SettingsPage({
                   >
                     {commonT("themeDark")}
                   </label>
+                </div>
+              </div>
+              <div className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3">
+                <span className="d-inline-flex align-items-center gap-2">
+                  <Icon name="globe" className="text-body-secondary" />
+                  <span>{commonT("languageLabel")}</span>
+                </span>
+                <div
+                  className="btn-group btn-group-sm"
+                  role="group"
+                  aria-label={commonT("languageLabel")}
+                >
+                  {SUPPORTED_LOCALES.map((code) => (
+                    <React.Fragment key={code}>
+                      <input
+                        type="radio"
+                        className="btn-check"
+                        name={`${localeIdPrefix}-locale`}
+                        id={`${localeIdPrefix}-${code}`}
+                        checked={locale === code}
+                        onChange={() => setLocale(code)}
+                      />
+                      <label
+                        className="btn btn-outline-secondary"
+                        htmlFor={`${localeIdPrefix}-${code}`}
+                      >
+                        {LOCALE_LABELS[code]}
+                      </label>
+                    </React.Fragment>
+                  ))}
                 </div>
               </div>
             </div>
