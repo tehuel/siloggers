@@ -1,12 +1,20 @@
-import React, { useState } from "react";
+import React from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ConfirmModal, EmptyState, Icon } from "@siloggers/core/ui";
-import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
 import {
+  EmptyState,
+  IntegrationSection,
+  MembersSection,
+  ResourceBreadcrumb,
+  type IntegrationLinkItem,
+} from "@siloggers/core/ui";
+import {
+  addTrackMember,
   deleteShare,
   deleteWebhook,
   localDb,
+  removeTrackMember,
   type ShareRecord,
+  type TrackMemberRecord,
   type WebhookRecord,
 } from "../db.ts";
 import { t } from "../i18n/index.ts";
@@ -17,142 +25,6 @@ const RANGE_LABELS: Record<ChartRange, () => string> = {
   "30d": () => t("chartRange30d"),
   "12m": () => t("chartRange12m"),
 };
-
-interface IntegrationLinkUrl {
-  format?: string;
-  url: string;
-  copyLabel: string;
-}
-
-interface IntegrationLinkItem {
-  id: string;
-  label: string;
-  urls: readonly IntegrationLinkUrl[];
-  summary?: string;
-  synced?: number;
-}
-
-interface IntegrationSectionProps {
-  title: string;
-  description: string;
-  createHref: string;
-  createLabel: string;
-  emptyText: string;
-  deleteLabel: string;
-  confirmDelete: (label: string) => string;
-  deletedToast: string;
-  items: readonly IntegrationLinkItem[];
-  onDelete: (id: string) => Promise<void>;
-  onToast: (message: string) => void;
-}
-
-function IntegrationSection({
-  title,
-  description,
-  createHref,
-  createLabel,
-  emptyText,
-  deleteLabel,
-  confirmDelete,
-  deletedToast,
-  items,
-  onDelete,
-  onToast,
-}: IntegrationSectionProps) {
-  const [deleteTarget, setDeleteTarget] = useState<IntegrationLinkItem | null>(
-    null
-  );
-
-  const handleCopy = async (url: string) => {
-    if (!navigator.clipboard?.writeText) return;
-    await navigator.clipboard.writeText(url);
-    onToast(t("linkCopied"));
-  };
-
-  return (
-    <div className="mb-4">
-      <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
-        <h2 className="h6 mb-0 fw-medium text-body-secondary">{title}</h2>
-        <a
-          href={createHref}
-          className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
-        >
-          <Icon name="plus-lg" />
-          <span>{createLabel}</span>
-        </a>
-      </div>
-
-      <p className="text-body-secondary small mb-3">{description}</p>
-
-      {items.length === 0 ? (
-        <EmptyState description={emptyText} />
-      ) : (
-        <div className="list-group list-group-flush rounded-3 overflow-hidden">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="list-group-item border-0 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2 gap-sm-3"
-            >
-              <div className="d-flex align-items-baseline gap-2 min-w-0 flex-wrap">
-                <span className="fw-medium text-truncate">{item.label}</span>
-                {item.summary && (
-                  <span className="text-body-secondary small text-nowrap">
-                    {item.summary}
-                  </span>
-                )}
-                {item.synced === 0 && (
-                  <span className="text-warning-emphasis small text-nowrap">
-                    {t("pendingSync")}
-                  </span>
-                )}
-              </div>
-
-              <div className="d-flex align-items-center gap-2 flex-shrink-0 ms-auto">
-                {item.urls.map((link) => (
-                  <button
-                    key={link.url}
-                    type="button"
-                    className={
-                      link.format
-                        ? "btn btn-link btn-sm text-body-secondary text-decoration-none px-1 py-1 lh-1 d-inline-flex align-items-center gap-1"
-                        : "btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
-                    }
-                    title={link.copyLabel}
-                    aria-label={link.copyLabel}
-                    onClick={() => void handleCopy(link.url)}
-                  >
-                    <Icon name="clipboard" />
-                    {link.format && <span>{link.format}</span>}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
-                  title={deleteLabel}
-                  aria-label={deleteLabel}
-                  onClick={() => setDeleteTarget(item)}
-                >
-                  <Icon name="trash3" />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <ConfirmModal
-        open={deleteTarget !== null}
-        question={deleteTarget ? confirmDelete(deleteTarget.label) : ""}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={async () => {
-          if (!deleteTarget) return;
-          await onDelete(deleteTarget.id);
-          onToast(deletedToast);
-        }}
-      />
-    </div>
-  );
-}
 
 interface TrackIntegrationsPageProps {
   trackId: string;
@@ -199,18 +71,32 @@ export function TrackIntegrationsPage({
     [] as ShareRecord[]
   );
 
+  const members = useLiveQuery(
+    async () => {
+      const rows = await localDb.track_members
+        .where("track_id")
+        .equals(trackId)
+        .filter((m) => m.deleted === 0)
+        .toArray();
+      rows.sort((a, b) => a.member_id.localeCompare(b.member_id));
+      return rows;
+    },
+    [trackId],
+    [] as TrackMemberRecord[]
+  );
+
   if (track === undefined) return null;
 
   if (track === null) {
     return (
-      <div className="card border-0 bg-body rounded-3 p-4 text-center">
-        <p className="text-body-secondary mb-3">{t("trackNotFound")}</p>
-        <div>
+      <EmptyState
+        description={t("trackNotFound")}
+        action={
           <a href="#/" className="btn btn-outline-secondary btn-sm">
             {t("backToDashboard")}
           </a>
-        </div>
-      </div>
+        }
+      />
     );
   }
 
@@ -257,7 +143,21 @@ export function TrackIntegrationsPage({
 
   return (
     <section>
-      <TrackBreadcrumb track={track} section={t("integrations")} />
+      <ResourceBreadcrumb
+        name={track.name}
+        href={`#/tracks/${encodedId}`}
+        color={track.color}
+        section={t("integrations")}
+      />
+
+      <MembersSection
+        description={t("trackMembersDescription")}
+        owner={track.user_id}
+        members={members}
+        onAdd={(username) => addTrackMember(track.id, username).then(() => undefined)}
+        onRemove={(username) => removeTrackMember(track.id, username)}
+        onToast={onToast}
+      />
 
       <IntegrationSection
         title={t("webhooks")}

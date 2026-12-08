@@ -158,6 +158,7 @@ export const commonEn = {
   accountSection: "Account",
   cancel: "Cancel",
   close: "Close",
+  editAction: "Edit",
   deleteAction: "Delete",
   confirmTitle: "Confirm",
   exportJson: "Export JSON",
@@ -196,6 +197,18 @@ export const commonEn = {
   colorBlue: "Blue",
   colorPurple: "Purple",
   colorPink: "Pink",
+  integrations: "Integrations",
+  sharedWith: "Shared with",
+  memberPlaceholder: "Username",
+  addMember: "Add",
+  noMembers: "Not shared with other users.",
+  ownerLabel: "Owner",
+  removeMember: "Remove user",
+  confirmRemoveMember: (username: string) => `Remove "${username}"?`,
+  memberAddedToast: "User added",
+  memberRemovedToast: "User removed",
+  memberAlreadyAdded: "This user already has access.",
+  sharedBadge: "Shared",
 } as const;
 
 /**
@@ -223,6 +236,7 @@ export const commonEs: TranslationSchema<typeof commonEn> = {
   accountSection: "Cuenta",
   cancel: "Cancelar",
   close: "Cerrar",
+  editAction: "Editar",
   deleteAction: "Eliminar",
   confirmTitle: "Confirmar",
   exportJson: "Exportar JSON",
@@ -261,6 +275,18 @@ export const commonEs: TranslationSchema<typeof commonEn> = {
   colorBlue: "Azul",
   colorPurple: "Violeta",
   colorPink: "Rosa",
+  integrations: "Integraciones",
+  sharedWith: "Compartido con",
+  memberPlaceholder: "Nombre de usuario",
+  addMember: "Agregar",
+  noMembers: "No está compartido con otros usuarios.",
+  ownerLabel: "Creador",
+  removeMember: "Quitar usuario",
+  confirmRemoveMember: (username: string) => `¿Quitar a "${username}"?`,
+  memberAddedToast: "Usuario agregado",
+  memberRemovedToast: "Usuario quitado",
+  memberAlreadyAdded: "Este usuario ya tiene acceso.",
+  sharedBadge: "Compartido",
 };
 
 export const commonT = createTranslator({ en: commonEn, es: commonEs });

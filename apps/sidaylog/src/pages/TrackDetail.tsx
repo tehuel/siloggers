@@ -7,6 +7,7 @@ import {
   EmptyState,
   Icon,
   Pagination,
+  ResourceActions,
   type IconName,
 } from "@siloggers/core/ui";
 import {
@@ -104,20 +105,32 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
     [trackId]
   );
 
+  const memberCount = useLiveQuery(
+    async () =>
+      localDb.track_members
+        .where("track_id")
+        .equals(trackId)
+        .filter((m) => m.deleted === 0)
+        .count(),
+    [trackId],
+    0
+  );
+  const isShared = memberCount > 0;
+
   if (track === undefined || entries === undefined) {
     return null;
   }
 
   if (track === null) {
     return (
-      <div className="card border-0 bg-body rounded-3 p-4 text-center">
-        <p className="text-body-secondary mb-3">{t("trackNotFound")}</p>
-        <div>
+      <EmptyState
+        description={t("trackNotFound")}
+        action={
           <a href="#/" className="btn btn-outline-secondary btn-sm">
             {t("backToDashboard")}
           </a>
-        </div>
-      </div>
+        }
+      />
     );
   }
 
@@ -153,38 +166,18 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
             <span className="text-body-secondary lh-1" title={typeLabel}>
               <Icon name={icon} className="fs-5" />
             </span>
+            {isShared && (
+              <span className="text-body-secondary lh-1" title={t("sharedBadge")}>
+                <Icon name="people" />
+              </span>
+            )}
           </div>
 
-          <div className="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
-            <a
-              href={`#/tracks/${encodeURIComponent(track.id)}/integrations`}
-              className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
-              aria-label={t("integrateTrack")}
-              title={t("integrateTrack")}
-            >
-              <Icon name="share" />
-              <span className="d-none d-sm-inline">{t("integrateTrack")}</span>
-            </a>
-            <a
-              href={`#/tracks/${encodeURIComponent(track.id)}/edit`}
-              className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
-              aria-label={t("editTrack")}
-              title={t("editTrack")}
-            >
-              <Icon name="pencil" />
-              <span className="d-none d-sm-inline">{t("editTrack")}</span>
-            </a>
-            <button
-              type="button"
-              className="btn btn-link btn-sm text-danger text-decoration-none px-2 d-flex align-items-center gap-1"
-              aria-label={t("deleteAction")}
-              title={t("deleteAction")}
-              onClick={() => setConfirmTarget({ type: "track" })}
-            >
-              <Icon name="trash3" />
-              <span className="d-none d-sm-inline">{t("deleteAction")}</span>
-            </button>
-          </div>
+          <ResourceActions
+            integrationsHref={`#/tracks/${encodeURIComponent(track.id)}/integrations`}
+            editHref={`#/tracks/${encodeURIComponent(track.id)}/edit`}
+            onDelete={() => setConfirmTarget({ type: "track" })}
+          />
         </div>
 
         {track.description && (
@@ -317,6 +310,11 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
                   <time dateTime={entry.timestamp} className="text-body-secondary small">
                     {formatEntryDate(entry.timestamp)}
                   </time>
+                  {isShared && entry.user_id && (
+                    <span className="text-body-secondary small">
+                      {entry.user_id}
+                    </span>
+                  )}
                   {entry.value !== null && entry.value !== undefined && (
                     <span className="font-monospace fw-semibold">{entry.value}</span>
                   )}

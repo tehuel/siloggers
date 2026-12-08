@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { PageHeader } from "@siloggers/core/ui";
+import { FormActions, ResourceBreadcrumb } from "@siloggers/core/ui";
 import type {
   ExpenseRecord,
   SaveExpenseInput,
@@ -59,8 +59,10 @@ export function AddExpensePage({
 
   return (
     <section>
-      <PageHeader
-        title={initialExpense ? t("editExpenseTitle") : t("newExpenseTitle")}
+      <ResourceBreadcrumb
+        name={t("expensesHeading")}
+        href="#/expenses"
+        section={initialExpense ? t("editExpenseTitle") : t("newExpenseTitle")}
       />
 
       <form
@@ -146,21 +148,11 @@ export function AddExpensePage({
             </div>
           </div>
         </div>
-        <div className="d-flex justify-content-end align-items-center gap-2">
-          <a
-            href={initialExpense ? "#/expenses" : "#/"}
-            className="btn btn-link text-secondary text-decoration-none"
-          >
-            {t("cancel")}
-          </a>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting}
-          >
-            {t("saveAction")}
-          </button>
-        </div>
+        <FormActions
+          cancelHref={initialExpense ? "#/expenses" : "#/"}
+          submitLabel={t("saveAction")}
+          submitting={submitting}
+        />
       </form>
     </section>
   );

@@ -15,6 +15,7 @@ interface FuelLogItemProps {
   log: RefillRecord;
   previousLog?: RefillRecord;
   vehicle: VehicleRecord;
+  isShared?: boolean;
   onRemove: (log: RefillRecord) => void;
 }
 
@@ -22,6 +23,7 @@ export function FuelLogItem({
   log,
   previousLog,
   vehicle,
+  isShared = false,
   onRemove,
 }: FuelLogItemProps) {
   const units = getVehicleUnits(vehicle.consumption_unit);
@@ -30,6 +32,7 @@ export function FuelLogItem({
 
   const hasLocation = log.latitude != null && log.longitude != null;
   const metaParts = [
+    isShared ? log.user_id : null,
     log.fuel_type ? getFuelTypeLabel(log.fuel_type) : null,
     log.station,
     log.missed === 1 ? t("missedRefillBadge") : null,

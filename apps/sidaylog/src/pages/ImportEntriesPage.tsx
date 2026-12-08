@@ -1,9 +1,15 @@
 import React, { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { downloadCsvFile } from "@siloggers/core/csv";
-import { EmptyState, Icon, InlineCodeText, PageHeader } from "@siloggers/core/ui";
+import {
+  EmptyState,
+  FormActions,
+  Icon,
+  InlineCodeText,
+  PageHeader,
+} from "@siloggers/core/ui";
 import { parseEntriesCsv, sampleCsvForTrackType } from "../csv.ts";
-import { importTrackEntries, localDb } from "../db.ts";
+import { importTrackEntries, localDb, sortTracksLocally } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { getTrackTypeLabel, type TrackType } from "../types.ts";
 
@@ -26,12 +32,7 @@ export function ImportEntriesPage({ onToast }: ImportEntriesPageProps) {
   const tracks = useLiveQuery(
     async () => {
       const rows = await localDb.tracks.where("deleted").equals(0).toArray();
-      rows.sort(
-        (a, b) =>
-          (b.sort_order ?? 0) - (a.sort_order ?? 0) ||
-          b.created_at.localeCompare(a.created_at)
-      );
-      return rows;
+      return sortTracksLocally(rows);
     },
     []
   );
@@ -180,21 +181,12 @@ export function ImportEntriesPage({ onToast }: ImportEntriesPageProps) {
           )}
         </div>
 
-        <div className="d-flex justify-content-end align-items-center gap-2">
-          <a
-            href="#/settings"
-            className="btn btn-link text-secondary text-decoration-none"
-          >
-            {t("cancel")}
-          </a>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={!canSubmit}
-          >
-            {t("importSubmit")}
-          </button>
-        </div>
+        <FormActions
+          cancelHref="#/settings"
+          submitLabel={t("importSubmit")}
+          disabled={!canSubmit}
+          submitting={submitting}
+        />
       </form>
     </section>
   );

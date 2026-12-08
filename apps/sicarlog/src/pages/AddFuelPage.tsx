@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { toLocalDatetimeInputValue } from "@siloggers/core/sync";
-import { Icon, PageHeader } from "@siloggers/core/ui";
+import { FormActions, Icon, ResourceBreadcrumb } from "@siloggers/core/ui";
 import type { RefillRecord, SaveRefillInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import {
@@ -176,8 +176,10 @@ export function AddFuelPage({
 
   return (
     <section>
-      <PageHeader
-        title={initialLog ? t("editFuelTitle") : t("newFuelTitle")}
+      <ResourceBreadcrumb
+        name={t("fuelHeading")}
+        href="#/fuel"
+        section={initialLog ? t("editFuelTitle") : t("newFuelTitle")}
       />
 
       <form
@@ -435,21 +437,11 @@ export function AddFuelPage({
               </label>
             </div>
           </div>
-          <div className="d-flex align-items-center gap-2">
-            <a
-              href={initialLog ? "#/fuel" : "#/"}
-              className="btn btn-link text-secondary text-decoration-none"
-            >
-              {t("cancel")}
-            </a>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting}
-            >
-              {t("saveAction")}
-            </button>
-          </div>
+          <FormActions
+            cancelHref={initialLog ? "#/fuel" : "#/"}
+            submitLabel={t("saveAction")}
+            submitting={submitting}
+          />
         </div>
       </form>
     </section>

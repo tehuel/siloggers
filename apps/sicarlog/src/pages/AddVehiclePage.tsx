@@ -1,5 +1,10 @@
 import React, { useState } from "react";
-import { ColorPicker, PageHeader } from "@siloggers/core/ui";
+import {
+  ColorPicker,
+  FormActions,
+  PageHeader,
+  ResourceBreadcrumb,
+} from "@siloggers/core/ui";
 import type { SaveVehicleInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import {
@@ -60,9 +65,16 @@ export function AddVehiclePage({
 
   return (
     <section>
-      <PageHeader
-        title={initialVehicle ? t("editVehicleTitle") : t("newVehicleTitle")}
-      />
+      {initialVehicle ? (
+        <ResourceBreadcrumb
+          name={initialVehicle.name}
+          href="#/vehicles"
+          color={initialVehicle.color}
+          section={t("editVehicleTitle")}
+        />
+      ) : (
+        <PageHeader title={t("newVehicleTitle")} />
+      )}
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
@@ -106,23 +118,11 @@ export function AddVehiclePage({
           )}
         </div>
         <ColorPicker value={color} onChange={setColor} name="vehicleColor" />
-        <div className="d-flex justify-content-end align-items-center gap-2">
-          {cancelHref && (
-            <a
-              href={cancelHref}
-              className="btn btn-link text-secondary text-decoration-none"
-            >
-              {t("cancel")}
-            </a>
-          )}
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting}
-          >
-            {t("saveAction")}
-          </button>
-        </div>
+        <FormActions
+          cancelHref={cancelHref}
+          submitLabel={t("saveAction")}
+          submitting={submitting}
+        />
       </form>
     </section>
   );

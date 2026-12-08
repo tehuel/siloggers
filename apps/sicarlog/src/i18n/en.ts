@@ -15,7 +15,6 @@ export const en = {
   consumptionUnitLabel: "Units / Consumption",
   saveAction: "Save",
   activeBadge: "Active",
-  editAction: "Edit",
   vehiclesCount: (count: number) =>
     count === 1 ? "1 vehicle" : `${count} vehicles`,
   confirmDeleteVehicle: (name: string) =>
@@ -95,6 +94,13 @@ export const en = {
   webhookDefaultsHeading: "Default values (optional)",
   webhookCreatedToast: "Webhook created",
   webhookDeletedToast: "Webhook deleted",
+  vehicleNotFound: "Vehicle not found",
+  backToVehicles: "← Back to vehicles",
+  vehicleMembersDescription:
+    "Other users who can view and edit this vehicle.",
+  webhookTargetLabel: "Type",
+  webhooksDescription:
+    "Log fuel refills or expenses from other services or shortcuts.",
   importDataTitle: "Import data",
   importVehicleLabel: "Vehicle",
   importTypeLabel: "Data type",

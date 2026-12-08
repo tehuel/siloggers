@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { ColorPicker, Icon, OptionGroup, PageHeader, type IconName } from "@siloggers/core/ui";
-import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
+import {
+  ColorPicker,
+  EmptyState,
+  FormActions,
+  Icon,
+  OptionGroup,
+  PageHeader,
+  ResourceBreadcrumb,
+  type IconName,
+} from "@siloggers/core/ui";
 import { createTrack, localDb, updateTrack } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import {
@@ -61,14 +69,14 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
 
   if (isEdit && track === null) {
     return (
-      <div className="card border-0 bg-body rounded-3 p-4 text-center">
-        <p className="text-body-secondary mb-3">{t("trackNotFound")}</p>
-        <div>
+      <EmptyState
+        description={t("trackNotFound")}
+        action={
           <a href="#/" className="btn btn-outline-secondary btn-sm">
             {t("backToDashboard")}
           </a>
-        </div>
-      </div>
+        }
+      />
     );
   }
 
@@ -110,7 +118,12 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
   return (
     <section>
       {isEdit && track ? (
-        <TrackBreadcrumb track={track} section={t("editTrackTitle")} />
+        <ResourceBreadcrumb
+          name={track.name}
+          href={`#/tracks/${encodeURIComponent(track.id)}`}
+          color={track.color}
+          section={t("editTrackTitle")}
+        />
       ) : (
         <PageHeader title={t("createTrackTitle")} />
       )}
@@ -190,21 +203,12 @@ export function TrackFormPage({ trackId, onToast }: TrackFormPageProps) {
           />
         </div>
 
-        <div className="d-flex justify-content-end align-items-center gap-2">
-          <a
-            href={cancelHref}
-            className="btn btn-link text-secondary text-decoration-none"
-          >
-            {t("cancel")}
-          </a>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting || !name.trim()}
-          >
-            {isEdit ? t("saveChanges") : t("createTrackSubmit")}
-          </button>
-        </div>
+        <FormActions
+          cancelHref={cancelHref}
+          submitLabel={isEdit ? t("saveChanges") : t("createTrackSubmit")}
+          disabled={!name.trim()}
+          submitting={submitting}
+        />
       </form>
     </section>
   );

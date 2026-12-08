@@ -1,5 +1,10 @@
 import Dexie, { type Table } from "dexie";
-import { createSync, generateId, type SyncRecord } from "@siloggers/core/sync";
+import {
+  createSync,
+  generateId,
+  getCachedUser,
+  type SyncRecord,
+} from "@siloggers/core/sync";
 import { generateWebhookToken } from "@siloggers/core/webhooks";
 import {
   defaultChartMode,
@@ -19,7 +24,12 @@ export interface TrackRecord extends SyncRecord {
   chart_30d: string;
   chart_12m: string;
   chart_range: string;
-  sort_order: number;
+  created_at: string;
+}
+
+export interface TrackMemberRecord extends SyncRecord {
+  track_id: string;
+  member_id: string;
   created_at: string;
 }
 
@@ -50,6 +60,7 @@ export interface ShareRecord extends SyncRecord {
 
 class SidaylogDatabase extends Dexie {
   tracks!: Table<TrackRecord, string>;
+  track_members!: Table<TrackMemberRecord, string>;
   entries!: Table<EntryRecord, string>;
   webhooks!: Table<WebhookRecord, string>;
   shares!: Table<ShareRecord, string>;
@@ -71,18 +82,62 @@ class SidaylogDatabase extends Dexie {
       webhooks: "id, track_id, deleted, synced",
       shares: "id, track_id, deleted, synced",
     });
+    this.version(4).stores({
+      tracks: "id, created_at, deleted, synced",
+      track_members: "id, track_id, member_id, deleted, synced",
+      entries: "id, track_id, timestamp, deleted, synced",
+      webhooks: "id, track_id, deleted, synced",
+      shares: "id, track_id, deleted, synced",
+    });
   }
 }
 
 export const localDb = new SidaylogDatabase();
 export const syncTables = [
   localDb.tracks,
+  localDb.track_members,
   localDb.entries,
   localDb.webhooks,
   localDb.shares,
 ] as const;
 
 export const syncWithServer = createSync(syncTables);
+
+const TRACK_ORDER_KEY = "sidaylog_track_order";
+
+export function getLocalTrackOrder(): string[] {
+  try {
+    const raw = localStorage.getItem(TRACK_ORDER_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalTrackOrder(orderedIds: readonly string[]): void {
+  try {
+    localStorage.setItem(TRACK_ORDER_KEY, JSON.stringify(orderedIds));
+  } catch {
+    // Ignore storage quota/availability errors
+  }
+}
+
+export function sortTracksLocally(tracks: readonly TrackRecord[]): TrackRecord[] {
+  const order = getLocalTrackOrder();
+  const rank = new Map(order.map((id, idx) => [id, idx]));
+  return [...tracks].sort((a, b) => {
+    const ra = rank.get(a.id);
+    const rb = rank.get(b.id);
+    if (ra !== undefined && rb !== undefined) return ra - rb;
+    if (ra !== undefined) return -1;
+    if (rb !== undefined) return 1;
+    return b.created_at.localeCompare(a.created_at);
+  });
+}
 
 export interface CreateTrackInput {
   name: string;
@@ -95,9 +150,9 @@ export interface CreateTrackInput {
 export async function createTrack(input: CreateTrackInput): Promise<TrackRecord> {
   const now = Date.now();
   const mode = input.chart_dashboard ?? defaultChartMode(input.type);
-  const activeCount = await localDb.tracks.where("deleted").equals(0).count();
   const record: TrackRecord = {
     id: generateId(),
+    user_id: getCachedUser() ?? undefined,
     name: input.name.trim(),
     type: input.type,
     description: input.description?.trim() || null,
@@ -107,42 +162,22 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
     chart_30d: mode,
     chart_12m: mode,
     chart_range: "7d",
-    sort_order: activeCount + 1,
     created_at: new Date(now).toISOString(),
     updated_at: now,
     deleted: 0,
     synced: 0,
   };
   await localDb.tracks.put(record);
+  const currentOrder = getLocalTrackOrder();
+  if (currentOrder.length > 0) {
+    saveLocalTrackOrder([record.id, ...currentOrder]);
+  }
   void syncWithServer();
   return record;
 }
 
-export async function reorderTracks(orderedIds: string[]): Promise<void> {
-  const now = Date.now();
-  const activeTracks = await localDb.tracks.where("deleted").equals(0).toArray();
-  const byId = new Map(activeTracks.map((track) => [track.id, track]));
-
-  const updates: TrackRecord[] = [];
-  const total = orderedIds.length;
-  for (let i = 0; i < total; i++) {
-    const id = orderedIds[i]!;
-    const track = byId.get(id);
-    const nextOrder = total - i;
-    if (track && track.sort_order !== nextOrder) {
-      updates.push({
-        ...track,
-        sort_order: nextOrder,
-        updated_at: now,
-        synced: 0,
-      });
-    }
-  }
-
-  if (updates.length > 0) {
-    await localDb.tracks.bulkPut(updates);
-    void syncWithServer();
-  }
+export function reorderTracks(orderedIds: string[]): void {
+  saveLocalTrackOrder(orderedIds);
 }
 
 export interface UpdateTrackInput {
@@ -229,6 +264,7 @@ export async function createEntry(input: CreateEntryInput): Promise<EntryRecord>
   const now = Date.now();
   const record: EntryRecord = {
     id: generateId(),
+    user_id: getCachedUser() ?? undefined,
     track_id: input.track_id,
     value: input.value ?? null,
     note: input.note?.trim() || null,
@@ -290,6 +326,7 @@ export async function importTrackEntries(
       seen.add(key);
       toInsert.push({
         id: generateId(),
+        user_id: getCachedUser() ?? undefined,
         track_id: trackId,
         value: item.value,
         note: item.note,
@@ -325,6 +362,7 @@ export async function createWebhook(
   const now = Date.now();
   const record: WebhookRecord = {
     id: generateId(),
+    user_id: getCachedUser() ?? undefined,
     track_id: input.track_id,
     label: input.label.trim(),
     token: generateWebhookToken(),
@@ -366,6 +404,7 @@ export async function createShare(
   const now = Date.now();
   const record: ShareRecord = {
     id: generateId(),
+    user_id: getCachedUser() ?? undefined,
     track_id: input.track_id,
     label: input.label.trim(),
     token: generateWebhookToken(),
@@ -394,14 +433,61 @@ export async function deleteShare(id: string): Promise<void> {
   void syncWithServer();
 }
 
+export async function addTrackMember(
+  trackId: string,
+  memberId: string
+): Promise<TrackMemberRecord> {
+  const now = Date.now();
+  const trimmed = memberId.trim();
+  const record: TrackMemberRecord = {
+    id: generateId(),
+    user_id: getCachedUser() ?? undefined,
+    track_id: trackId,
+    member_id: trimmed,
+    created_at: new Date(now).toISOString(),
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.track_members.put(record);
+  void syncWithServer();
+  return record;
+}
+
+export async function removeTrackMember(
+  trackId: string,
+  memberId: string
+): Promise<void> {
+  const now = Date.now();
+  const matching = await localDb.track_members
+    .where("track_id")
+    .equals(trackId)
+    .filter((m) => m.deleted === 0 && m.member_id === memberId)
+    .toArray();
+  if (matching.length === 0) return;
+
+  await localDb.track_members.bulkPut(
+    matching.map((m) => ({
+      ...m,
+      deleted: 1,
+      updated_at: now,
+      synced: 0,
+    }))
+  );
+  void syncWithServer();
+}
+
 export async function deleteTrack(id: string): Promise<void> {
   const now = Date.now();
   await localDb.transaction(
     "rw",
-    localDb.tracks,
-    localDb.entries,
-    localDb.webhooks,
-    localDb.shares,
+    [
+      localDb.tracks,
+      localDb.track_members,
+      localDb.entries,
+      localDb.webhooks,
+      localDb.shares,
+    ],
     async () => {
       const existing = await localDb.tracks.get(id);
       if (!existing || existing.deleted === 1) return;
@@ -412,6 +498,23 @@ export async function deleteTrack(id: string): Promise<void> {
         updated_at: now,
         synced: 0,
       });
+
+      const members = await localDb.track_members
+        .where("track_id")
+        .equals(id)
+        .filter((m) => m.deleted === 0)
+        .toArray();
+
+      if (members.length > 0) {
+        await localDb.track_members.bulkPut(
+          members.map((m) => ({
+            ...m,
+            deleted: 1,
+            updated_at: now,
+            synced: 0,
+          }))
+        );
+      }
 
       const entries = await localDb.entries
         .where("track_id")

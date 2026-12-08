@@ -15,9 +15,17 @@ export const SIDAYLOG_SYNC_TABLES: readonly SyncTable[] = [
       "chart_30d",
       "chart_12m",
       "chart_range",
-      "sort_order",
       "created_at",
     ],
+    membership: {
+      table: "track_members",
+      resourceColumn: "track_id",
+    },
+  },
+  {
+    table: "track_members",
+    columns: ["id", "track_id", "member_id", "created_at"],
+    parent: { column: "track_id", table: "tracks" },
   },
   {
     table: "entries",
@@ -66,7 +74,6 @@ export function initSidaylogSchema(db: Database): void {
       chart_30d TEXT NOT NULL DEFAULT 'grid',
       chart_12m TEXT NOT NULL DEFAULT 'grid',
       chart_range TEXT NOT NULL DEFAULT '7d',
-      sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at INTEGER NOT NULL,
       deleted INTEGER NOT NULL DEFAULT 0
@@ -109,7 +116,19 @@ export function initSidaylogSchema(db: Database): void {
       deleted INTEGER NOT NULL DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS track_members (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      track_id TEXT NOT NULL REFERENCES tracks(id),
+      member_id TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at INTEGER NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0
+    );
+
     CREATE INDEX IF NOT EXISTS idx_tracks_user_updated ON tracks(user_id, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_track_members_track ON track_members(track_id, deleted);
+    CREATE INDEX IF NOT EXISTS idx_track_members_member ON track_members(member_id, deleted);
     CREATE INDEX IF NOT EXISTS idx_entries_track_timestamp ON entries(track_id, timestamp DESC);
     CREATE INDEX IF NOT EXISTS idx_entries_user_updated ON entries(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_webhooks_token ON webhooks(token);
@@ -117,4 +136,14 @@ export function initSidaylogSchema(db: Database): void {
     CREATE INDEX IF NOT EXISTS idx_shares_token ON shares(token);
     CREATE INDEX IF NOT EXISTS idx_shares_user_updated ON shares(user_id, updated_at);
   `);
+
+  const trackCols = new Set(
+    db
+      .query<{ name: string }, []>("PRAGMA table_info(tracks)")
+      .all()
+      .map((c) => c.name)
+  );
+  if (trackCols.has("sort_order")) {
+    db.exec("ALTER TABLE tracks DROP COLUMN sort_order");
+  }
 }

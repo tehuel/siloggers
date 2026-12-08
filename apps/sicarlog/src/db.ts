@@ -1,5 +1,10 @@
 import Dexie, { type Table } from "dexie";
-import { createSync, generateId, type SyncRecord } from "@siloggers/core/sync";
+import {
+  createSync,
+  generateId,
+  getCachedUser,
+  type SyncRecord,
+} from "@siloggers/core/sync";
 import { generateWebhookToken } from "@siloggers/core/webhooks";
 import {
   expenseDedupeKey,
@@ -17,6 +22,12 @@ export interface VehicleRecord extends SyncRecord {
   name: string;
   consumption_unit: ConsumptionUnit;
   color?: string | null;
+}
+
+export interface VehicleMemberRecord extends SyncRecord {
+  vehicle_id: string;
+  member_id: string;
+  created_at: string;
 }
 
 export interface RefillRecord extends SyncRecord {
@@ -56,6 +67,7 @@ export interface WebhookRecord extends SyncRecord {
 
 class SicarlogDatabase extends Dexie {
   vehicles!: Table<VehicleRecord, string>;
+  vehicle_members!: Table<VehicleMemberRecord, string>;
   refills!: Table<RefillRecord, string>;
   expenses!: Table<ExpenseRecord, string>;
   webhooks!: Table<WebhookRecord, string>;
@@ -73,12 +85,20 @@ class SicarlogDatabase extends Dexie {
       expenses: "id, vehicle_id, date, category, deleted, synced",
       webhooks: "id, vehicle_id, deleted, synced",
     });
+    this.version(3).stores({
+      vehicles: "id, deleted, synced",
+      vehicle_members: "id, vehicle_id, member_id, deleted, synced",
+      refills: "id, vehicle_id, date, deleted, synced",
+      expenses: "id, vehicle_id, date, category, deleted, synced",
+      webhooks: "id, vehicle_id, deleted, synced",
+    });
   }
 }
 
 export const localDb = new SicarlogDatabase();
 export const syncTables = [
   localDb.vehicles,
+  localDb.vehicle_members,
   localDb.refills,
   localDb.expenses,
   localDb.webhooks,
@@ -102,6 +122,7 @@ export async function saveVehicle(
     : undefined;
   const record: VehicleRecord = {
     id: existingId || generateId(),
+    user_id: existing?.user_id ?? getCachedUser() ?? undefined,
     name: input.name.trim(),
     consumption_unit: existing
       ? existing.consumption_unit
@@ -119,14 +140,60 @@ export async function saveVehicle(
   return record;
 }
 
+export async function addVehicleMember(
+  vehicleId: string,
+  memberId: string
+): Promise<VehicleMemberRecord> {
+  const now = Date.now();
+  const record: VehicleMemberRecord = {
+    id: generateId(),
+    user_id: getCachedUser() ?? undefined,
+    vehicle_id: vehicleId,
+    member_id: memberId.trim(),
+    created_at: new Date(now).toISOString(),
+    updated_at: now,
+    deleted: 0,
+    synced: 0,
+  };
+  await localDb.vehicle_members.put(record);
+  void syncWithServer();
+  return record;
+}
+
+export async function removeVehicleMember(
+  vehicleId: string,
+  memberId: string
+): Promise<void> {
+  const now = Date.now();
+  const matching = await localDb.vehicle_members
+    .where("vehicle_id")
+    .equals(vehicleId)
+    .filter((m) => m.deleted === 0 && m.member_id === memberId)
+    .toArray();
+  if (matching.length === 0) return;
+
+  await localDb.vehicle_members.bulkPut(
+    matching.map((m) => ({
+      ...m,
+      deleted: 1,
+      updated_at: now,
+      synced: 0,
+    }))
+  );
+  void syncWithServer();
+}
+
 export async function deleteVehicle(id: string): Promise<void> {
   const now = Date.now();
   await localDb.transaction(
     "rw",
-    localDb.vehicles,
-    localDb.refills,
-    localDb.expenses,
-    localDb.webhooks,
+    [
+      localDb.vehicles,
+      localDb.vehicle_members,
+      localDb.refills,
+      localDb.expenses,
+      localDb.webhooks,
+    ],
     async () => {
       const existing = await localDb.vehicles.get(id);
       if (!existing || existing.deleted === 1) return;
@@ -138,7 +205,12 @@ export async function deleteVehicle(id: string): Promise<void> {
         synced: 0,
       });
 
-      const [refills, expenses, webhooks] = await Promise.all([
+      const [members, refills, expenses, webhooks] = await Promise.all([
+        localDb.vehicle_members
+          .where("vehicle_id")
+          .equals(id)
+          .filter((m) => m.deleted === 0)
+          .toArray(),
         localDb.refills
           .where("vehicle_id")
           .equals(id)
@@ -155,6 +227,17 @@ export async function deleteVehicle(id: string): Promise<void> {
           .filter((w) => w.deleted === 0)
           .toArray(),
       ]);
+
+      if (members.length > 0) {
+        await localDb.vehicle_members.bulkPut(
+          members.map((m) => ({
+            ...m,
+            deleted: 1,
+            updated_at: now,
+            synced: 0,
+          }))
+        );
+      }
 
       if (refills.length > 0) {
         await localDb.refills.bulkPut(
@@ -208,6 +291,7 @@ export async function createWebhook(
     input.defaults && Object.keys(input.defaults).length > 0;
   const record: WebhookRecord = {
     id: generateId(),
+    user_id: getCachedUser() ?? undefined,
     vehicle_id: input.vehicle_id,
     label: input.label.trim(),
     token: generateWebhookToken(),
@@ -256,8 +340,12 @@ export async function saveRefill(
   existingId?: string
 ): Promise<RefillRecord> {
   const now = Date.now();
+  const existing = existingId
+    ? await localDb.refills.get(existingId)
+    : undefined;
   const record: RefillRecord = {
     id: existingId || generateId(),
+    user_id: existing?.user_id ?? getCachedUser() ?? undefined,
     vehicle_id: input.vehicle_id,
     date: input.date,
     odometer: input.odometer,
@@ -306,8 +394,12 @@ export async function saveExpense(
   existingId?: string
 ): Promise<ExpenseRecord> {
   const now = Date.now();
+  const existing = existingId
+    ? await localDb.expenses.get(existingId)
+    : undefined;
   const record: ExpenseRecord = {
     id: existingId || generateId(),
+    user_id: existing?.user_id ?? getCachedUser() ?? undefined,
     vehicle_id: input.vehicle_id,
     date: input.date,
     category: input.category,
@@ -371,6 +463,7 @@ export async function importRefills(
       seen.add(key);
       toInsert.push({
         id: generateId(),
+        user_id: getCachedUser() ?? undefined,
         vehicle_id: vehicleId,
         date: item.date,
         odometer: item.odometer,
@@ -431,6 +524,7 @@ export async function importExpenses(
       seen.add(key);
       toInsert.push({
         id: generateId(),
+        user_id: getCachedUser() ?? undefined,
         vehicle_id: vehicleId,
         date: item.date,
         category: item.category,

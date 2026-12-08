@@ -1,72 +1,25 @@
 import React, { useState } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
-import { EmptyState, PageHeader, Pagination, WebhooksSection } from "@siloggers/core/ui";
-import {
-  deleteWebhook,
-  localDb,
-  type RefillRecord,
-  type VehicleRecord,
-  type WebhookRecord,
-} from "../db.ts";
+import { EmptyState, PageHeader, Pagination } from "@siloggers/core/ui";
+import type { RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
-import {
-  FUEL_TYPES,
-  getFuelTypeLabel,
-  getVehicleUnits,
-  PAGE_SIZE,
-  type FuelType,
-} from "../types.ts";
+import { getVehicleUnits, PAGE_SIZE } from "../types.ts";
 import { FuelLogItem } from "../components/FuelLogItem.tsx";
-
-function summarizeRefillWebhook(wh: WebhookRecord): string | undefined {
-  if (!wh.defaults_json) return undefined;
-  try {
-    const defaults = JSON.parse(wh.defaults_json) as Record<string, unknown>;
-    const parts: string[] = [];
-    if (
-      typeof defaults.fuel_type === "string" &&
-      FUEL_TYPES.includes(defaults.fuel_type as FuelType)
-    ) {
-      parts.push(getFuelTypeLabel(defaults.fuel_type as FuelType));
-    }
-    if (typeof defaults.station === "string" && defaults.station) {
-      parts.push(defaults.station);
-    }
-    return parts.join(" · ") || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 interface FuelListPageProps {
   vehicle: VehicleRecord;
   fuelLogs: readonly RefillRecord[];
+  isShared?: boolean;
   onRemoveRefill: (log: RefillRecord) => void;
-  onToast: (message: string) => void;
 }
 
 export function FuelListPage({
   vehicle,
   fuelLogs,
+  isShared = false,
   onRemoveRefill,
-  onToast,
 }: FuelListPageProps) {
   const [page, setPage] = useState(1);
   const units = getVehicleUnits(vehicle.consumption_unit);
-
-  const webhooks = useLiveQuery(
-    async () => {
-      const rows = await localDb.webhooks
-        .where("vehicle_id")
-        .equals(vehicle.id)
-        .filter((w) => w.deleted === 0 && w.target === "refill")
-        .toArray();
-      rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
-      return rows;
-    },
-    [vehicle.id],
-    [] as WebhookRecord[]
-  );
 
   const totalPages = Math.max(1, Math.ceil(fuelLogs.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -78,7 +31,8 @@ export function FuelListPage({
       <PageHeader
         title={t("fuelHeading")}
         actionHref="#/fuel/new"
-        actionLabel={`+ ${t("addFuelAction")}`}
+        actionLabel={t("addFuelAction")}
+        actionIcon="plus-lg"
       />
 
       {fuelLogs.length === 0 ? (
@@ -118,6 +72,7 @@ export function FuelListPage({
                     log={log}
                     previousLog={fuelLogs[start + index + 1]}
                     vehicle={vehicle}
+                    isShared={isShared}
                     onRemove={onRemoveRefill}
                   />
                 ))}
@@ -135,20 +90,6 @@ export function FuelListPage({
           fuelLogs.length > 0 ? t("fuelLogsCount", fuelLogs.length) : undefined
         }
         onPageChange={setPage}
-      />
-
-      <WebhooksSection
-        items={webhooks.map((wh) => ({
-          id: wh.id,
-          label: wh.label,
-          token: wh.token,
-          summary: summarizeRefillWebhook(wh),
-          synced: wh.synced,
-        }))}
-        createHref="#/fuel/webhooks/new"
-        onDelete={deleteWebhook}
-        onToast={onToast}
-        deletedToast={t("webhookDeletedToast")}
       />
     </section>
   );

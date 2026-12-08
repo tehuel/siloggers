@@ -2,6 +2,7 @@ import type { Table } from "dexie";
 
 export interface SyncRecord {
   id: string;
+  user_id?: string;
   updated_at: number;
   deleted: number;
   synced?: number;
@@ -9,7 +10,7 @@ export interface SyncRecord {
 
 export type NewRecord<T extends SyncRecord> = Omit<
   T,
-  "id" | "updated_at" | "deleted" | "synced"
+  "id" | "user_id" | "updated_at" | "deleted" | "synced"
 >;
 
 const USER_KEY = "siloggers_user";
@@ -122,27 +123,42 @@ export function createSync(
 
       for (const table of tables) {
         const incoming = payload.tables?.[table.name];
-        if (!Array.isArray(incoming) || incoming.length === 0) continue;
+        if (!Array.isArray(incoming)) continue;
 
-        const currentRows = (await table.bulkGet(
-          incoming.map((rec) => rec.id)
-        )) as Array<SyncRecord | undefined>;
-        const toPut: SyncRecord[] = [];
-        for (let i = 0; i < incoming.length; i++) {
-          const remote = incoming[i]!;
-          const local = currentRows[i];
-          const shouldApply =
-            !local ||
-            (local.synced === 1
-              ? local.updated_at !== remote.updated_at ||
-                local.deleted !== remote.deleted
-              : remote.updated_at > local.updated_at);
-          if (shouldApply) {
-            toPut.push({ ...remote, synced: 1 });
+        const incomingIds = new Set(incoming.map((rec) => rec.id));
+        if (incoming.length > 0) {
+          const currentRows = (await table.bulkGet(
+            incoming.map((rec) => rec.id)
+          )) as Array<SyncRecord | undefined>;
+          const toPut: SyncRecord[] = [];
+          for (let i = 0; i < incoming.length; i++) {
+            const remote = incoming[i]!;
+            const local = currentRows[i];
+            const shouldApply =
+              !local ||
+              (local.synced === 1
+                ? local.updated_at !== remote.updated_at ||
+                  local.deleted !== remote.deleted ||
+                  local.user_id !== remote.user_id
+                : remote.updated_at > local.updated_at);
+            if (shouldApply) {
+              toPut.push({ ...remote, synced: 1 });
+            }
+          }
+          if (toPut.length > 0) {
+            await table.bulkPut(toPut);
           }
         }
-        if (toPut.length > 0) {
-          await table.bulkPut(toPut);
+
+        const syncedLocal = (await table
+          .where("synced")
+          .equals(1)
+          .toArray()) as SyncRecord[];
+        const staleIds = syncedLocal
+          .filter((row) => !incomingIds.has(row.id))
+          .map((row) => row.id);
+        if (staleIds.length > 0) {
+          await table.bulkDelete(staleIds);
         }
       }
 
@@ -189,8 +205,11 @@ export async function saveRecord<T extends SyncRecord>(
   payload: NewRecord<T>,
   id: string = generateId()
 ): Promise<string> {
+  const existing = await table.get(id);
+  const userId = existing?.user_id ?? getCachedUser() ?? undefined;
   await table.put({
     ...payload,
+    ...(userId ? { user_id: userId } : {}),
     id,
     updated_at: Date.now(),
     deleted: 0,

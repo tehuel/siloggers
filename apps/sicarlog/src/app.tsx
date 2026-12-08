@@ -47,6 +47,7 @@ import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
 import { ImportDataPage } from "./pages/ImportDataPage.tsx";
 import { StatsPage } from "./pages/StatsPage.tsx";
+import { VehicleIntegrationsPage } from "./pages/VehicleIntegrationsPage.tsx";
 import { VehicleListPage } from "./pages/VehicleListPage.tsx";
 
 type ConfirmDeleteTarget =
@@ -94,6 +95,21 @@ export function SicarlogApp() {
   const vehicleList = vehicles ?? [];
   const { activeVehicleId, activeVehicle, selectVehicle } =
     useActiveVehicle(vehicleList);
+
+  const sharedVehicleIds = useLiveQuery(
+    async () => {
+      const members = await localDb.vehicle_members
+        .where("deleted")
+        .equals(0)
+        .toArray();
+      return new Set(members.map((m) => m.vehicle_id));
+    },
+    [],
+    new Set<string>()
+  );
+  const isActiveVehicleShared = activeVehicleId
+    ? sharedVehicleIds.has(activeVehicleId)
+    : false;
 
   const fuelLogs = useLiveQuery(
     async () => {
@@ -165,8 +181,7 @@ export function SicarlogApp() {
         return t("fuelHeading");
       case "add-fuel":
         return editId ? t("editFuelTitle") : t("newFuelTitle");
-      case "add-fuel-webhook":
-      case "add-expense-webhook":
+      case "add-webhook":
         return t("newWebhook");
       case "expenses":
         return t("expensesHeading");
@@ -176,6 +191,8 @@ export function SicarlogApp() {
         return t("vehiclesHeading");
       case "add-vehicle":
         return editId ? t("editVehicleTitle") : t("newVehicleTitle");
+      case "vehicle-integrations":
+        return t("integrations");
       case "import":
         return t("importCsv");
       case "settings":
@@ -217,10 +234,10 @@ export function SicarlogApp() {
             key={activeVehicle.id}
             vehicle={activeVehicle}
             fuelLogs={fuelLogs}
+            isShared={isActiveVehicleShared}
             onRemoveRefill={(refill) =>
               setConfirmTarget({ type: "refill", refill })
             }
-            onToast={showToast}
           />
         )}
 
@@ -233,23 +250,15 @@ export function SicarlogApp() {
           />
         )}
 
-        {activeVehicle && page === "add-fuel-webhook" && (
-          <AddWebhookPage
-            vehicle={activeVehicle}
-            target="refill"
-            onToast={showToast}
-          />
-        )}
-
         {activeVehicle && page === "expenses" && (
           <ExpenseListPage
             key={activeVehicle.id}
             vehicle={activeVehicle}
             expenses={expenses}
+            isShared={isActiveVehicleShared}
             onRemoveExpense={(expense) =>
               setConfirmTarget({ type: "expense", expense })
             }
-            onToast={showToast}
           />
         )}
 
@@ -262,10 +271,9 @@ export function SicarlogApp() {
           />
         )}
 
-        {activeVehicle && page === "add-expense-webhook" && (
+        {(editingVehicle ?? activeVehicle) && page === "add-webhook" && (
           <AddWebhookPage
-            vehicle={activeVehicle}
-            target="expense"
+            vehicle={(editingVehicle ?? activeVehicle)!}
             onToast={showToast}
           />
         )}
@@ -282,10 +290,18 @@ export function SicarlogApp() {
           <VehicleListPage
             vehicles={vehicleList}
             activeVehicleId={activeVehicleId}
+            sharedVehicleIds={sharedVehicleIds}
             onSelectVehicle={selectVehicle}
             onRemoveVehicle={(vehicle) =>
               setConfirmTarget({ type: "vehicle", vehicle })
             }
+          />
+        )}
+
+        {page === "vehicle-integrations" && (
+          <VehicleIntegrationsPage
+            vehicle={editingVehicle}
+            onToast={showToast}
           />
         )}
 

@@ -16,7 +16,6 @@ export const es: TranslationSchema<typeof en> = {
   consumptionUnitLabel: "Unidades / Consumo",
   saveAction: "Guardar",
   activeBadge: "Activo",
-  editAction: "Editar",
   vehiclesCount: (count: number) =>
     count === 1 ? "1 vehículo" : `${count} vehículos`,
   confirmDeleteVehicle: (name: string) =>
@@ -96,6 +95,13 @@ export const es: TranslationSchema<typeof en> = {
   webhookDefaultsHeading: "Valores por defecto (opcional)",
   webhookCreatedToast: "Webhook creado",
   webhookDeletedToast: "Webhook eliminado",
+  vehicleNotFound: "Vehículo no encontrado",
+  backToVehicles: "← Volver a vehículos",
+  vehicleMembersDescription:
+    "Otros usuarios que pueden ver y editar este vehículo.",
+  webhookTargetLabel: "Tipo",
+  webhooksDescription:
+    "Registrá cargas de combustible o gastos desde otros servicios o atajos.",
   importDataTitle: "Importar datos",
   importVehicleLabel: "Vehículo",
   importTypeLabel: "Tipo de datos",

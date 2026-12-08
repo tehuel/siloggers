@@ -1,76 +1,25 @@
 import React, { useState } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
-import { EmptyState, PageHeader, Pagination, WebhooksSection } from "@siloggers/core/ui";
-import {
-  deleteWebhook,
-  localDb,
-  type ExpenseRecord,
-  type VehicleRecord,
-  type WebhookRecord,
-} from "../db.ts";
+import { EmptyState, PageHeader, Pagination } from "@siloggers/core/ui";
+import type { ExpenseRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
-import {
-  EXPENSE_CATEGORIES,
-  formatCurrency,
-  getExpenseCategoryLabel,
-  getVehicleUnits,
-  PAGE_SIZE,
-  type ExpenseCategory,
-} from "../types.ts";
+import { getVehicleUnits, PAGE_SIZE } from "../types.ts";
 import { ExpenseItem } from "../components/ExpenseItem.tsx";
-
-function summarizeExpenseWebhook(wh: WebhookRecord): string | undefined {
-  if (!wh.defaults_json) return undefined;
-  try {
-    const defaults = JSON.parse(wh.defaults_json) as Record<string, unknown>;
-    const parts: string[] = [];
-    if (
-      typeof defaults.category === "string" &&
-      EXPENSE_CATEGORIES.includes(defaults.category as ExpenseCategory)
-    ) {
-      parts.push(getExpenseCategoryLabel(defaults.category as ExpenseCategory));
-    }
-    if (typeof defaults.amount === "number" && Number.isFinite(defaults.amount)) {
-      parts.push(formatCurrency(defaults.amount));
-    }
-    if (typeof defaults.description === "string" && defaults.description) {
-      parts.push(defaults.description);
-    }
-    return parts.join(" · ") || undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 interface ExpenseListPageProps {
   vehicle: VehicleRecord;
   expenses: readonly ExpenseRecord[];
+  isShared?: boolean;
   onRemoveExpense: (expense: ExpenseRecord) => void;
-  onToast: (message: string) => void;
 }
 
 export function ExpenseListPage({
   vehicle,
   expenses,
+  isShared = false,
   onRemoveExpense,
-  onToast,
 }: ExpenseListPageProps) {
   const [page, setPage] = useState(1);
   const units = getVehicleUnits(vehicle.consumption_unit);
-
-  const webhooks = useLiveQuery(
-    async () => {
-      const rows = await localDb.webhooks
-        .where("vehicle_id")
-        .equals(vehicle.id)
-        .filter((w) => w.deleted === 0 && w.target === "expense")
-        .toArray();
-      rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
-      return rows;
-    },
-    [vehicle.id],
-    [] as WebhookRecord[]
-  );
 
   const totalPages = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -82,7 +31,8 @@ export function ExpenseListPage({
       <PageHeader
         title={t("expensesHeading")}
         actionHref="#/expenses/new"
-        actionLabel={`+ ${t("addExpenseAction")}`}
+        actionLabel={t("addExpenseAction")}
+        actionIcon="plus-lg"
       />
 
       {expenses.length === 0 ? (
@@ -120,6 +70,7 @@ export function ExpenseListPage({
                   <ExpenseItem
                     key={exp.id}
                     expense={exp}
+                    isShared={isShared}
                     onRemove={onRemoveExpense}
                   />
                 ))}
@@ -137,20 +88,6 @@ export function ExpenseListPage({
           expenses.length > 0 ? t("expensesCount", expenses.length) : undefined
         }
         onPageChange={setPage}
-      />
-
-      <WebhooksSection
-        items={webhooks.map((wh) => ({
-          id: wh.id,
-          label: wh.label,
-          token: wh.token,
-          summary: summarizeExpenseWebhook(wh),
-          synced: wh.synced,
-        }))}
-        createHref="#/expenses/webhooks/new"
-        onDelete={deleteWebhook}
-        onToast={onToast}
-        deletedToast={t("webhookDeletedToast")}
       />
     </section>
   );

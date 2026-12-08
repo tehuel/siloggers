@@ -241,4 +241,94 @@ describe("sicarlog schema & sync", () => {
     expect(deletedData.tables.refills[0]?.deleted).toBe(1);
     expect(deletedData.tables.expenses[0]?.deleted).toBe(1);
   });
+
+  test("shares vehicles, refills, and expenses with collaborators via vehicle_members", async () => {
+    const db = openDatabase(":memory:");
+    initSicarlogSchema(db);
+
+    const app = new Hono();
+    app.route("/api", createSyncRouter(db, SICARLOG_SYNC_TABLES));
+
+    await app.request("/api/sync", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Remote-User": "alice",
+      },
+      body: JSON.stringify({
+        tables: {
+          vehicles: [
+            {
+              id: "v1",
+              name: "Auto Familiar",
+              consumption_unit: "km/L",
+              updated_at: 1000,
+              deleted: 0,
+            },
+          ],
+          vehicle_members: [
+            {
+              id: "vm1",
+              vehicle_id: "v1",
+              member_id: "bob",
+              created_at: "2026-11-14T00:00:00.000Z",
+              updated_at: 1000,
+              deleted: 0,
+            },
+          ],
+        },
+      }),
+    });
+
+    const bobRes = await app.request("/api/sync", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Remote-User": "bob",
+      },
+      body: JSON.stringify({
+        tables: {
+          refills: [
+            {
+              id: "f-bob",
+              vehicle_id: "v1",
+              date: "2026-11-15T10:00:00.000Z",
+              odometer: 13000,
+              volume: 35,
+              total_cost: 50000,
+              full_tank: 1,
+              updated_at: 2000,
+              deleted: 0,
+            },
+          ],
+          expenses: [
+            {
+              id: "e-bob",
+              vehicle_id: "v1",
+              date: "2026-11-15",
+              category: "tolls",
+              amount: 3000,
+              description: "Peaje",
+              updated_at: 2000,
+              deleted: 0,
+            },
+          ],
+        },
+      }),
+    });
+    expect(bobRes.status).toBe(200);
+    const bobData = (await bobRes.json()) as {
+      tables: {
+        vehicles: Array<{ id: string; user_id: string }>;
+        refills: Array<{ id: string; user_id: string }>;
+        expenses: Array<{ id: string; user_id: string }>;
+      };
+    };
+    expect(bobData.tables.vehicles).toHaveLength(1);
+    expect(bobData.tables.vehicles[0]?.user_id).toBe("alice");
+    expect(bobData.tables.refills).toHaveLength(1);
+    expect(bobData.tables.refills[0]?.user_id).toBe("bob");
+    expect(bobData.tables.expenses).toHaveLength(1);
+    expect(bobData.tables.expenses[0]?.user_id).toBe("bob");
+  });
 });

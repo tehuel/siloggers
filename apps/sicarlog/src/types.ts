@@ -4,13 +4,13 @@ import { t } from "./i18n/index.ts";
 export const PAGES = [
   "fuel",
   "add-fuel",
-  "add-fuel-webhook",
   "expenses",
   "add-expense",
-  "add-expense-webhook",
   "stats",
   "vehicles",
   "add-vehicle",
+  "vehicle-integrations",
+  "add-webhook",
   "import",
   "settings",
 ] as const;
@@ -147,12 +147,9 @@ function splitHashSegments(hash: string): string[] {
  * - `#/vehicles`, `#/vehicles/new`, `#/vehicles/:id/edit`
  */
 export function parseRoute(hash: string = window.location.hash): HashRoute {
-  const [resource, second, third] = splitHashSegments(hash);
+  const [resource, second, third, fourth] = splitHashSegments(hash);
   if (resource === "fuel") {
     if (second === "new") return { page: "add-fuel" };
-    if (second === "webhooks" && third === "new") {
-      return { page: "add-fuel-webhook" };
-    }
     if (second && third === "edit") {
       return { page: "add-fuel", editId: decodeURIComponent(second) };
     }
@@ -160,9 +157,6 @@ export function parseRoute(hash: string = window.location.hash): HashRoute {
   }
   if (resource === "expenses") {
     if (second === "new") return { page: "add-expense" };
-    if (second === "webhooks" && third === "new") {
-      return { page: "add-expense-webhook" };
-    }
     if (second && third === "edit") {
       return { page: "add-expense", editId: decodeURIComponent(second) };
     }
@@ -172,6 +166,12 @@ export function parseRoute(hash: string = window.location.hash): HashRoute {
     if (second === "new") return { page: "add-vehicle" };
     if (second && third === "edit") {
       return { page: "add-vehicle", editId: decodeURIComponent(second) };
+    }
+    if (second && third === "integrations") {
+      return { page: "vehicle-integrations", editId: decodeURIComponent(second) };
+    }
+    if (second && third === "webhooks" && fourth === "new") {
+      return { page: "add-webhook", editId: decodeURIComponent(second) };
     }
     return { page: "vehicles" };
   }

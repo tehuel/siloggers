@@ -374,6 +374,9 @@ describe("@siloggers/core sync & central auth", () => {
       async bulkPut(recs: ParentRecord[]) {
         for (const r of recs) store.set(r.id, r);
       },
+      async bulkDelete(ids: string[]) {
+        for (const id of ids) store.delete(id);
+      },
       async clear() {
         store.clear();
       },
@@ -506,6 +509,225 @@ describe("@siloggers/core sync & central auth", () => {
         value: origRandomUUID,
         configurable: true,
       });
+    }
+  });
+
+  test("shares root and child records with collaborators, preserves creator user_id, and reconciles revoked access", async () => {
+    const sharedTables: SyncTable[] = [
+      {
+        table: "parents",
+        columns: ["id", "name"],
+        membership: {
+          table: "parent_members",
+          resourceColumn: "parent_id",
+        },
+      },
+      {
+        table: "parent_members",
+        columns: ["id", "parent_id", "member_id"],
+        parent: { column: "parent_id", table: "parents" },
+      },
+      {
+        table: "children",
+        columns: ["id", "parent_id", "amount"],
+        parent: { column: "parent_id", table: "parents" },
+      },
+    ];
+
+    const db = openDatabase(":memory:");
+    db.exec(`
+      CREATE TABLE parents (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE parent_members (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        parent_id TEXT NOT NULL REFERENCES parents(id),
+        member_id TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE children (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        parent_id TEXT NOT NULL REFERENCES parents(id),
+        amount REAL NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted INTEGER NOT NULL DEFAULT 0
+      );
+    `);
+
+    const app = new Hono();
+    app.route("/api", createSyncRouter(db, sharedTables));
+
+    // Alice creates a parent, an entry, and shares it with Bob
+    await app.request("/api/sync", {
+      method: "POST",
+      headers: authHeaders("alice"),
+      body: JSON.stringify({
+        tables: {
+          parents: [{ id: "p1", name: "Auto", updated_at: 1000, deleted: 0 }],
+          parent_members: [
+            { id: "m1", parent_id: "p1", member_id: "bob", updated_at: 1000, deleted: 0 },
+          ],
+          children: [
+            { id: "c1", parent_id: "p1", amount: 50, updated_at: 1000, deleted: 0 },
+          ],
+        },
+      }),
+    });
+
+    // Carol (not a member) cannot see or modify Alice's parent or children
+    const carolRes = await app.request("/api/sync", {
+      method: "POST",
+      headers: authHeaders("carol"),
+      body: JSON.stringify({
+        tables: {
+          parents: [{ id: "p1", name: "Carol Hijack", updated_at: 5000, deleted: 0 }],
+          children: [
+            { id: "c1", parent_id: "p1", amount: 999, updated_at: 5000, deleted: 0 },
+            { id: "c-carol", parent_id: "p1", amount: 10, updated_at: 5000, deleted: 0 },
+          ],
+        },
+      }),
+    });
+    const carolData = (await carolRes.json()) as {
+      tables: { parents: unknown[]; children: unknown[] };
+    };
+    expect(carolData.tables.parents).toHaveLength(0);
+    expect(carolData.tables.children).toHaveLength(0);
+
+    // Bob pulls and sees Alice's parent + child with creator user_id
+    const bobPullRes = await app.request("/api/sync", {
+      headers: { "Remote-User": "bob" },
+    });
+    const bobPull = (await bobPullRes.json()) as {
+      tables: {
+        parents: Array<{ id: string; name: string; user_id: string }>;
+        children: Array<{ id: string; amount: number; user_id: string }>;
+      };
+    };
+    expect(bobPull.tables.parents).toHaveLength(1);
+    expect(bobPull.tables.parents[0]?.user_id).toBe("alice");
+    expect(bobPull.tables.children).toHaveLength(1);
+    expect(bobPull.tables.children[0]?.user_id).toBe("alice");
+
+    // Bob adds a child, edits Alice's child, and renames the parent
+    await app.request("/api/sync", {
+      method: "POST",
+      headers: authHeaders("bob"),
+      body: JSON.stringify({
+        tables: {
+          parents: [{ id: "p1", name: "Auto Familiar", updated_at: 2000, deleted: 0 }],
+          children: [
+            { id: "c1", parent_id: "p1", amount: 75, updated_at: 2000, deleted: 0 },
+            { id: "c2", parent_id: "p1", amount: 30, updated_at: 2000, deleted: 0 },
+          ],
+        },
+      }),
+    });
+
+    // Alice sees Bob's changes, and original creator user_id is preserved on p1 & c1
+    const alicePullRes = await app.request("/api/sync", {
+      headers: { "Remote-User": "alice" },
+    });
+    const alicePull = (await alicePullRes.json()) as {
+      tables: {
+        parents: Array<{ id: string; name: string; user_id: string }>;
+        children: Array<{ id: string; amount: number; user_id: string }>;
+      };
+    };
+    expect(alicePull.tables.parents[0]).toMatchObject({
+      id: "p1",
+      name: "Auto Familiar",
+      user_id: "alice",
+    });
+    expect(alicePull.tables.children).toHaveLength(2);
+    expect(alicePull.tables.children.find((c) => c.id === "c1")).toMatchObject({
+      amount: 75,
+      user_id: "alice",
+    });
+    expect(alicePull.tables.children.find((c) => c.id === "c2")).toMatchObject({
+      amount: 30,
+      user_id: "bob",
+    });
+
+    // Test client-side reconciliation when Alice revokes Bob's membership
+    const bobStore = new Map<string, SyncRecord>();
+    const bobParentsTable = {
+      name: "parents",
+      async get(id: string) {
+        return bobStore.get(id);
+      },
+      async bulkGet(ids: string[]) {
+        return ids.map((id) => bobStore.get(id));
+      },
+      async put(rec: SyncRecord) {
+        bobStore.set(rec.id, rec);
+        return rec.id;
+      },
+      async bulkPut(recs: SyncRecord[]) {
+        for (const r of recs) bobStore.set(r.id, r);
+      },
+      async bulkDelete(ids: string[]) {
+        for (const id of ids) bobStore.delete(id);
+      },
+      where(field: keyof SyncRecord) {
+        return {
+          equals(val: unknown) {
+            return {
+              async toArray() {
+                return [...bobStore.values()].filter((r) => r[field] === val);
+              },
+            };
+          },
+        };
+      },
+    } as unknown as Table<SyncRecord, string>;
+
+    const origNav = globalThis.navigator;
+    const origFetch = globalThis.fetch;
+    Object.defineProperty(globalThis, "navigator", {
+      value: { onLine: true },
+      configurable: true,
+    });
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      headers.set("Remote-User", "bob");
+      return app.request(String(input), { ...init, headers });
+    }) as typeof fetch;
+
+    try {
+      const bobSync = createSync([bobParentsTable]);
+      expect(await bobSync()).toBe(true);
+      expect(bobStore.has("p1")).toBe(true);
+
+      // Alice revokes Bob's membership
+      await app.request("/api/sync", {
+        method: "POST",
+        headers: authHeaders("alice"),
+        body: JSON.stringify({
+          tables: {
+            parent_members: [
+              { id: "m1", parent_id: "p1", member_id: "bob", updated_at: 3000, deleted: 1 },
+            ],
+          },
+        }),
+      });
+
+      // Bob syncs again: p1 is removed from Bob's local table
+      expect(await bobSync()).toBe(true);
+      expect(bobStore.has("p1")).toBe(false);
+    } finally {
+      Object.defineProperty(globalThis, "navigator", {
+        value: origNav,
+        configurable: true,
+      });
+      globalThis.fetch = origFetch;
     }
   });
 });

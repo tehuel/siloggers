@@ -1,7 +1,13 @@
 import React, { useMemo, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { EmptyState, Icon } from "@siloggers/core/ui";
-import { localDb, reorderTracks, type EntryRecord, type TrackRecord } from "../db.ts";
+import {
+  localDb,
+  reorderTracks,
+  sortTracksLocally,
+  type EntryRecord,
+  type TrackRecord,
+} from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { SortableGrid } from "../components/SortableGrid.tsx";
 import { TrackCard } from "../components/TrackCard.tsx";
@@ -14,20 +20,30 @@ const EMPTY_ENTRIES: readonly EntryRecord[] = [];
 
 export function Dashboard({ onToast }: DashboardProps) {
   const [query, setQuery] = useState("");
+  const [orderVersion, setOrderVersion] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const tracks = useLiveQuery(
-    async () => {
-      const rows = await localDb.tracks.where("deleted").equals(0).toArray();
-      rows.sort(
-        (a, b) =>
-          (b.sort_order ?? 0) - (a.sort_order ?? 0) ||
-          b.created_at.localeCompare(a.created_at)
-      );
-      return rows;
-    },
+  const rawTracks = useLiveQuery(
+    async () => localDb.tracks.where("deleted").equals(0).toArray(),
     [],
     [] as TrackRecord[]
+  );
+
+  const tracks = useMemo(
+    () => sortTracksLocally(rawTracks),
+    [rawTracks, orderVersion]
+  );
+
+  const sharedTrackIds = useLiveQuery(
+    async () => {
+      const members = await localDb.track_members
+        .where("deleted")
+        .equals(0)
+        .toArray();
+      return new Set(members.map((m) => m.track_id));
+    },
+    [],
+    new Set<string>()
   );
 
   // Fetch 8 days of entries (extra day buffer for local timezone offsets) in one query.
@@ -77,7 +93,7 @@ export function Dashboard({ onToast }: DashboardProps) {
 
   return (
     <>
-      <div className="d-flex align-items-center justify-content-between gap-2 mb-4">
+      <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
         {tracks.length > 0 && (
           <div
             className="input-group input-group-sm bg-body rounded-3 overflow-hidden"
@@ -151,11 +167,15 @@ export function Dashboard({ onToast }: DashboardProps) {
         <SortableGrid
           items={filteredTracks}
           disabled={!canReorder}
-          onReorder={(orderedIds) => void reorderTracks(orderedIds)}
+          onReorder={(orderedIds) => {
+            reorderTracks(orderedIds);
+            setOrderVersion((v) => v + 1);
+          }}
           renderItem={(track, { handleProps, isDragging, isOverlay }) => (
             <TrackCard
               track={track}
               entries={entriesByTrack.get(track.id) ?? EMPTY_ENTRIES}
+              isShared={sharedTrackIds.has(track.id)}
               onToast={onToast}
               handleProps={handleProps}
               isDragging={isDragging}

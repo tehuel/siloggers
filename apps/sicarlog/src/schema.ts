@@ -5,6 +5,15 @@ export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
   {
     table: "vehicles",
     columns: ["id", "name", "consumption_unit", "color"],
+    membership: {
+      table: "vehicle_members",
+      resourceColumn: "vehicle_id",
+    },
+  },
+  {
+    table: "vehicle_members",
+    columns: ["id", "vehicle_id", "member_id", "created_at"],
+    parent: { column: "vehicle_id", table: "vehicles" },
   },
   {
     table: "refills",
@@ -110,7 +119,19 @@ export function initSicarlogSchema(db: Database): void {
       deleted INTEGER NOT NULL DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS vehicle_members (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      vehicle_id TEXT NOT NULL REFERENCES vehicles(id),
+      member_id TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at INTEGER NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0
+    );
+
     CREATE INDEX IF NOT EXISTS idx_vehicles_user_updated ON vehicles(user_id, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_vehicle_members_vehicle ON vehicle_members(vehicle_id, deleted);
+    CREATE INDEX IF NOT EXISTS idx_vehicle_members_member ON vehicle_members(member_id, deleted);
     CREATE INDEX IF NOT EXISTS idx_refills_vehicle_date ON refills(vehicle_id, date DESC);
     CREATE INDEX IF NOT EXISTS idx_refills_user_updated ON refills(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_expenses_vehicle_date ON expenses(vehicle_id, date DESC);
