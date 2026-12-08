@@ -93,7 +93,7 @@ export function Dashboard({ onToast }: DashboardProps) {
 
   return (
     <>
-      <div className="d-flex align-items-center justify-content-between gap-2 mb-4">
+      <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
         {tracks.length > 0 && (
           <div
             className="input-group input-group-sm bg-body rounded-3 overflow-hidden"

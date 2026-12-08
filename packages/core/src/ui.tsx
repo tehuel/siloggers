@@ -666,7 +666,7 @@ export function PageHeader({
   actionIcon,
 }: PageHeaderProps) {
   return (
-    <div className="d-flex justify-content-between align-items-center mb-4">
+    <div className="d-flex justify-content-between align-items-center mb-3">
       <h1 className="h4 mb-0 fw-semibold">{title}</h1>
       {actionHref && actionLabel && (
         <a
@@ -700,7 +700,7 @@ export function ResourceBreadcrumb({
   section,
 }: ResourceBreadcrumbProps) {
   return (
-    <nav aria-label="breadcrumb" className="mb-4">
+    <nav aria-label="breadcrumb" className="mb-3">
       <div className="d-flex align-items-center gap-2 min-w-0 flex-wrap">
         <a
           href={href}
