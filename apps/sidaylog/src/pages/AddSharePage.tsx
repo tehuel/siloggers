@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
+import { EmptyState, FormActions, ResourceBreadcrumb } from "@siloggers/core/ui";
 import { createShare, localDb } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { CHART_RANGES, type ChartRange } from "../types.ts";
@@ -48,14 +48,14 @@ export function AddSharePage({ trackId, onToast }: AddSharePageProps) {
 
   if (track === null) {
     return (
-      <div className="card border-0 bg-body rounded-3 p-4 text-center">
-        <p className="text-body-secondary mb-3">{t("trackNotFound")}</p>
-        <div>
+      <EmptyState
+        description={t("trackNotFound")}
+        action={
           <a href="#/" className="btn btn-outline-secondary btn-sm">
             {t("backToDashboard")}
           </a>
-        </div>
-      </div>
+        }
+      />
     );
   }
 
@@ -83,8 +83,10 @@ export function AddSharePage({ trackId, onToast }: AddSharePageProps) {
 
   return (
     <section>
-      <TrackBreadcrumb
-        track={track}
+      <ResourceBreadcrumb
+        name={track.name}
+        href={`#/tracks/${encodeURIComponent(track.id)}`}
+        color={track.color}
         parent={{ label: t("integrations"), href: backHref }}
         section={t("newShare")}
       />
@@ -176,21 +178,12 @@ export function AddSharePage({ trackId, onToast }: AddSharePageProps) {
           </div>
         </div>
 
-        <div className="d-flex justify-content-end align-items-center gap-2">
-          <a
-            href={backHref}
-            className="btn btn-link text-secondary text-decoration-none"
-          >
-            {t("cancel")}
-          </a>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting || !isValid}
-          >
-            {t("createShare")}
-          </button>
-        </div>
+        <FormActions
+          cancelHref={backHref}
+          submitLabel={t("createShare")}
+          disabled={!isValid}
+          submitting={submitting}
+        />
       </form>
     </section>
   );

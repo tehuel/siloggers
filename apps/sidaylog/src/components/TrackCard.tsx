@@ -16,6 +16,7 @@ const DASHBOARD_CHART_HEIGHT = 24;
 interface TrackCardProps {
   track: TrackRecord;
   entries?: readonly EntryRecord[];
+  isShared?: boolean;
   onToast: (message: string) => void;
   handleProps?: SortableHandleProps;
   isDragging?: boolean;
@@ -25,6 +26,7 @@ interface TrackCardProps {
 export function TrackCard({
   track,
   entries = [],
+  isShared = false,
   onToast,
   handleProps,
   isDragging = false,
@@ -122,8 +124,15 @@ export function TrackCard({
                   </a>
                 </h2>
               </div>
-              <span className="text-body-secondary lh-1 flex-shrink-0" title={typeLabel}>
-                <Icon name={icon} className="fs-5" />
+              <span className="d-inline-flex align-items-center gap-2 text-body-secondary lh-1 flex-shrink-0">
+                {isShared && (
+                  <span title={t("sharedBadge")}>
+                    <Icon name="people" />
+                  </span>
+                )}
+                <span title={typeLabel}>
+                  <Icon name={icon} className="fs-5" />
+                </span>
               </span>
             </div>
 
