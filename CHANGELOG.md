@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.0](https://github.com/tehuel/siloggers/compare/v1.7.0...v1.8.0) (2026-12-08)
+
+
+### Features
+
+* add language selection (English default, Spanish option) ([#40](https://github.com/tehuel/siloggers/issues/40)) ([0248e97](https://github.com/tehuel/siloggers/commit/0248e97ecd0626f2d770f1b9b493b1e66b93625d))
+* share tracks and vehicles between users and unify shared UI ([#42](https://github.com/tehuel/siloggers/issues/42)) ([a6e8d9a](https://github.com/tehuel/siloggers/commit/a6e8d9a31c6474dac357fc9b52c84256061d73d5))
+* **sidaylog:** add minimalist coordinate axes to track charts ([#41](https://github.com/tehuel/siloggers/issues/41)) ([0856af9](https://github.com/tehuel/siloggers/commit/0856af95eea0b7af5669551a28e91fb9b8469af0))
+
 ## [1.7.0](https://github.com/tehuel/siloggers/compare/v1.6.0...v1.7.0) (2026-12-05)
 
 
