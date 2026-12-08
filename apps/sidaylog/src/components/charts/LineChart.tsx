@@ -1,8 +1,16 @@
 import React from "react";
 import {
+  ChartAxes,
+  buildXTicks,
+  getAxisLayout,
+  getNiceBounds,
+  type AxisYTick,
+} from "./ChartAxes.tsx";
+import {
   EMPTY_STROKE_PROPS,
   STANDALONE_SVG_STYLE,
   formatChartTooltip,
+  formatNumber,
   resolveChartColor,
   type BaseChartProps,
   type ChartPoint,
@@ -31,23 +39,48 @@ export function LineChartSvg({
   const rawMin = hasValues ? Math.min(...values) : 0;
   const rawMax = hasValues ? Math.max(...values) : 1;
   const isFlat = rawMin === rawMax;
-  const minVal = isFlat ? rawMin - 1 : rawMin;
-  const maxVal = isFlat ? rawMax + 1 : rawMax;
+  const { min: minVal, max: maxVal } =
+    !hasValues || isFlat
+      ? { min: rawMin - 1, max: rawMax + 1 }
+      : getNiceBounds(rawMin, rawMax);
   const span = maxVal - minVal || 1;
 
   const dotRadius = compact ? 2.5 : 3.5;
-  const pad = dotRadius + 2;
-  const plotWidth = Math.max(4, width - pad * 2);
-  const plotHeight = Math.max(4, height - pad * 2);
+  const compactPad = dotRadius + 2;
+  const yLabels = !hasValues
+    ? []
+    : isFlat
+      ? [formatNumber(rawMax)]
+      : [formatNumber(maxVal), formatNumber(minVal)];
+
+  const layout = compact
+    ? null
+    : getAxisLayout({
+        width,
+        height,
+        yLabels,
+        padLeft: 10,
+        padRight: 8,
+        padTop: 8,
+        padBottom: 8,
+      });
+  const plotLeft = layout ? layout.plotLeft : compactPad;
+  const plotRight = layout ? layout.plotRight : width - compactPad;
+  const plotTop = layout ? layout.plotTop : compactPad;
+  const plotBottom = layout ? layout.plotBottom : height - compactPad;
+  const plotWidth = layout ? layout.plotWidth : Math.max(4, width - compactPad * 2);
+  const plotHeight = layout
+    ? layout.plotHeight
+    : Math.max(4, height - compactPad * 2);
 
   const xForIndex = (index: number) => {
-    if (data.length <= 1) return pad + plotWidth / 2;
-    return pad + (index / (data.length - 1)) * plotWidth;
+    if (data.length <= 1) return plotLeft + plotWidth / 2;
+    return plotLeft + (index / (data.length - 1)) * plotWidth;
   };
 
   const yForValue = (value: number) => {
-    if (isFlat) return pad + plotHeight / 2;
-    return pad + ((maxVal - value) / span) * plotHeight;
+    if (isFlat) return plotTop + plotHeight / 2;
+    return plotTop + ((maxVal - value) / span) * plotHeight;
   };
 
   const plottedPoints = data
@@ -67,10 +100,23 @@ export function LineChartSvg({
   const isEmpty = plottedPoints.length === 0;
   const polylinePoints = plottedPoints.map((p) => `${p.x},${p.y}`).join(" ");
   const skeletonPoints = SKELETON_LINE_RATIOS.map((ratio, i) => {
-    const x = pad + (i / (SKELETON_LINE_RATIOS.length - 1)) * plotWidth;
-    const y = pad + (1 - ratio) * plotHeight;
+    const x = plotLeft + (i / (SKELETON_LINE_RATIOS.length - 1)) * plotWidth;
+    const y = plotTop + (1 - ratio) * plotHeight;
     return `${x},${y}`;
   }).join(" ");
+
+  const yTicks: AxisYTick[] =
+    !layout || !hasValues
+      ? []
+      : isFlat
+        ? [{ y: plotTop + plotHeight / 2, label: formatNumber(rawMax) }]
+        : [
+            { y: plotTop, label: formatNumber(maxVal) },
+            { y: plotBottom, label: formatNumber(minVal) },
+          ];
+  const xTicks = layout
+    ? buildXTicks(data, xForIndex, plotLeft, plotRight, true)
+    : [];
 
   return (
     <svg
@@ -84,6 +130,7 @@ export function LineChartSvg({
       className={standalone ? undefined : "d-block"}
     >
       {standalone && <style>{STANDALONE_SVG_STYLE}</style>}
+      {layout && <ChartAxes layout={layout} yTicks={yTicks} xTicks={xTicks} />}
       {isEmpty ? (
         <polyline
           {...EMPTY_STROKE_PROPS}
