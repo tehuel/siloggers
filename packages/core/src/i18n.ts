@@ -42,6 +42,7 @@ export const commonEs = {
   accountSection: "Cuenta",
   cancel: "Cancelar",
   close: "Cerrar",
+  editAction: "Editar",
   deleteAction: "Eliminar",
   confirmTitle: "Confirmar",
   exportJson: "Exportar JSON",
@@ -71,6 +72,18 @@ export const commonEs = {
   pageOf: (current: number, total: number) => `Página ${current} de ${total}`,
   colorLabel: "Color",
   colorNone: "Sin color",
+  integrations: "Integraciones",
+  sharedWith: "Compartido con",
+  memberPlaceholder: "Nombre de usuario",
+  addMember: "Agregar",
+  noMembers: "No está compartido con otros usuarios.",
+  ownerLabel: "Creador",
+  removeMember: "Quitar usuario",
+  confirmRemoveMember: (username: string) => `¿Quitar a "${username}"?`,
+  memberAddedToast: "Usuario agregado",
+  memberRemovedToast: "Usuario quitado",
+  memberAlreadyAdded: "Este usuario ya tiene acceso.",
+  sharedBadge: "Compartido",
 } as const;
 
 export const commonT = createTranslator(commonEs);

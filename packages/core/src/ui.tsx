@@ -31,7 +31,8 @@ export type IconName =
   | "cloud-slash"
   | "gear"
   | "geo-alt"
-  | "share";
+  | "share"
+  | "people";
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   activity: (
@@ -183,6 +184,9 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
   ),
   share: (
     <path d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3" />
+  ),
+  people: (
+    <path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1zm-7.978-1L7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002-.014.002zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4m3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.936 9.28a6 6 0 0 0-1.23-.247A7 7 0 0 0 5 9c-4 0-5 3-5 4q0 1 1 1h4.216A2.24 2.24 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816M4.92 10A5.5 5.5 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275ZM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4" />
   ),
 };
 
@@ -652,215 +656,328 @@ export interface PageHeaderProps {
   title: string;
   actionHref?: string;
   actionLabel?: string;
+  actionIcon?: IconName;
 }
 
 export function PageHeader({
   title,
   actionHref,
   actionLabel,
+  actionIcon,
 }: PageHeaderProps) {
   return (
-    <div className="d-flex justify-content-between align-items-center mb-3">
-      <h1 className="h6 mb-0 fw-medium text-body-secondary">{title}</h1>
+    <div className="d-flex justify-content-between align-items-center mb-4">
+      <h1 className="h4 mb-0 fw-semibold">{title}</h1>
       {actionHref && actionLabel && (
-        <a href={actionHref} className="btn btn-sm btn-primary">
-          {actionLabel}
+        <a
+          href={actionHref}
+          className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+        >
+          {actionIcon && <Icon name={actionIcon} />}
+          <span>{actionLabel}</span>
         </a>
       )}
     </div>
   );
 }
 
-export interface CollapsibleProps {
-  label: React.ReactNode;
-  action?: React.ReactNode;
-  defaultOpen?: boolean;
-  className?: string;
-  children: React.ReactNode;
+export interface ResourceBreadcrumbProps {
+  name: string;
+  href: string;
+  color?: string | null;
+  parent?: {
+    label: string;
+    href: string;
+  };
+  section: string;
 }
 
-export function Collapsible({
-  label,
-  action,
-  defaultOpen = false,
-  className,
-  children,
-}: CollapsibleProps) {
-  const [open, setOpen] = useState(defaultOpen);
-  const contentId = useId();
-
+export function ResourceBreadcrumb({
+  name,
+  href,
+  color,
+  parent,
+  section,
+}: ResourceBreadcrumbProps) {
   return (
-    <div className={className}>
-      <div className="d-flex justify-content-between align-items-center gap-2">
-        <button
-          type="button"
-          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-0 d-inline-flex align-items-center gap-1 fw-medium"
-          aria-expanded={open}
-          aria-controls={contentId}
-          onClick={() => setOpen((prev) => !prev)}
+    <nav aria-label="breadcrumb" className="mb-4">
+      <div className="d-flex align-items-center gap-2 min-w-0 flex-wrap">
+        <a
+          href={href}
+          className="d-inline-flex align-items-center gap-2 min-w-0 text-body text-decoration-none"
         >
-          <span
-            className="d-inline-flex"
-            style={{
-              transform: open ? "rotate(90deg)" : "rotate(0deg)",
-              transition: "transform 0.15s ease",
-            }}
-          >
-            <Icon name="chevron-right" />
-          </span>
-          {label}
-        </button>
-
-        {action && (
-          <div
-            aria-hidden={!open}
-            style={{
-              opacity: open ? 1 : 0,
-              visibility: open ? "visible" : "hidden",
-              pointerEvents: open ? "auto" : "none",
-              transition: "opacity 0.15s ease",
-            }}
-          >
-            {action}
-          </div>
+          <ColorDot color={color} size="0.875rem" />
+          <span className="h4 mb-0 fw-semibold text-truncate">{name}</span>
+        </a>
+        {parent && (
+          <>
+            <Icon
+              name="chevron-right"
+              className="text-body-tertiary small flex-shrink-0"
+            />
+            <a
+              href={parent.href}
+              className="h4 mb-0 fw-normal text-body-secondary text-decoration-none"
+            >
+              {parent.label}
+            </a>
+          </>
         )}
+        <Icon
+          name="chevron-right"
+          className="text-body-tertiary small flex-shrink-0"
+        />
+        <h1 className="h4 mb-0 fw-normal text-body-secondary">{section}</h1>
       </div>
+    </nav>
+  );
+}
 
-      <div
-        id={contentId}
-        style={{
-          display: "grid",
-          gridTemplateRows: open ? "1fr" : "0fr",
-          transition: "grid-template-rows 0.2s ease",
-        }}
+export interface ResourceActionsProps {
+  integrationsHref: string;
+  editHref: string;
+  onDelete: () => void;
+  integrationsLabel?: string;
+  editLabel?: string;
+  deleteLabel?: string;
+}
+
+export function ResourceActions({
+  integrationsHref,
+  editHref,
+  onDelete,
+  integrationsLabel = commonT("integrations"),
+  editLabel = commonT("editAction"),
+  deleteLabel = commonT("deleteAction"),
+}: ResourceActionsProps) {
+  return (
+    <div className="d-inline-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+      <a
+        href={integrationsHref}
+        className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
+        title={integrationsLabel}
+        aria-label={integrationsLabel}
       >
-        <div style={{ overflow: "hidden" }} aria-hidden={!open}>
-          {children}
-        </div>
-      </div>
+        <Icon name="share" />
+        <span className="d-none d-sm-inline">{integrationsLabel}</span>
+      </a>
+      <a
+        href={editHref}
+        className="btn btn-link btn-sm text-body-secondary text-decoration-none px-2 d-flex align-items-center gap-1"
+        title={editLabel}
+        aria-label={editLabel}
+      >
+        <Icon name="pencil" />
+        <span className="d-none d-sm-inline">{editLabel}</span>
+      </a>
+      <button
+        type="button"
+        className="btn btn-link btn-sm text-danger text-decoration-none px-2 d-flex align-items-center gap-1"
+        title={deleteLabel}
+        aria-label={deleteLabel}
+        onClick={onDelete}
+      >
+        <Icon name="trash3" />
+        <span className="d-none d-sm-inline">{deleteLabel}</span>
+      </button>
     </div>
   );
 }
 
-export interface WebhookListItem {
+export interface FormActionsProps {
+  cancelHref?: string;
+  submitLabel: string;
+  disabled?: boolean;
+  submitting?: boolean;
+  cancelLabel?: string;
+}
+
+export function FormActions({
+  cancelHref,
+  submitLabel,
+  disabled = false,
+  submitting = false,
+  cancelLabel = commonT("cancel"),
+}: FormActionsProps) {
+  return (
+    <div className="d-flex justify-content-end align-items-center gap-2">
+      {cancelHref && (
+        <a
+          href={cancelHref}
+          className="btn btn-link text-secondary text-decoration-none"
+        >
+          {cancelLabel}
+        </a>
+      )}
+      <button
+        type="submit"
+        className="btn btn-primary d-inline-flex align-items-center gap-2"
+        disabled={disabled || submitting}
+      >
+        {submitting && (
+          <span
+            className="spinner-border spinner-border-sm"
+            role="status"
+            aria-hidden="true"
+          />
+        )}
+        <span>{submitLabel}</span>
+      </button>
+    </div>
+  );
+}
+
+export interface IntegrationLinkUrl {
+  format?: string;
+  url: string;
+  copyLabel: string;
+}
+
+export interface IntegrationLinkItem {
   id: string;
   label: string;
-  token: string;
+  urls: readonly IntegrationLinkUrl[];
   summary?: string;
   synced?: number;
 }
 
-export interface WebhooksSectionProps {
-  items: readonly WebhookListItem[];
+export interface IntegrationSectionProps {
+  title: string;
+  description: string;
   createHref: string;
+  createLabel: string;
+  emptyText: string;
+  deleteLabel: string;
+  confirmDelete: (label: string) => string;
+  deletedToast: string;
+  items: readonly IntegrationLinkItem[];
   onDelete: (id: string) => Promise<void>;
   onToast: (message: string) => void;
-  deletedToast: string;
 }
 
-export function WebhooksSection({
-  items,
+export function IntegrationSection({
+  title,
+  description,
   createHref,
+  createLabel,
+  emptyText,
+  deleteLabel,
+  confirmDelete,
+  deletedToast,
+  items,
   onDelete,
   onToast,
-  deletedToast,
-}: WebhooksSectionProps) {
-  const [deleteTarget, setDeleteTarget] = useState<WebhookListItem | null>(
+}: IntegrationSectionProps) {
+  const [deleteTarget, setDeleteTarget] = useState<IntegrationLinkItem | null>(
     null
   );
 
-  const buildUrl = (token: string) =>
-    `${window.location.origin}/api/hooks/${token}`;
-
-  const handleCopy = async (token: string) => {
-    const url = buildUrl(token);
+  const handleCopy = async (url: string) => {
     if (!navigator.clipboard?.writeText) return;
     await navigator.clipboard.writeText(url);
     onToast(commonT("linkCopied"));
   };
 
   return (
-    <>
-      <Collapsible
-        className="mt-4"
-        label={
-          items.length > 0
-            ? `${commonT("webhooks")} (${items.length})`
-            : commonT("webhooks")
-        }
-        action={
-          <a
-            href={createHref}
-            className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
-          >
-            <Icon name="plus-lg" />
-            <span>{commonT("newWebhook")}</span>
-          </a>
-        }
-      >
-      <div className="mt-3">
-        {items.length === 0 ? (
-          <EmptyState description={commonT("noWebhooks")} />
-        ) : (
-          <div className="list-group list-group-flush rounded-3 overflow-hidden">
-            {items.map((wh) => {
-              const url = buildUrl(wh.token);
-              return (
-                <div
-                  key={wh.id}
-                  className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="fw-medium text-truncate">{wh.label}</div>
-                    {wh.summary && (
-                      <div className="text-body-secondary small text-truncate">
-                        {wh.summary}
-                      </div>
-                    )}
-                    <div className="font-monospace small text-body-secondary text-break user-select-all">
-                      {url}
-                    </div>
-                    {wh.synced === 0 && (
-                      <div className="text-warning-emphasis small">
-                        {commonT("pendingSync")}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="d-flex align-items-center gap-1 flex-shrink-0">
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
-                      title={commonT("copyLink")}
-                      aria-label={commonT("copyLink")}
-                      onClick={() => void handleCopy(wh.token)}
-                    >
-                      <Icon name="clipboard" />
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
-                      title={commonT("deleteWebhook")}
-                      aria-label={commonT("deleteWebhook")}
-                      onClick={() => setDeleteTarget(wh)}
-                    >
-                      <Icon name="trash3" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+    <div className="mb-4">
+      <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <h2 className="h6 mb-0 fw-medium text-body-secondary">{title}</h2>
+        <a
+          href={createHref}
+          className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+        >
+          <Icon name="plus-lg" />
+          <span>{createLabel}</span>
+        </a>
       </div>
 
-      </Collapsible>
+      <p className="text-body-secondary small mb-3">{description}</p>
+
+      {items.length === 0 ? (
+        <EmptyState description={emptyText} />
+      ) : (
+        <div className="list-group list-group-flush rounded-3 overflow-hidden">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
+            >
+              <div className="min-w-0 flex-grow-1">
+                <div className="fw-medium text-truncate">{item.label}</div>
+                {item.summary && (
+                  <div className="text-body-secondary small text-truncate">
+                    {item.summary}
+                  </div>
+                )}
+                {item.urls.length === 1 ? (
+                  <div className="font-monospace small text-body-secondary text-break user-select-all">
+                    {item.urls[0]!.url}
+                  </div>
+                ) : (
+                  <div className="d-flex flex-column gap-1 mt-1">
+                    {item.urls.map((link) => (
+                      <div
+                        key={link.url}
+                        className="d-flex align-items-center gap-2 min-w-0"
+                      >
+                        {link.format && (
+                          <span className="small text-body-secondary fw-medium flex-shrink-0">
+                            {link.format}
+                          </span>
+                        )}
+                        <span className="font-monospace small text-body-secondary text-break user-select-all min-w-0">
+                          {link.url}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1 flex-shrink-0"
+                          title={link.copyLabel}
+                          aria-label={link.copyLabel}
+                          onClick={() => void handleCopy(link.url)}
+                        >
+                          <Icon name="clipboard" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {item.synced === 0 && (
+                  <div className="text-warning-emphasis small">
+                    {commonT("pendingSync")}
+                  </div>
+                )}
+              </div>
+
+              <div className="d-flex align-items-center gap-1 flex-shrink-0">
+                {item.urls.length === 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm text-body-secondary text-decoration-none p-1 lh-1"
+                    title={item.urls[0]!.copyLabel}
+                    aria-label={item.urls[0]!.copyLabel}
+                    onClick={() => void handleCopy(item.urls[0]!.url)}
+                  >
+                    <Icon name="clipboard" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1"
+                  title={deleteLabel}
+                  aria-label={deleteLabel}
+                  onClick={() => setDeleteTarget(item)}
+                >
+                  <Icon name="trash3" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <ConfirmModal
         open={deleteTarget !== null}
-        question={
-          deleteTarget ? commonT("confirmDeleteWebhook", deleteTarget.label) : ""
-        }
+        question={deleteTarget ? confirmDelete(deleteTarget.label) : ""}
         onClose={() => setDeleteTarget(null)}
         onConfirm={async () => {
           if (!deleteTarget) return;
@@ -868,7 +985,172 @@ export function WebhooksSection({
           onToast(deletedToast);
         }}
       />
-    </>
+    </div>
+  );
+}
+
+export interface MemberListItem {
+  id: string;
+  member_id: string;
+  synced?: number;
+}
+
+export interface MembersSectionProps {
+  description: string;
+  owner?: string;
+  members: readonly MemberListItem[];
+  onAdd: (username: string) => Promise<void>;
+  onRemove: (memberId: string) => Promise<void>;
+  onToast: (message: string) => void;
+}
+
+export function MembersSection({
+  description,
+  owner,
+  members,
+  onAdd,
+  onRemove,
+  onToast,
+}: MembersSectionProps) {
+  const [username, setUsername] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<MemberListItem | null>(null);
+
+  // Deduplicate active members by member_id in case of concurrent offline adds
+  const uniqueMembers: MemberListItem[] = [];
+  const seen = new Set<string>();
+  for (const m of members) {
+    if (!seen.has(m.member_id)) {
+      seen.add(m.member_id);
+      uniqueMembers.push(m);
+    }
+  }
+
+  const trimmed = username.trim();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trimmed || submitting) return;
+    if (trimmed === owner || seen.has(trimmed)) {
+      setError(commonT("memberAlreadyAdded"));
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await onAdd(trimmed);
+      setUsername("");
+      onToast(commonT("memberAddedToast"));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="mb-4">
+      <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <h2 className="h6 mb-0 fw-medium text-body-secondary">
+          {commonT("sharedWith")}
+        </h2>
+      </div>
+
+      <p className="text-body-secondary small mb-3">{description}</p>
+
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        className="d-flex gap-2 mb-3"
+      >
+        <input
+          type="text"
+          className="form-control form-control-sm"
+          placeholder={commonT("memberPlaceholder")}
+          aria-label={commonT("memberPlaceholder")}
+          value={username}
+          onChange={(e) => {
+            setUsername(e.target.value);
+            if (error) setError(null);
+          }}
+        />
+        <button
+          type="submit"
+          className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1 flex-shrink-0"
+          disabled={submitting || !trimmed}
+        >
+          <Icon name="plus-lg" />
+          <span>{commonT("addMember")}</span>
+        </button>
+      </form>
+
+      {error && <p className="text-danger small mb-3">{error}</p>}
+
+      {uniqueMembers.length === 0 ? (
+        <EmptyState description={commonT("noMembers")} />
+      ) : (
+        <div className="list-group list-group-flush rounded-3 overflow-hidden">
+          {owner && (
+            <div className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3">
+              <span className="d-inline-flex align-items-center gap-2 min-w-0">
+                <Icon
+                  name="person-circle"
+                  className="text-body-secondary flex-shrink-0"
+                />
+                <span className="fw-medium text-truncate">{owner}</span>
+              </span>
+              <span className="small text-body-secondary flex-shrink-0">
+                {commonT("ownerLabel")}
+              </span>
+            </div>
+          )}
+          {uniqueMembers.map((member) => (
+            <div
+              key={member.id}
+              className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
+            >
+              <div className="min-w-0 flex-grow-1">
+                <div className="d-inline-flex align-items-center gap-2 mw-100">
+                  <Icon
+                    name="person-circle"
+                    className="text-body-secondary flex-shrink-0"
+                  />
+                  <span className="fw-medium text-truncate">
+                    {member.member_id}
+                  </span>
+                </div>
+                {member.synced === 0 && (
+                  <div className="text-warning-emphasis small">
+                    {commonT("pendingSync")}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-link btn-sm link-danger text-decoration-none p-1 lh-1 flex-shrink-0"
+                title={commonT("removeMember")}
+                aria-label={commonT("removeMember")}
+                onClick={() => setRemoveTarget(member)}
+              >
+                <Icon name="trash3" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ConfirmModal
+        open={removeTarget !== null}
+        question={
+          removeTarget ? commonT("confirmRemoveMember", removeTarget.member_id) : ""
+        }
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={async () => {
+          if (!removeTarget) return;
+          await onRemove(removeTarget.member_id);
+          onToast(commonT("memberRemovedToast"));
+        }}
+      />
+    </div>
   );
 }
 
