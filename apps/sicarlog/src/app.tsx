@@ -2,7 +2,12 @@ import "./theme.css";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
-import { useAuthSync, useDocumentTitle, useTheme } from "@siloggers/core/hooks";
+import {
+  useAuthSync,
+  useDocumentTitle,
+  useLocale,
+  useTheme,
+} from "@siloggers/core/hooks";
 import {
   AuthGate,
   ConfirmModal,
@@ -33,7 +38,7 @@ import {
 import { VehicleDropdown } from "./components/VehicleDropdown.tsx";
 import { useActiveVehicle } from "./hooks/useActiveVehicle.ts";
 import { useHashRoute } from "./hooks/useHashRoute.ts";
-import { t } from "./i18n/es.ts";
+import { t } from "./i18n/index.ts";
 import { AddExpensePage } from "./pages/AddExpensePage.tsx";
 import { AddFuelPage } from "./pages/AddFuelPage.tsx";
 import { AddVehiclePage } from "./pages/AddVehiclePage.tsx";
@@ -62,6 +67,7 @@ export function SicarlogApp() {
     logout,
   } = useAuthSync(syncTables, syncWithServer);
   const { theme, setTheme } = useTheme();
+  useLocale();
   const { page, editId } = useHashRoute();
   const { message: toastMessage, showToast, dismissToast } = useToast();
   const [confirmTarget, setConfirmTarget] =

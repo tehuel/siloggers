@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
 import { createShare, localDb } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 import { CHART_RANGES, type ChartRange } from "../types.ts";
 
 const MIN_UTC_OFFSET = -12;

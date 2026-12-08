@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { TrackBreadcrumb } from "../components/TrackBreadcrumb.tsx";
 import { createWebhook, localDb } from "../db.ts";
-import { t } from "../i18n/es.ts";
+import { t } from "../i18n/index.ts";
 
 interface AddWebhookPageProps {
   trackId: string;
