@@ -14,6 +14,20 @@ export type NewRecord<T extends SyncRecord> = Omit<
 
 const USER_KEY = "siloggers_user";
 
+function isAuthRedirect(res: Response): boolean {
+  return (
+    res.type === "opaqueredirect" ||
+    (res.status >= 300 && res.status < 400)
+  );
+}
+
+// Navigating to /api/login bypasses the PWA service worker so the auth proxy's 302 reaches the browser.
+function redirectToLogin(): void {
+  if (typeof window !== "undefined") {
+    window.location.assign("/api/login");
+  }
+}
+
 export function getCachedUser(): string | null {
   return localStorage.getItem(USER_KEY) || null;
 }
@@ -37,7 +51,11 @@ export async function syncAuthSession(
   if (!navigator.onLine) return cached;
 
   try {
-    const res = await fetch(endpoint);
+    const res = await fetch(endpoint, { redirect: "manual" });
+    if (isAuthRedirect(res)) {
+      redirectToLogin();
+      return cached;
+    }
     if (res.status === 401) {
       await clearLocalSession(tables);
       return null;
@@ -94,7 +112,12 @@ export function createSync(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tables: toPush }),
+        redirect: "manual",
       });
+      if (isAuthRedirect(res)) {
+        redirectToLogin();
+        return false;
+      }
       if (!res.ok) {
         throw new Error(`Sync failed: ${res.status}`);
       }
