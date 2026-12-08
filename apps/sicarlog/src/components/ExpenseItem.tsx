@@ -18,16 +18,28 @@ function formatShortDate(raw: string): string {
 
 interface ExpenseItemProps {
   expense: ExpenseRecord;
+  isShared?: boolean;
   onRemove: (expense: ExpenseRecord) => void;
 }
 
-export function ExpenseItem({ expense, onRemove }: ExpenseItemProps) {
+export function ExpenseItem({
+  expense,
+  isShared = false,
+  onRemove,
+}: ExpenseItemProps) {
+  const metaParts = [
+    isShared ? expense.user_id : null,
+    expense.synced === 0 ? t("localBadge") : null,
+  ].filter(Boolean);
+
   return (
     <tr className="text-nowrap">
       <td className="ps-3 py-2">
         <div className="fw-semibold">{formatShortDate(expense.date)}</div>
-        {expense.synced === 0 && (
-          <div className="small text-body-secondary">{t("localBadge")}</div>
+        {metaParts.length > 0 && (
+          <div className="small text-body-secondary">
+            {metaParts.join(" · ")}
+          </div>
         )}
       </td>
 

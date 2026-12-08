@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { downloadCsvFile } from "@siloggers/core/csv";
-import { EmptyState, Icon, InlineCodeText, PageHeader } from "@siloggers/core/ui";
+import {
+  EmptyState,
+  FormActions,
+  Icon,
+  InlineCodeText,
+  PageHeader,
+} from "@siloggers/core/ui";
 import {
   parseExpensesCsv,
   parseRefillsCsv,
@@ -246,21 +252,12 @@ export function ImportDataPage({
           )}
         </div>
 
-        <div className="d-flex justify-content-end align-items-center gap-2">
-          <a
-            href="#/settings"
-            className="btn btn-link text-secondary text-decoration-none"
-          >
-            {t("cancel")}
-          </a>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={!canSubmit}
-          >
-            {t("importSubmit")}
-          </button>
-        </div>
+        <FormActions
+          cancelHref="#/settings"
+          submitLabel={t("importSubmit")}
+          disabled={!canSubmit}
+          submitting={submitting}
+        />
       </form>
     </section>
   );

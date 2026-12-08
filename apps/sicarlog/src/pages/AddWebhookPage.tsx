@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { PageHeader } from "@siloggers/core/ui";
+import { FormActions, OptionGroup, ResourceBreadcrumb } from "@siloggers/core/ui";
 import {
   createWebhook,
   type VehicleRecord,
@@ -17,15 +17,11 @@ import {
 
 interface AddWebhookPageProps {
   vehicle: VehicleRecord;
-  target: WebhookTarget;
   onToast: (message: string) => void;
 }
 
-export function AddWebhookPage({
-  vehicle,
-  target,
-  onToast,
-}: AddWebhookPageProps) {
+export function AddWebhookPage({ vehicle, onToast }: AddWebhookPageProps) {
+  const [target, setTarget] = useState<WebhookTarget>("refill");
   const [label, setLabel] = useState("");
   const [category, setCategory] = useState<ExpenseCategory | "">("");
   const [amount, setAmount] = useState("");
@@ -41,7 +37,7 @@ export function AddWebhookPage({
     parsedAmount === null ||
     Number.isFinite(parsedAmount);
   const isValid = label.trim().length > 0 && amountValid;
-  const backHref = target === "refill" ? "#/fuel" : "#/expenses";
+  const backHref = `#/vehicles/${encodeURIComponent(vehicle.id)}/integrations`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,7 +71,13 @@ export function AddWebhookPage({
 
   return (
     <section>
-      <PageHeader title={t("newWebhook")} />
+      <ResourceBreadcrumb
+        name={vehicle.name}
+        href="#/vehicles"
+        color={vehicle.color}
+        parent={{ label: t("integrations"), href: backHref }}
+        section={t("newWebhook")}
+      />
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
@@ -100,6 +102,16 @@ export function AddWebhookPage({
             required
           />
         </div>
+
+        <OptionGroup
+          label={t("webhookTargetLabel")}
+          value={target}
+          options={[
+            { value: "refill", content: t("fuelHeading") },
+            { value: "expense", content: t("expensesHeading") },
+          ]}
+          onChange={setTarget}
+        />
 
         <p className="text-body-secondary small mb-2">
           {t("webhookDefaultsHeading")}
@@ -193,21 +205,12 @@ export function AddWebhookPage({
           </div>
         )}
 
-        <div className="d-flex justify-content-end align-items-center gap-2">
-          <a
-            href={backHref}
-            className="btn btn-link text-secondary text-decoration-none"
-          >
-            {t("cancel")}
-          </a>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={submitting || !isValid}
-          >
-            {t("createWebhook")}
-          </button>
-        </div>
+        <FormActions
+          cancelHref={backHref}
+          submitLabel={t("createWebhook")}
+          disabled={!isValid}
+          submitting={submitting}
+        />
       </form>
     </section>
   );

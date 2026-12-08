@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { Icon } from "@siloggers/core/ui";
 import type { ExpenseRecord, RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/es.ts";
 import { calcVehicleStats } from "../stats.ts";
@@ -32,8 +33,12 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
           >
             {t("fuelHeading")}
           </a>
-          <a href="#/fuel/new" className="btn btn-sm btn-primary">
-            {`+ ${t("addFuelAction")}`}
+          <a
+            href="#/fuel/new"
+            className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+          >
+            <Icon name="plus-lg" />
+            <span>{t("addFuelAction")}</span>
           </a>
         </div>
         <div className="row g-3">
@@ -68,8 +73,12 @@ export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
           >
             {t("expensesHeading")}
           </a>
-          <a href="#/expenses/new" className="btn btn-sm btn-primary">
-            {`+ ${t("addExpenseAction")}`}
+          <a
+            href="#/expenses/new"
+            className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+          >
+            <Icon name="plus-lg" />
+            <span>{t("addExpenseAction")}</span>
           </a>
         </div>
         <div className="row g-3">
