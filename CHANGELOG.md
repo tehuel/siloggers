@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/tehuel/siloggers/compare/v1.8.1...v1.9.0) (2026-12-10)
+
+
+### Features
+
+* avoid Docker stop timeout on shutdown ([#47](https://github.com/tehuel/siloggers/issues/47)) ([2b2f49e](https://github.com/tehuel/siloggers/commit/2b2f49eed834cbf4718f8058d116e04d0a3f0a4b))
+
 ## [1.8.1](https://github.com/tehuel/siloggers/compare/v1.8.0...v1.8.1) (2026-12-10)
 
 
