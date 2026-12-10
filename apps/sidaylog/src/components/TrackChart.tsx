@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { getFormattingLocale } from "@siloggers/core/i18n";
 import { buildChartSeries } from "../charts/aggregate.ts";
 import type { EntryRecord, TrackRecord } from "../db.ts";

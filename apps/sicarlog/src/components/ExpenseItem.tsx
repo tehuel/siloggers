@@ -1,4 +1,3 @@
-import React from "react";
 import { Icon } from "@siloggers/core/ui";
 import type { ExpenseRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
