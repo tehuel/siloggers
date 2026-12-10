@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.1](https://github.com/tehuel/siloggers/compare/v1.10.0...v1.10.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* avoid bun build --compile failure on runtime /manifest.json link ([#51](https://github.com/tehuel/siloggers/issues/51)) ([11c7817](https://github.com/tehuel/siloggers/commit/11c7817428e71c39cebfa6fcbc05b83b0be7debe))
+
 ## [1.10.0](https://github.com/tehuel/siloggers/compare/v1.9.0...v1.10.0) (2026-12-10)
 
 
