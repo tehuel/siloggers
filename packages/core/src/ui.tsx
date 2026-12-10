@@ -1338,6 +1338,8 @@ export function ColorPicker({
   );
 }
 
+const REPOSITORY_URL = "https://github.com/tehuel/siloggers";
+
 export interface SettingsPageProps {
   appName: string;
   version?: string;
@@ -1548,7 +1550,15 @@ export function SettingsPage({
       </div>
 
       <p className="text-body-secondary small text-center mt-4 mb-0">
-        {appName} · v{version}
+        {appName} ·{" "}
+        <a
+          href={REPOSITORY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="link-secondary link-underline-opacity-0 link-underline-opacity-75-hover"
+        >
+          v{version}
+        </a>
       </p>
     </section>
   );
