@@ -16,6 +16,7 @@
 4. **Central Auth & User Isolation**: Authentication is handled by an external central proxy injecting `Remote-User` (with `DEV_USER` fallback for local dev); all synced SQLite tables include `user_id` and `/api/sync` scopes reads/writes per user.
 5. **Spanish First, i18n-Ready**: All UI copy lives in `src/i18n/es.ts` using `@siloggers/core`'s `createTranslator`.
 6. **Cross-App Consistency**: Keep shared features, UX flows, i18n copy, naming, and code patterns consistent across all apps in the suite; extract shared helpers and common strings into `@siloggers/core` instead of letting implementations diverge.
+7. **Shared Sync Mechanics**: Use `@siloggers/core/sync` helpers (`saveRecord`, `deleteRecord`, `softDeleteRecords`) for standard sync metadata and tombstone writes. Keep app-specific row selection, cascade transactions, validation, and batch operations in each app.
 
 ## Git & Commit Rules
 
