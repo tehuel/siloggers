@@ -216,6 +216,37 @@ export function useHashRoute<T>(parse: (hash: string) => T): T {
   return route;
 }
 
+const APP_NAME_KEY = "siloggers_app_name";
+
+/**
+ * Resolves the runtime display name from `/manifest.json` (`short_name` or `name`),
+ * caching it in `localStorage` so offline startups keep the configured name.
+ */
+export function useAppName(defaultName: string): string {
+  const [appName, setAppName] = useState<string>(
+    () => localStorage.getItem(APP_NAME_KEY)?.trim() || defaultName
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/manifest.json", { redirect: "manual" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { short_name?: string; name?: string } | null) => {
+        const next = (data?.short_name || data?.name)?.trim();
+        if (!cancelled && next) {
+          localStorage.setItem(APP_NAME_KEY, next);
+          setAppName(next);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return appName;
+}
+
 /**
  * Updates `document.title` as `"{pageTitle} · {appName}"` or `"{appName}"`.
  */

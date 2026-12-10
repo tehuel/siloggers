@@ -9,6 +9,8 @@ import iconFile from "../public/icon.svg" with { type: "file" };
 
 const PORT = Number(process.env.PORT || 3002);
 const HOST = process.env.HOST || "0.0.0.0";
+const APP_NAME = process.env.APP_NAME?.trim();
+const DISPLAY_NAME = APP_NAME || "Sidaylog";
 
 const db = openDatabase("sidaylog.sqlite");
 initSidaylogSchema(db);
@@ -16,6 +18,7 @@ initSidaylogSchema(db);
 export const app = createAppServer({
   db,
   syncTables: SIDAYLOG_SYNC_TABLES,
+  appName: APP_NAME,
   webhookRouter: createSidaylogWebhookRouter(db),
   publicRouter: createSidaylogPublicRouter(db),
   assets: {
@@ -36,11 +39,11 @@ if (import.meta.main) {
   });
 
   process.once("SIGTERM", async () => {
-    console.log("Received SIGTERM; shutting down Sidaylog.");
+    console.log(`Received SIGTERM; shutting down ${DISPLAY_NAME}.`);
     await server.stop(true);
     db.close();
     process.exit(0);
   });
 
-  console.log(`Sidaylog running at http://${server.hostname}:${server.port}`);
+  console.log(`${DISPLAY_NAME} running at http://${server.hostname}:${server.port}`);
 }

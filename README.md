@@ -41,6 +41,7 @@ chmod +x sidaylog-linux-x64
 Configure each app with environment variables:
 
 - `HOST` / `PORT` — listen address (defaults to `0.0.0.0`, port `3001` for `sicarlog` or `3002` for `sidaylog`)
+- `APP_NAME` — custom display name shown in the UI, page titles, and PWA manifest (defaults to `Sicarlog` or `Sidaylog`)
 - `DB_PATH` — SQLite database file path (defaults to `/data/<app>.sqlite` in Docker)
 - `DB_WAL` — set to `true` to enable SQLite WAL mode (enabled by default in Docker)
 - `DEV_USER` — fallback username when running without a reverse proxy (leave unset in production)

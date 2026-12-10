@@ -96,6 +96,30 @@ describe("@siloggers/core PWA assets & service worker", () => {
     expect(await manifestRes.json()).toEqual({ name: "Demo", start_url: "/" });
   });
 
+  test("createAppServer overrides manifest name and short_name when appName is configured", async () => {
+    const db = openDatabase(":memory:");
+    const app = createAppServer({
+      db,
+      syncTables: [],
+      appName: "  Mi Auto  ",
+      assets: {
+        manifest: {
+          name: "Sicarlog — Registro simple de vehículos",
+          short_name: "Sicarlog",
+          start_url: "/",
+        },
+      },
+    });
+
+    const manifestRes = await app.request("/manifest.json");
+    expect(manifestRes.status).toBe(200);
+    expect(await manifestRes.json()).toEqual({
+      name: "Mi Auto",
+      short_name: "Mi Auto",
+      start_url: "/",
+    });
+  });
+
   test("SW precaches shell and bundled assets, serves offline, and ignores auth redirects", async () => {
     const origin = "https://track.example.com";
     let mode: "online" | "offline" | "auth-redirect" = "online";

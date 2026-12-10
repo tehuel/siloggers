@@ -75,6 +75,7 @@ export function createSyncRouter(
 export interface AppServerOptions {
   db: Database;
   syncTables: readonly SyncTable[];
+  appName?: string;
   webhookRouter?: Hono;
   publicRouter?: Hono;
   assets?: {
@@ -219,11 +220,13 @@ self.addEventListener("fetch", (event) => {
 export function createAppServer({
   db,
   syncTables,
+  appName,
   webhookRouter,
   publicRouter,
   assets,
 }: AppServerOptions): Hono {
   const app = new Hono();
+  const resolvedAppName = (appName ?? process.env.APP_NAME)?.trim();
 
   if (assets?.swCacheName) {
     const swScript = createServiceWorkerScript(assets.swCacheName);
@@ -249,7 +252,13 @@ export function createAppServer({
   if (assets?.manifest) {
     const manifest = assets.manifest;
     const manifestBody =
-      typeof manifest === "string" ? null : JSON.stringify(manifest);
+      typeof manifest === "string"
+        ? null
+        : JSON.stringify(
+            resolvedAppName
+              ? { ...manifest, name: resolvedAppName, short_name: resolvedAppName }
+              : manifest
+          );
     app.get("/manifest.json", () =>
       new Response(manifestBody ?? Bun.file(manifest as string), {
         headers: { "Content-Type": "application/manifest+json; charset=utf-8" },
