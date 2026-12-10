@@ -35,5 +35,12 @@ if (import.meta.main) {
     fetch: app.fetch,
   });
 
+  process.once("SIGTERM", async () => {
+    console.log("Received SIGTERM; shutting down Sidaylog.");
+    await server.stop(true);
+    db.close();
+    process.exit(0);
+  });
+
   console.log(`Sidaylog running at http://${server.hostname}:${server.port}`);
 }
