@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.1](https://github.com/tehuel/siloggers/compare/v1.8.0...v1.8.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **core:** redirect to login when auth proxy expires session ([#44](https://github.com/tehuel/siloggers/issues/44)) ([4a51dcb](https://github.com/tehuel/siloggers/commit/4a51dcb0b5aba2801da53d684b1fc34cdf754db7))
+
 ## [1.8.0](https://github.com/tehuel/siloggers/compare/v1.7.0...v1.8.0) (2026-12-08)
 
 
