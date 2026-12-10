@@ -501,6 +501,9 @@ describe("@siloggers/core sync & central auth", () => {
         store.set(rec.id, rec);
         return rec.id;
       },
+      async get(id: string) {
+        return store.get(id);
+      },
       async clear() {
         store.clear();
       },
