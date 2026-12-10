@@ -1,4 +1,3 @@
-import React from "react";
 import type { ChartPoint } from "./types.ts";
 
 export interface AxisYTick {

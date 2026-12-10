@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
 import { ColorDot } from "@siloggers/core/ui";
 import type { VehicleRecord } from "../db.ts";

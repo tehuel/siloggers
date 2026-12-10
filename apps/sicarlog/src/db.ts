@@ -1,8 +1,11 @@
 import Dexie, { type Table } from "dexie";
 import {
   createSync,
+  deleteRecord,
   generateId,
   getCachedUser,
+  saveRecord,
+  softDeleteRecords,
   type SyncRecord,
 } from "@siloggers/core/sync";
 import { generateWebhookToken } from "@siloggers/core/webhooks";
@@ -144,18 +147,11 @@ export async function addVehicleMember(
   vehicleId: string,
   memberId: string
 ): Promise<VehicleMemberRecord> {
-  const now = Date.now();
-  const record: VehicleMemberRecord = {
-    id: generateId(),
-    user_id: getCachedUser() ?? undefined,
+  const record = await saveRecord(localDb.vehicle_members, {
     vehicle_id: vehicleId,
     member_id: memberId.trim(),
-    created_at: new Date(now).toISOString(),
-    updated_at: now,
-    deleted: 0,
-    synced: 0,
-  };
-  await localDb.vehicle_members.put(record);
+    created_at: new Date().toISOString(),
+  });
   void syncWithServer();
   return record;
 }
@@ -172,14 +168,7 @@ export async function removeVehicleMember(
     .toArray();
   if (matching.length === 0) return;
 
-  await localDb.vehicle_members.bulkPut(
-    matching.map((m) => ({
-      ...m,
-      deleted: 1,
-      updated_at: now,
-      synced: 0,
-    }))
-  );
+  await softDeleteRecords(localDb.vehicle_members, matching, now);
   void syncWithServer();
 }
 
@@ -198,12 +187,7 @@ export async function deleteVehicle(id: string): Promise<void> {
       const existing = await localDb.vehicles.get(id);
       if (!existing || existing.deleted === 1) return;
 
-      await localDb.vehicles.put({
-        ...existing,
-        deleted: 1,
-        updated_at: now,
-        synced: 0,
-      });
+      await softDeleteRecords(localDb.vehicles, [existing], now);
 
       const [members, refills, expenses, webhooks] = await Promise.all([
         localDb.vehicle_members
@@ -228,49 +212,10 @@ export async function deleteVehicle(id: string): Promise<void> {
           .toArray(),
       ]);
 
-      if (members.length > 0) {
-        await localDb.vehicle_members.bulkPut(
-          members.map((m) => ({
-            ...m,
-            deleted: 1,
-            updated_at: now,
-            synced: 0,
-          }))
-        );
-      }
-
-      if (refills.length > 0) {
-        await localDb.refills.bulkPut(
-          refills.map((r) => ({
-            ...r,
-            deleted: 1,
-            updated_at: now,
-            synced: 0,
-          }))
-        );
-      }
-
-      if (expenses.length > 0) {
-        await localDb.expenses.bulkPut(
-          expenses.map((e) => ({
-            ...e,
-            deleted: 1,
-            updated_at: now,
-            synced: 0,
-          }))
-        );
-      }
-
-      if (webhooks.length > 0) {
-        await localDb.webhooks.bulkPut(
-          webhooks.map((w) => ({
-            ...w,
-            deleted: 1,
-            updated_at: now,
-            synced: 0,
-          }))
-        );
-      }
+      await softDeleteRecords(localDb.vehicle_members, members, now);
+      await softDeleteRecords(localDb.refills, refills, now);
+      await softDeleteRecords(localDb.expenses, expenses, now);
+      await softDeleteRecords(localDb.webhooks, webhooks, now);
     }
   );
   void syncWithServer();
@@ -286,38 +231,22 @@ export interface CreateWebhookInput {
 export async function createWebhook(
   input: CreateWebhookInput
 ): Promise<WebhookRecord> {
-  const now = Date.now();
   const hasDefaults =
     input.defaults && Object.keys(input.defaults).length > 0;
-  const record: WebhookRecord = {
-    id: generateId(),
-    user_id: getCachedUser() ?? undefined,
+  const record = await saveRecord(localDb.webhooks, {
     vehicle_id: input.vehicle_id,
     label: input.label.trim(),
     token: generateWebhookToken(),
     target: input.target,
     defaults_json: hasDefaults ? JSON.stringify(input.defaults) : null,
-    created_at: new Date(now).toISOString(),
-    updated_at: now,
-    deleted: 0,
-    synced: 0,
-  };
-  await localDb.webhooks.put(record);
+    created_at: new Date().toISOString(),
+  });
   void syncWithServer();
   return record;
 }
 
 export async function deleteWebhook(id: string): Promise<void> {
-  const existing = await localDb.webhooks.get(id);
-  if (!existing || existing.deleted === 1) return;
-
-  await localDb.webhooks.put({
-    ...existing,
-    deleted: 1,
-    updated_at: Date.now(),
-    synced: 0,
-  });
-  void syncWithServer();
+  if (await deleteRecord(localDb.webhooks, id)) void syncWithServer();
 }
 
 export interface SaveRefillInput {
@@ -339,45 +268,30 @@ export async function saveRefill(
   input: SaveRefillInput,
   existingId?: string
 ): Promise<RefillRecord> {
-  const now = Date.now();
-  const existing = existingId
-    ? await localDb.refills.get(existingId)
-    : undefined;
-  const record: RefillRecord = {
-    id: existingId || generateId(),
-    user_id: existing?.user_id ?? getCachedUser() ?? undefined,
-    vehicle_id: input.vehicle_id,
-    date: input.date,
-    odometer: input.odometer,
-    volume: input.volume,
-    total_cost: input.total_cost,
-    full_tank: input.full_tank ? 1 : 0,
-    missed: input.missed ? 1 : 0,
-    fuel_type: input.fuel_type || null,
-    station: input.station?.trim() || null,
-    latitude: input.latitude ?? null,
-    longitude: input.longitude ?? null,
-    notes: input.notes?.trim() || null,
-    updated_at: now,
-    deleted: 0,
-    synced: 0,
-  };
-  await localDb.refills.put(record);
+  const record = await saveRecord(
+    localDb.refills,
+    {
+      vehicle_id: input.vehicle_id,
+      date: input.date,
+      odometer: input.odometer,
+      volume: input.volume,
+      total_cost: input.total_cost,
+      full_tank: input.full_tank ? 1 : 0,
+      missed: input.missed ? 1 : 0,
+      fuel_type: input.fuel_type || null,
+      station: input.station?.trim() || null,
+      latitude: input.latitude ?? null,
+      longitude: input.longitude ?? null,
+      notes: input.notes?.trim() || null,
+    },
+    existingId
+  );
   void syncWithServer();
   return record;
 }
 
 export async function deleteRefill(id: string): Promise<void> {
-  const existing = await localDb.refills.get(id);
-  if (!existing || existing.deleted === 1) return;
-
-  await localDb.refills.put({
-    ...existing,
-    deleted: 1,
-    updated_at: Date.now(),
-    synced: 0,
-  });
-  void syncWithServer();
+  if (await deleteRecord(localDb.refills, id)) void syncWithServer();
 }
 
 export interface SaveExpenseInput {
@@ -393,39 +307,24 @@ export async function saveExpense(
   input: SaveExpenseInput,
   existingId?: string
 ): Promise<ExpenseRecord> {
-  const now = Date.now();
-  const existing = existingId
-    ? await localDb.expenses.get(existingId)
-    : undefined;
-  const record: ExpenseRecord = {
-    id: existingId || generateId(),
-    user_id: existing?.user_id ?? getCachedUser() ?? undefined,
-    vehicle_id: input.vehicle_id,
-    date: input.date,
-    category: input.category,
-    amount: input.amount,
-    odometer: input.odometer ?? null,
-    description: input.description.trim(),
-    updated_at: now,
-    deleted: 0,
-    synced: 0,
-  };
-  await localDb.expenses.put(record);
+  const record = await saveRecord(
+    localDb.expenses,
+    {
+      vehicle_id: input.vehicle_id,
+      date: input.date,
+      category: input.category,
+      amount: input.amount,
+      odometer: input.odometer ?? null,
+      description: input.description.trim(),
+    },
+    existingId
+  );
   void syncWithServer();
   return record;
 }
 
 export async function deleteExpense(id: string): Promise<void> {
-  const existing = await localDb.expenses.get(id);
-  if (!existing || existing.deleted === 1) return;
-
-  await localDb.expenses.put({
-    ...existing,
-    deleted: 1,
-    updated_at: Date.now(),
-    synced: 0,
-  });
-  void syncWithServer();
+  if (await deleteRecord(localDb.expenses, id)) void syncWithServer();
 }
 
 export interface ImportResult {

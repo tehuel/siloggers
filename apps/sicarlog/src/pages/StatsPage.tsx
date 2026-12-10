@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Icon } from "@siloggers/core/ui";
 import type { ExpenseRecord, RefillRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";

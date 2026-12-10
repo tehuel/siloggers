@@ -9,6 +9,7 @@ import {
   createSync,
   generateId,
   saveRecord,
+  softDeleteRecords,
   deleteRecord,
   syncAuthSession,
   clearLocalSession,
@@ -422,12 +423,29 @@ describe("@siloggers/core sync & central auth", () => {
       expect(session1).toBe("alice");
       expect(getCachedUser()).toBe("alice");
 
-      const id = await saveRecord(fakeTable, { name: "Camioneta" }, "p-client");
-      expect(id).toBe("p-client");
+      const saved = await saveRecord(fakeTable, { name: "Camioneta" }, "p-client");
+      expect(saved.id).toBe("p-client");
+      expect(saved.user_id).toBe("alice");
       expect(store.get("p-client")?.synced).toBe(0);
 
-      await deleteRecord(fakeTable, "p-client");
+      const bulkA = await saveRecord(fakeTable, { name: "Bulk A" }, "p-bulk-a");
+      const bulkB = await saveRecord(fakeTable, { name: "Bulk B" }, "p-bulk-b");
+      await softDeleteRecords(fakeTable, [bulkA, bulkB], 1234);
+      expect(store.get("p-bulk-a")).toMatchObject({
+        deleted: 1,
+        updated_at: 1234,
+        synced: 0,
+      });
+      expect(store.get("p-bulk-b")).toMatchObject({
+        deleted: 1,
+        updated_at: 1234,
+        synced: 0,
+      });
+
+      expect(await deleteRecord(fakeTable, "p-client")).toBe(true);
       expect(store.get("p-client")?.deleted).toBe(1);
+      expect(await deleteRecord(fakeTable, "p-client")).toBe(false);
+      expect(await deleteRecord(fakeTable, "missing")).toBe(false);
 
       const sync = createSync([fakeTable]);
       expect(await sync()).toBe(true);

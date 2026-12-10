@@ -226,31 +226,45 @@ export function generateId(): string {
 export async function saveRecord<T extends SyncRecord>(
   table: Table<T, string>,
   payload: NewRecord<T>,
-  id: string = generateId()
-): Promise<string> {
-  const existing = await table.get(id);
+  id?: string
+): Promise<T> {
+  const recordId = id ?? generateId();
+  const existing = id ? await table.get(recordId) : undefined;
   const userId = existing?.user_id ?? getCachedUser() ?? undefined;
-  await table.put({
+  const record = {
     ...payload,
     ...(userId ? { user_id: userId } : {}),
-    id,
+    id: recordId,
     updated_at: Date.now(),
     deleted: 0,
     synced: 0,
-  } as T);
-  return id;
+  } as T;
+  await table.put(record);
+  return record;
+}
+
+export async function softDeleteRecords<T extends SyncRecord>(
+  table: Table<T, string>,
+  records: readonly T[],
+  updatedAt: number
+): Promise<void> {
+  if (records.length === 0) return;
+  await table.bulkPut(
+    records.map((record) => ({
+      ...record,
+      deleted: 1,
+      updated_at: updatedAt,
+      synced: 0,
+    }))
+  );
 }
 
 export async function deleteRecord<T extends SyncRecord>(
   table: Table<T, string>,
   id: string
-): Promise<void> {
+): Promise<boolean> {
   const existing = await table.get(id);
-  if (!existing) return;
-  await table.put({
-    ...existing,
-    deleted: 1,
-    updated_at: Date.now(),
-    synced: 0,
-  });
+  if (!existing || existing.deleted === 1) return false;
+  await softDeleteRecords(table, [existing], Date.now());
+  return true;
 }

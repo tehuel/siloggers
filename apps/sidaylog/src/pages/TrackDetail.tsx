@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
 import {

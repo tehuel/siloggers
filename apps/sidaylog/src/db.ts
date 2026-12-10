@@ -1,8 +1,11 @@
 import Dexie, { type Table } from "dexie";
 import {
   createSync,
+  deleteRecord,
   generateId,
   getCachedUser,
+  saveRecord,
+  softDeleteRecords,
   type SyncRecord,
 } from "@siloggers/core/sync";
 import { generateWebhookToken } from "@siloggers/core/webhooks";
@@ -150,9 +153,7 @@ export interface CreateTrackInput {
 export async function createTrack(input: CreateTrackInput): Promise<TrackRecord> {
   const now = Date.now();
   const mode = input.chart_dashboard ?? defaultChartMode(input.type);
-  const record: TrackRecord = {
-    id: generateId(),
-    user_id: getCachedUser() ?? undefined,
+  const record = await saveRecord(localDb.tracks, {
     name: input.name.trim(),
     type: input.type,
     description: input.description?.trim() || null,
@@ -163,11 +164,7 @@ export async function createTrack(input: CreateTrackInput): Promise<TrackRecord>
     chart_12m: mode,
     chart_range: "7d",
     created_at: new Date(now).toISOString(),
-    updated_at: now,
-    deleted: 0,
-    synced: 0,
-  };
-  await localDb.tracks.put(record);
+  });
   const currentOrder = getLocalTrackOrder();
   if (currentOrder.length > 0) {
     saveLocalTrackOrder([record.id, ...currentOrder]);
@@ -262,33 +259,18 @@ export interface CreateEntryInput {
 
 export async function createEntry(input: CreateEntryInput): Promise<EntryRecord> {
   const now = Date.now();
-  const record: EntryRecord = {
-    id: generateId(),
-    user_id: getCachedUser() ?? undefined,
+  const record = await saveRecord(localDb.entries, {
     track_id: input.track_id,
     value: input.value ?? null,
     note: input.note?.trim() || null,
     timestamp: input.timestamp ?? new Date(now).toISOString(),
-    updated_at: now,
-    deleted: 0,
-    synced: 0,
-  };
-  await localDb.entries.put(record);
+  });
   void syncWithServer();
   return record;
 }
 
 export async function deleteEntry(entryId: string): Promise<void> {
-  const existing = await localDb.entries.get(entryId);
-  if (!existing || existing.deleted === 1) return;
-
-  await localDb.entries.put({
-    ...existing,
-    deleted: 1,
-    updated_at: Date.now(),
-    synced: 0,
-  });
-  void syncWithServer();
+  if (await deleteRecord(localDb.entries, entryId)) void syncWithServer();
 }
 
 export interface ImportEntriesResult {
@@ -360,35 +342,20 @@ export async function createWebhook(
   input: CreateWebhookInput
 ): Promise<WebhookRecord> {
   const now = Date.now();
-  const record: WebhookRecord = {
-    id: generateId(),
-    user_id: getCachedUser() ?? undefined,
+  const record = await saveRecord(localDb.webhooks, {
     track_id: input.track_id,
     label: input.label.trim(),
     token: generateWebhookToken(),
     default_value: input.default_value ?? null,
     default_note: input.default_note?.trim() || null,
     created_at: new Date(now).toISOString(),
-    updated_at: now,
-    deleted: 0,
-    synced: 0,
-  };
-  await localDb.webhooks.put(record);
+  });
   void syncWithServer();
   return record;
 }
 
 export async function deleteWebhook(id: string): Promise<void> {
-  const existing = await localDb.webhooks.get(id);
-  if (!existing || existing.deleted === 1) return;
-
-  await localDb.webhooks.put({
-    ...existing,
-    deleted: 1,
-    updated_at: Date.now(),
-    synced: 0,
-  });
-  void syncWithServer();
+  if (await deleteRecord(localDb.webhooks, id)) void syncWithServer();
 }
 
 export interface CreateShareInput {
@@ -402,35 +369,20 @@ export async function createShare(
   input: CreateShareInput
 ): Promise<ShareRecord> {
   const now = Date.now();
-  const record: ShareRecord = {
-    id: generateId(),
-    user_id: getCachedUser() ?? undefined,
+  const record = await saveRecord(localDb.shares, {
     track_id: input.track_id,
     label: input.label.trim(),
     token: generateWebhookToken(),
     range: input.range,
     timezone: input.timezone?.trim() || null,
     created_at: new Date(now).toISOString(),
-    updated_at: now,
-    deleted: 0,
-    synced: 0,
-  };
-  await localDb.shares.put(record);
+  });
   void syncWithServer();
   return record;
 }
 
 export async function deleteShare(id: string): Promise<void> {
-  const existing = await localDb.shares.get(id);
-  if (!existing || existing.deleted === 1) return;
-
-  await localDb.shares.put({
-    ...existing,
-    deleted: 1,
-    updated_at: Date.now(),
-    synced: 0,
-  });
-  void syncWithServer();
+  if (await deleteRecord(localDb.shares, id)) void syncWithServer();
 }
 
 export async function addTrackMember(
@@ -439,17 +391,11 @@ export async function addTrackMember(
 ): Promise<TrackMemberRecord> {
   const now = Date.now();
   const trimmed = memberId.trim();
-  const record: TrackMemberRecord = {
-    id: generateId(),
-    user_id: getCachedUser() ?? undefined,
+  const record = await saveRecord(localDb.track_members, {
     track_id: trackId,
     member_id: trimmed,
     created_at: new Date(now).toISOString(),
-    updated_at: now,
-    deleted: 0,
-    synced: 0,
-  };
-  await localDb.track_members.put(record);
+  });
   void syncWithServer();
   return record;
 }
@@ -466,14 +412,7 @@ export async function removeTrackMember(
     .toArray();
   if (matching.length === 0) return;
 
-  await localDb.track_members.bulkPut(
-    matching.map((m) => ({
-      ...m,
-      deleted: 1,
-      updated_at: now,
-      synced: 0,
-    }))
-  );
+  await softDeleteRecords(localDb.track_members, matching, now);
   void syncWithServer();
 }
 
@@ -492,12 +431,7 @@ export async function deleteTrack(id: string): Promise<void> {
       const existing = await localDb.tracks.get(id);
       if (!existing || existing.deleted === 1) return;
 
-      await localDb.tracks.put({
-        ...existing,
-        deleted: 1,
-        updated_at: now,
-        synced: 0,
-      });
+      await softDeleteRecords(localDb.tracks, [existing], now);
 
       const members = await localDb.track_members
         .where("track_id")
@@ -505,16 +439,7 @@ export async function deleteTrack(id: string): Promise<void> {
         .filter((m) => m.deleted === 0)
         .toArray();
 
-      if (members.length > 0) {
-        await localDb.track_members.bulkPut(
-          members.map((m) => ({
-            ...m,
-            deleted: 1,
-            updated_at: now,
-            synced: 0,
-          }))
-        );
-      }
+      await softDeleteRecords(localDb.track_members, members, now);
 
       const entries = await localDb.entries
         .where("track_id")
@@ -522,16 +447,7 @@ export async function deleteTrack(id: string): Promise<void> {
         .filter((e) => e.deleted === 0)
         .toArray();
 
-      if (entries.length > 0) {
-        await localDb.entries.bulkPut(
-          entries.map((e) => ({
-            ...e,
-            deleted: 1,
-            updated_at: now,
-            synced: 0,
-          }))
-        );
-      }
+      await softDeleteRecords(localDb.entries, entries, now);
 
       const webhooks = await localDb.webhooks
         .where("track_id")
@@ -539,16 +455,7 @@ export async function deleteTrack(id: string): Promise<void> {
         .filter((w) => w.deleted === 0)
         .toArray();
 
-      if (webhooks.length > 0) {
-        await localDb.webhooks.bulkPut(
-          webhooks.map((w) => ({
-            ...w,
-            deleted: 1,
-            updated_at: now,
-            synced: 0,
-          }))
-        );
-      }
+      await softDeleteRecords(localDb.webhooks, webhooks, now);
 
       const shares = await localDb.shares
         .where("track_id")
@@ -556,16 +463,7 @@ export async function deleteTrack(id: string): Promise<void> {
         .filter((s) => s.deleted === 0)
         .toArray();
 
-      if (shares.length > 0) {
-        await localDb.shares.bulkPut(
-          shares.map((s) => ({
-            ...s,
-            deleted: 1,
-            updated_at: now,
-            synced: 0,
-          }))
-        );
-      }
+      await softDeleteRecords(localDb.shares, shares, now);
     }
   );
   void syncWithServer();
