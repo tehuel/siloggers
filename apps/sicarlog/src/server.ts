@@ -33,5 +33,12 @@ if (import.meta.main) {
     fetch: app.fetch,
   });
 
+  process.once("SIGTERM", async () => {
+    console.log("Received SIGTERM; shutting down Sicarlog.");
+    await server.stop(true);
+    db.close();
+    process.exit(0);
+  });
+
   console.log(`Sicarlog running at http://${server.hostname}:${server.port}`);
 }
