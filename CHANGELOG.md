@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/tehuel/siloggers/compare/v1.9.0...v1.10.0) (2026-12-10)
+
+
+### Features
+
+* allow configuring app display name via APP_NAME ([#49](https://github.com/tehuel/siloggers/issues/49)) ([8d81e14](https://github.com/tehuel/siloggers/commit/8d81e1475eeccfb89b63409961ab7202f58bb6e1))
+
 ## [1.9.0](https://github.com/tehuel/siloggers/compare/v1.8.1...v1.9.0) (2026-12-10)
 
 
