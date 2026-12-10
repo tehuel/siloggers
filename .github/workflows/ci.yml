@@ -22,6 +22,9 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
+      - name: Build
+        run: bun run --filter './apps/*' build
+
       - name: Test with coverage
         run: |
           set -o pipefail
