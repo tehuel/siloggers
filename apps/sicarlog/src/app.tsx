@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
+  useAppName,
   useAuthSync,
   useDocumentTitle,
   useLocale,
@@ -69,6 +70,7 @@ export function SicarlogApp() {
   } = useAuthSync(syncTables, syncWithServer);
   const { theme, setTheme } = useTheme();
   useLocale();
+  const appName = useAppName(t("appName"));
   const { page, editId } = useHashRoute();
   const { message: toastMessage, showToast, dismissToast } = useToast();
   const [confirmTarget, setConfirmTarget] =
@@ -199,12 +201,12 @@ export function SicarlogApp() {
         return t("settings");
     }
   })();
-  useDocumentTitle(t("appName"), pageTitle);
+  useDocumentTitle(appName, pageTitle);
 
   if (!user) {
     return (
       <AuthGate
-        appName={t("appName")}
+        appName={appName}
         authChecked={authChecked}
         onRetry={() => void checkSession()}
       />
@@ -214,7 +216,7 @@ export function SicarlogApp() {
   return (
     <>
       <Navbar
-        appName={t("appName")}
+        appName={appName}
         brandHref="#/"
         isOnline={isOnline}
         isSyncing={isSyncing}
@@ -325,7 +327,7 @@ export function SicarlogApp() {
 
           {page === "settings" && (
             <SettingsPage
-              appName={t("appName")}
+              appName={appName}
               user={user}
               isOnline={isOnline}
               isSyncing={isSyncing}

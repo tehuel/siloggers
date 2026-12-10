@@ -8,6 +8,8 @@ import iconFile from "../public/icon.svg" with { type: "file" };
 
 const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || "0.0.0.0";
+const APP_NAME = process.env.APP_NAME?.trim();
+const DISPLAY_NAME = APP_NAME || "Sicarlog";
 
 const db = openDatabase("sicarlog.sqlite");
 initSicarlogSchema(db);
@@ -15,6 +17,7 @@ initSicarlogSchema(db);
 export const app = createAppServer({
   db,
   syncTables: SICARLOG_SYNC_TABLES,
+  appName: APP_NAME,
   webhookRouter: createSicarlogWebhookRouter(db),
   assets: {
     swCacheName: "sicarlog-v2",
@@ -34,11 +37,11 @@ if (import.meta.main) {
   });
 
   process.once("SIGTERM", async () => {
-    console.log("Received SIGTERM; shutting down Sicarlog.");
+    console.log(`Received SIGTERM; shutting down ${DISPLAY_NAME}.`);
     await server.stop(true);
     db.close();
     process.exit(0);
   });
 
-  console.log(`Sicarlog running at http://${server.hostname}:${server.port}`);
+  console.log(`${DISPLAY_NAME} running at http://${server.hostname}:${server.port}`);
 }
