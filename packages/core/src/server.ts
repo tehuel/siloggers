@@ -41,6 +41,7 @@ export function createSyncRouter(
 
   return new Hono<AuthEnv>()
     .get("/health", (c) => c.json({ status: "ok", time: Date.now() }))
+    .get("/login", (c) => c.redirect("/"))
     .get("/me", requireUser, (c) => c.json({ user: c.get("user") }))
     .get("/sync", requireUser, (c) => c.json(syncEngine.pull(c.get("user"))))
     .post("/sync", requireUser, async (c) => {

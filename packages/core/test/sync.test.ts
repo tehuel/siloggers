@@ -488,6 +488,113 @@ describe("@siloggers/core sync & central auth", () => {
     }
   });
 
+  test("redirects to /api/login on proxy auth redirects without clearing unsynced local records", async () => {
+    const { app } = setupTestApp();
+    const loginRes = await app.request("/api/login");
+    expect(loginRes.status).toBe(302);
+    expect(loginRes.headers.get("location")).toBe("/");
+
+    interface ParentRecord extends SyncRecord {
+      name: string;
+    }
+    const store = new Map<string, ParentRecord>();
+    const fakeTable = {
+      name: "parents",
+      async put(rec: ParentRecord) {
+        store.set(rec.id, rec);
+        return rec.id;
+      },
+      async get(id: string) {
+        return store.get(id);
+      },
+      async clear() {
+        store.clear();
+      },
+      where(field: keyof ParentRecord) {
+        return {
+          equals(val: unknown) {
+            return {
+              async toArray() {
+                return [...store.values()].filter((r) => r[field] === val);
+              },
+            };
+          },
+        };
+      },
+    } as unknown as Table<ParentRecord, string>;
+
+    const origNav = globalThis.navigator;
+    const origStorage = globalThis.localStorage;
+    const origFetch = globalThis.fetch;
+    const origWindow = globalThis.window;
+    const storageMap = new Map<string, string>([["siloggers_user", "alice"]]);
+    const assignedUrls: string[] = [];
+    const seenRedirects: Array<RequestRedirect | undefined> = [];
+    let fetchMode: "302" | "opaqueredirect" = "302";
+
+    Object.defineProperty(globalThis, "navigator", {
+      value: { onLine: true },
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, "localStorage", {
+      value: {
+        getItem: (k: string) => storageMap.get(k) ?? null,
+        setItem: (k: string, v: string) => storageMap.set(k, v),
+        removeItem: (k: string) => storageMap.delete(k),
+      },
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, "window", {
+      value: {
+        location: {
+          assign: (url: string) => {
+            assignedUrls.push(url);
+          },
+        },
+      },
+      configurable: true,
+    });
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      seenRedirects.push(init?.redirect);
+      if (fetchMode === "opaqueredirect") {
+        return { status: 0, ok: false, type: "opaqueredirect" } as Response;
+      }
+      return new Response(null, {
+        status: 302,
+        headers: { Location: "https://auth.example.com/login" },
+      });
+    }) as typeof fetch;
+
+    try {
+      await saveRecord(fakeTable, { name: "Pending entry" }, "p-pending");
+
+      const sync = createSync([fakeTable]);
+      expect(await sync()).toBe(false);
+      expect(store.get("p-pending")?.synced).toBe(0);
+
+      fetchMode = "opaqueredirect";
+      expect(await syncAuthSession([fakeTable])).toBe("alice");
+      expect(store.get("p-pending")?.synced).toBe(0);
+
+      expect(seenRedirects).toEqual(["manual", "manual"]);
+      expect(assignedUrls).toEqual(["/api/login", "/api/login"]);
+    } finally {
+      Object.defineProperty(globalThis, "navigator", {
+        value: origNav,
+        configurable: true,
+      });
+      Object.defineProperty(globalThis, "localStorage", {
+        value: origStorage,
+        configurable: true,
+      });
+      Object.defineProperty(globalThis, "window", {
+        value: origWindow,
+        configurable: true,
+      });
+      globalThis.fetch = origFetch;
+    }
+  });
+
   test("generateId returns a valid v4 UUID even when crypto.randomUUID is unavailable", () => {
     const uuidV4 =
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
