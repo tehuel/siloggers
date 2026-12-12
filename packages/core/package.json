@@ -14,9 +14,9 @@
     "./csv": "./src/csv.ts"
   },
   "scripts": {
-    "test": "bun test src/ test/",
-    "test:unit": "bun test src/",
-    "test:integration": "bun test test/",
+    "test": "bun test --preload ../../test-setup.ts src/ test/",
+    "test:unit": "bun test --preload ../../test-setup.ts src/",
+    "test:integration": "bun test --preload ../../test-setup.ts test/",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

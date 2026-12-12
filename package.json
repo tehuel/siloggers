@@ -13,5 +13,10 @@
     "test:integration": "bun test packages/core/test apps/sicarlog/test apps/sidaylog/test",
     "test:coverage": "bun test --coverage --coverage-reporter=text --coverage-reporter=lcov packages/core/src packages/core/test apps/sicarlog/src apps/sicarlog/test apps/sidaylog/src apps/sidaylog/test",
     "typecheck": "bun run --filter '*' typecheck"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "^21.0.4",
+    "@testing-library/react": "^16.3.3",
+    "fake-indexeddb": "^6.2.9"
   }
 }
