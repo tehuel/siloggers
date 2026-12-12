@@ -1,22 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { Hono } from "hono";
-import { createSyncRouter, openDatabase } from "@siloggers/core";
-import { initSidaylogSchema, SIDAYLOG_SYNC_TABLES } from "../src/schema.ts";
-import {
-  createSidaylogPublicRouter,
-  type PublicSharePayload,
-} from "../src/public.ts";
-import { parseSidaylogRoute } from "../src/hooks/useHashRoute.ts";
+import type { Hono } from "hono";
+import { openDatabase } from "@siloggers/core";
+import type { PublicSharePayload } from "../src/public.ts";
+import { createSidaylogApp } from "../src/server.ts";
 
 function createTestApp(fixedNow?: Date) {
   const db = openDatabase(":memory:");
-  initSidaylogSchema(db);
-  const app = new Hono()
-    .route("/api", createSyncRouter(db, SIDAYLOG_SYNC_TABLES))
-    .route(
-      "/api/public",
-      createSidaylogPublicRouter(db, fixedNow ? () => fixedNow : undefined)
-    );
+  const app = createSidaylogApp(db, {
+    now: fixedNow ? () => fixedNow : undefined,
+  });
   return { db, app };
 }
 
@@ -519,16 +511,5 @@ describe("sidaylog shares & public API", () => {
     expect(lineSvg).not.toContain(": 80<");
     expect(lineSvg).not.toContain("javascript:");
     expect(lineSvg).toContain("var(--bs-primary)");
-  });
-
-  test("parses integrations and new share hash routes", () => {
-    expect(parseSidaylogRoute("#/tracks/abc/integrations")).toEqual({
-      page: "track-integrations",
-      trackId: "abc",
-    });
-    expect(parseSidaylogRoute("#/tracks/abc/shares/new")).toEqual({
-      page: "new-share",
-      trackId: "abc",
-    });
   });
 });

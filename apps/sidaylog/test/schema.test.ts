@@ -1,15 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { Hono } from "hono";
-import { createSyncRouter, openDatabase } from "@siloggers/core";
-import { initSidaylogSchema, SIDAYLOG_SYNC_TABLES } from "../src/schema.ts";
+import { openDatabase } from "@siloggers/core";
+import { initSidaylogSchema } from "../src/schema.ts";
+import { createSidaylogApp } from "../src/server.ts";
 
 describe("sidaylog schema & sync", () => {
   test("syncs tracks and entries with foreign keys", async () => {
     const db = openDatabase(":memory:");
-    initSidaylogSchema(db);
-
-    const app = new Hono();
-    app.route("/api", createSyncRouter(db, SIDAYLOG_SYNC_TABLES));
+    const app = createSidaylogApp(db);
 
     const res = await app.request("/api/sync", {
       method: "POST",
@@ -64,10 +61,7 @@ describe("sidaylog schema & sync", () => {
 
   test("shares tracks and entries with collaborators via track_members", async () => {
     const db = openDatabase(":memory:");
-    initSidaylogSchema(db);
-
-    const app = new Hono();
-    app.route("/api", createSyncRouter(db, SIDAYLOG_SYNC_TABLES));
+    const app = createSidaylogApp(db);
 
     await app.request("/api/sync", {
       method: "POST",
@@ -143,10 +137,7 @@ describe("sidaylog schema & sync", () => {
 
   test("syncs soft-deleted tracks and entries without foreign key errors", async () => {
     const db = openDatabase(":memory:");
-    initSidaylogSchema(db);
-
-    const app = new Hono();
-    app.route("/api", createSyncRouter(db, SIDAYLOG_SYNC_TABLES));
+    const app = createSidaylogApp(db);
 
     const createRes = await app.request("/api/sync", {
       method: "POST",

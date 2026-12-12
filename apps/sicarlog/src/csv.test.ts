@@ -5,7 +5,7 @@ import {
   parseRefillsCsv,
   refillDedupeKey,
   sampleCsvForTarget,
-} from "../src/csv.ts";
+} from "./csv.ts";
 
 describe("parseRefillsCsv", () => {
   test("parses refills with volume + total_cost and optional fields", () => {

@@ -9,7 +9,7 @@ import {
   getLocale,
   setLocale,
   subscribeLocale,
-} from "../src/i18n.ts";
+} from "./i18n.ts";
 
 describe("@siloggers/core i18n", () => {
   afterEach(() => {

@@ -3,7 +3,7 @@ import {
   calcConsumption,
   calcRefillMetrics,
   calcVehicleStats,
-} from "../src/stats.ts";
+} from "./stats.ts";
 
 describe("sicarlog stats & consumption helpers", () => {
   test("calcConsumption uses the formula configured for the vehicle consumption_unit", () => {
