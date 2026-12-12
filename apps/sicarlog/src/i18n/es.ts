@@ -86,6 +86,55 @@ export const es: TranslationSchema<typeof en> = {
   confirmDeleteExpense: "¿Eliminar este gasto?",
   expenseSavedToast: "Gasto guardado",
   expenseDeletedToast: "Gasto eliminado",
+  remindersHeading: "Recordatorios",
+  addReminderAction: "Nuevo recordatorio",
+  newReminderTitle: "Nuevo recordatorio",
+  editReminderTitle: "Editar recordatorio",
+  reminderTitleLabel: "Título",
+  reminderTitlePlaceholder: "Ej: Service, VTV, Rotación de cubiertas",
+  dueDateLabel: "Fecha objetivo",
+  dueOdometerLabel: "Odómetro objetivo",
+  repeatEveryMonthsLabel: "Repetir cada (meses)",
+  repeatEveryDistanceLabel: (unit: string) => `Repetir cada (${unit})`,
+  currentOdometerHint: (value: string, unit: string) =>
+    `Actual: ${value} ${unit}`,
+  reminderTargetRequired:
+    "Definí al menos una fecha, un odómetro objetivo o un intervalo.",
+  reminderStatusOverdue: "Vencido",
+  reminderStatusSoon: "Próximo",
+  reminderStatusCompleted: "Completado",
+  reminderCompletedHeading: "Completados",
+  completeReminderAction: "Marcar como completado",
+  noReminders: "Todavía no hay recordatorios.",
+  remindersCount: (count: number) =>
+    count === 1 ? "1 recordatorio" : `${count} recordatorios`,
+  confirmDeleteReminder: "¿Eliminar este recordatorio?",
+  reminderSavedToast: "Recordatorio guardado",
+  reminderCompletedToast: "Recordatorio completado",
+  reminderRescheduledToast: "Recordatorio reprogramado",
+  reminderDeletedToast: "Recordatorio eliminado",
+  reminderDueToday: "Vence hoy",
+  reminderOverdueDays: (days: number) =>
+    days === 1 ? "Vencido hace 1 día" : `Vencido hace ${days} días`,
+  reminderInDays: (days: number) =>
+    days === 1 ? "en 1 día" : `en ${days} días`,
+  reminderInMonths: (months: number) =>
+    months === 1 ? "en 1 mes" : `en ${months} meses`,
+  reminderDueNow: "Vence ahora",
+  reminderOverdueDistance: (value: string, unit: string) =>
+    `Pasado por ${value} ${unit}`,
+  reminderInDistance: (value: string, unit: string) =>
+    `en ${value} ${unit}`,
+  reminderAtDistance: (value: string, unit: string) =>
+    `a los ${value} ${unit}`,
+  reminderEveryMonths: (months: number) =>
+    months === 1 ? "Cada mes" : `Cada ${months} meses`,
+  reminderEveryDistance: (value: string, unit: string) =>
+    `Cada ${value} ${unit}`,
+  reminderEveryBoth: (value: string, unit: string, months: number) =>
+    months === 1
+      ? `Cada ${value} ${unit} o 1 mes`
+      : `Cada ${value} ${unit} o ${months} meses`,
   avgConsumptionLabel: (unit: string) => `Prom. (${unit})`,
   distanceTrackedLabel: "Distancia registrada",
   totalFuelCostLabel: "Gasto en combustible",

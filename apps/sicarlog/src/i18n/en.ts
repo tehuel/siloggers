@@ -85,6 +85,55 @@ export const en = {
   confirmDeleteExpense: "Delete this expense?",
   expenseSavedToast: "Expense saved",
   expenseDeletedToast: "Expense deleted",
+  remindersHeading: "Reminders",
+  addReminderAction: "New reminder",
+  newReminderTitle: "New reminder",
+  editReminderTitle: "Edit reminder",
+  reminderTitleLabel: "Title",
+  reminderTitlePlaceholder: "e.g., Oil change, Annual inspection",
+  dueDateLabel: "Due date",
+  dueOdometerLabel: "Due odometer",
+  repeatEveryMonthsLabel: "Repeat every (months)",
+  repeatEveryDistanceLabel: (unit: string) => `Repeat every (${unit})`,
+  currentOdometerHint: (value: string, unit: string) =>
+    `Current: ${value} ${unit}`,
+  reminderTargetRequired:
+    "Set at least a due date, due odometer, or repeat interval.",
+  reminderStatusOverdue: "Overdue",
+  reminderStatusSoon: "Due soon",
+  reminderStatusCompleted: "Completed",
+  reminderCompletedHeading: "Completed",
+  completeReminderAction: "Mark complete",
+  noReminders: "No reminders set yet.",
+  remindersCount: (count: number) =>
+    count === 1 ? "1 reminder" : `${count} reminders`,
+  confirmDeleteReminder: "Delete this reminder?",
+  reminderSavedToast: "Reminder saved",
+  reminderCompletedToast: "Reminder completed",
+  reminderRescheduledToast: "Reminder rescheduled",
+  reminderDeletedToast: "Reminder deleted",
+  reminderDueToday: "Due today",
+  reminderOverdueDays: (days: number) =>
+    days === 1 ? "1 day overdue" : `${days} days overdue`,
+  reminderInDays: (days: number) =>
+    days === 1 ? "in 1 day" : `in ${days} days`,
+  reminderInMonths: (months: number) =>
+    months === 1 ? "in 1 month" : `in ${months} months`,
+  reminderDueNow: "Due now",
+  reminderOverdueDistance: (value: string, unit: string) =>
+    `${value} ${unit} overdue`,
+  reminderInDistance: (value: string, unit: string) =>
+    `in ${value} ${unit}`,
+  reminderAtDistance: (value: string, unit: string) =>
+    `at ${value} ${unit}`,
+  reminderEveryMonths: (months: number) =>
+    months === 1 ? "Every month" : `Every ${months} months`,
+  reminderEveryDistance: (value: string, unit: string) =>
+    `Every ${value} ${unit}`,
+  reminderEveryBoth: (value: string, unit: string, months: number) =>
+    months === 1
+      ? `Every ${value} ${unit} or 1 month`
+      : `Every ${value} ${unit} or ${months} months`,
   avgConsumptionLabel: (unit: string) => `Avg. (${unit})`,
   distanceTrackedLabel: "Distance tracked",
   totalFuelCostLabel: "Fuel cost",
