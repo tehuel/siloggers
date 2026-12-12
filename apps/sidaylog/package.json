@@ -7,7 +7,9 @@
     "dev": "bun --hot src/server.ts",
     "build": "bun build --compile --minify src/server.ts --outfile dist/sidaylog",
     "start": "./dist/sidaylog",
-    "test": "bun test test/",
+    "test": "bun test src/ test/",
+    "test:unit": "bun test src/",
+    "test:integration": "bun test test/",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
