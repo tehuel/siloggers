@@ -48,8 +48,15 @@ describe("AddSharePage", () => {
       target: { value: "Portfolio" },
     });
     fireEvent.click(getByText2(t("chartRange12m")));
-    fireEvent.click(getByLabelText("+1h"));
-    fireEvent.click(getByLabelText("-1h"));
+    const tzDisplay = () =>
+      container.querySelector(".font-monospace")!.textContent!;
+    const initialTz = tzDisplay();
+    const stepBtn = (getByLabelText("+1h") as HTMLButtonElement).disabled
+      ? getByLabelText("-1h")
+      : getByLabelText("+1h");
+    fireEvent.click(stepBtn);
+    const updatedTz = tzDisplay();
+    expect(updatedTz).not.toBe(initialTz);
     fireEvent.submit(container.querySelector("form")!);
 
     await waitFor(async () => {
@@ -59,6 +66,7 @@ describe("AddSharePage", () => {
         track_id: "t-1",
         label: "Portfolio",
         range: "12m",
+        timezone: updatedTz,
       });
     });
     expect(toasts).toEqual([t("shareCreatedToast")]);
