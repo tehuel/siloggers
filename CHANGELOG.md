@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.11.0](https://github.com/tehuel/siloggers/compare/v1.10.1...v1.11.0) (2026-12-14)
+
+
+### Features
+
+* link version number to repository in settings footer ([#53](https://github.com/tehuel/siloggers/issues/53)) ([899fa3e](https://github.com/tehuel/siloggers/commit/899fa3eda496b2010b84b27167b93c479af7bf41))
+
+
+### Bug Fixes
+
+* **test:** match SettingsPage version link markup introduced in [#53](https://github.com/tehuel/siloggers/issues/53) ([#56](https://github.com/tehuel/siloggers/issues/56)) ([9a7c0ef](https://github.com/tehuel/siloggers/commit/9a7c0efe3cc32bab6fe2c8f7e64a61a4f9afc986))
+
 ## [1.10.1](https://github.com/tehuel/siloggers/compare/v1.10.0...v1.10.1) (2026-12-10)
 
 
