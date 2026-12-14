@@ -7,7 +7,6 @@ const nativeWebApis = {
   Headers: globalThis.Headers,
   Blob: globalThis.Blob,
   File: globalThis.File,
-  FormData: globalThis.FormData,
   fetch: globalThis.fetch,
   URL: globalThis.URL,
   URLSearchParams: globalThis.URLSearchParams,
