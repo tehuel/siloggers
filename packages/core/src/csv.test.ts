@@ -3,7 +3,7 @@ import {
   parseCsvDateOnly,
   parseCsvRows,
   parseCsvTimestamp,
-} from "../src/csv.ts";
+} from "./csv.ts";
 
 describe("parseCsvRows", () => {
   test("handles UTF-8 BOM, CRLF, quoted commas, escaped quotes, and blank lines", () => {

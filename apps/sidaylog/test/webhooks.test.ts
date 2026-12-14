@@ -1,15 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { Hono } from "hono";
-import { createSyncRouter, openDatabase } from "@siloggers/core";
-import { initSidaylogSchema, SIDAYLOG_SYNC_TABLES } from "../src/schema.ts";
-import { createSidaylogWebhookRouter } from "../src/webhooks.ts";
+import type { Hono } from "hono";
+import { openDatabase } from "@siloggers/core";
+import { createSidaylogApp } from "../src/server.ts";
 
 function createTestApp() {
   const db = openDatabase(":memory:");
-  initSidaylogSchema(db);
-  const app = new Hono()
-    .route("/api", createSyncRouter(db, SIDAYLOG_SYNC_TABLES))
-    .route("/api/hooks", createSidaylogWebhookRouter(db));
+  const app = createSidaylogApp(db);
   return { db, app };
 }
 

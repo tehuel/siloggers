@@ -4,7 +4,7 @@ import {
   parseCsvTimestamp,
   parseEntriesCsv,
   sampleCsvForTrackType,
-} from "../src/csv.ts";
+} from "./csv.ts";
 
 describe("parseCsvTimestamp", () => {
   test("parses ISO timestamps to canonical UTC ISO string", () => {

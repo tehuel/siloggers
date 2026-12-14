@@ -9,7 +9,7 @@ import {
   getLocale,
   setLocale,
   subscribeLocale,
-} from "../src/i18n.ts";
+} from "./i18n.ts";
 
 describe("@siloggers/core i18n", () => {
   afterEach(() => {
@@ -71,6 +71,6 @@ describe("@siloggers/core i18n", () => {
     expect(getFormattingLocale("en", "en-GB")).toBe("en-GB");
     expect(getFormattingLocale("en", "es-AR")).toBe("en");
     expect(getFormattingLocale("es", "en-US")).toBe("es");
-    expect(getFormattingLocale("en", undefined)).toBe("en");
+    expect(getFormattingLocale("en", "")).toBe("en");
   });
 });
