@@ -1,4 +1,5 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { afterEach } from "bun:test";
 
 const nativeWebApis = {
   Response: globalThis.Response,
@@ -15,9 +16,8 @@ const nativeWebApis = {
 GlobalRegistrator.register();
 Object.assign(globalThis, nativeWebApis);
 
-import "fake-indexeddb/auto";
-import { afterEach } from "bun:test";
-import { cleanup } from "@testing-library/react";
+await import("fake-indexeddb/auto");
+const { cleanup } = await import("@testing-library/react");
 
 afterEach(() => {
   cleanup();
