@@ -500,7 +500,9 @@ describe("@siloggers/core UI components", () => {
       );
 
       expect(getByText("alice")).toBeDefined();
-      expect(getByText("Sicarlog · v1.2.3")).toBeDefined();
+      const versionLink = getByText("v1.2.3").closest("a");
+      expect(versionLink?.getAttribute("href")).toBeTruthy();
+      expect(versionLink?.parentElement?.textContent).toBe("Sicarlog · v1.2.3");
 
       fireEvent.click(getByLabelText(commonT("themeDark")));
       fireEvent.click(getByLabelText(commonT("themeLight")));
