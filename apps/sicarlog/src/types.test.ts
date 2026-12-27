@@ -74,6 +74,13 @@ describe("sicarlog types & route helpers", () => {
       editId: "e1",
     });
 
+    expect(parseRoute("#/reminders")).toEqual({ page: "reminders" });
+    expect(parseRoute("#/reminders/new")).toEqual({ page: "add-reminder" });
+    expect(parseRoute("#/reminders/rem-1/edit")).toEqual({
+      page: "add-reminder",
+      editId: "rem-1",
+    });
+
     expect(parseRoute("#/vehicles")).toEqual({ page: "vehicles" });
     expect(parseRoute("#/vehicles/new")).toEqual({ page: "add-vehicle" });
     expect(parseRoute("#/vehicles/v1/edit")).toEqual({

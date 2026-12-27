@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { render } from "@testing-library/react";
-import type { ExpenseRecord, RefillRecord, VehicleRecord } from "../db.ts";
+import { fireEvent, render } from "@testing-library/react";
+import type {
+  ExpenseRecord,
+  RefillRecord,
+  ReminderRecord,
+  VehicleRecord,
+} from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { StatsPage } from "./StatsPage.tsx";
 
@@ -13,15 +18,41 @@ const vehicle: VehicleRecord = {
   synced: 1,
 };
 
+function makeReminder(overrides: Partial<ReminderRecord> = {}): ReminderRecord {
+  return {
+    id: "rem-1",
+    vehicle_id: "v1",
+    title: "Oil change",
+    due_date: null,
+    due_odometer: null,
+    interval_months: null,
+    interval_distance: null,
+    notes: null,
+    completed: 0,
+    updated_at: 1000,
+    deleted: 0,
+    synced: 1,
+    ...overrides,
+  };
+}
+
 describe("StatsPage", () => {
   test("renders placeholder dash when there are no fuel logs", () => {
     const { getByText } = render(
-      <StatsPage vehicle={vehicle} fuelLogs={[]} expenses={[]} />
+      <StatsPage
+        vehicle={vehicle}
+        fuelLogs={[]}
+        expenses={[]}
+        reminders={[]}
+        currentOdometer={null}
+        onCompleteReminder={() => {}}
+      />
     );
 
     expect(getByText(t("avgConsumptionLabel", "L/100km"))).toBeDefined();
     expect(getByText("—")).toBeDefined();
     expect(getByText("0")).toBeDefined();
+    expect(getByText(t("noReminders"))).toBeDefined();
   });
 
   test("computes and renders fuel and expense statistics", () => {
@@ -68,12 +99,63 @@ describe("StatsPage", () => {
     ];
 
     const { getByText } = render(
-      <StatsPage vehicle={vehicle} fuelLogs={fuelLogs} expenses={expenses} />
+      <StatsPage
+        vehicle={vehicle}
+        fuelLogs={fuelLogs}
+        expenses={expenses}
+        reminders={[]}
+        currentOdometer={10500}
+        onCompleteReminder={() => {}}
+      />
     );
 
     expect(getByText("8")).toBeDefined();
     expect(getByText("500 km")).toBeDefined();
     expect(getByText("75 L")).toBeDefined();
     expect(getByText("1")).toBeDefined();
+  });
+
+  test("shows urgent reminders and forwards onCompleteReminder", () => {
+    const completed: ReminderRecord[] = [];
+    const overdue = makeReminder({
+      id: "rem-overdue",
+      title: "Brake check",
+      due_odometer: 49500,
+    });
+    const soon = makeReminder({
+      id: "rem-soon",
+      title: "Tire rotation",
+      due_odometer: 50500,
+    });
+    const ok = makeReminder({
+      id: "rem-ok",
+      title: "Timing belt",
+      due_odometer: 90000,
+    });
+    const done = makeReminder({
+      id: "rem-done",
+      title: "Wiper blades",
+      due_date: "2020-01-01",
+      completed: 1,
+    });
+
+    const { getByText, queryByText, getAllByLabelText } = render(
+      <StatsPage
+        vehicle={vehicle}
+        fuelLogs={[]}
+        expenses={[]}
+        reminders={[ok, done, soon, overdue]}
+        currentOdometer={50000}
+        onCompleteReminder={(r) => completed.push(r)}
+      />
+    );
+
+    expect(getByText("Brake check")).toBeDefined();
+    expect(getByText("Tire rotation")).toBeDefined();
+    expect(queryByText("Timing belt")).toBeNull();
+    expect(queryByText("Wiper blades")).toBeNull();
+
+    fireEvent.click(getAllByLabelText(t("completeReminderAction"))[0]!);
+    expect(completed).toEqual([overdue]);
   });
 });
