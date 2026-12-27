@@ -1,7 +1,9 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { format, isValid, parseISO } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
+import { getDateLocale, getFormattingLocale } from "@siloggers/core/i18n";
+import { filterByTimeFrame, type TimeFrame } from "@siloggers/core/timeframe";
 import {
   ColorDot,
   ConfirmModal,
@@ -9,26 +11,26 @@ import {
   Icon,
   Pagination,
   ResourceActions,
+  SummaryStrip,
+  TimeFrameFilter,
   type IconName,
+  type SummaryStripItem,
 } from "@siloggers/core/ui";
+import { roundChartTotal } from "../charts/aggregate.ts";
 import {
   deleteEntry,
   deleteTrack,
   localDb,
   updateTrackChartMode,
-  updateTrackChartRange,
   type TrackChartField,
 } from "../db.ts";
-import { getDateLocale } from "@siloggers/core/i18n";
 import { t } from "../i18n/index.ts";
 import {
   CHART_MODES,
-  CHART_RANGES,
   defaultChartMode,
   getTrackIcon,
   getTrackTypeLabel,
   parseChartMode,
-  parseChartRange,
   type ChartMode,
   type ChartRange,
 } from "../types.ts";
@@ -42,12 +44,6 @@ const CHART_MODE_META: Record<ChartMode, { icon: IconName; label: () => string }
   line: { icon: "graph-up", label: () => t("chartModeLine") },
 };
 
-const CHART_RANGE_LABELS: Record<ChartRange, () => string> = {
-  "7d": () => t("chartRange7d"),
-  "30d": () => t("chartRange30d"),
-  "12m": () => t("chartRange12m"),
-};
-
 const RANGE_TO_FIELD: Record<ChartRange, TrackChartField> = {
   "7d": "chart_7d",
   "30d": "chart_30d",
@@ -58,6 +54,12 @@ function formatEntryDate(timestamp: string): string {
   const parsed = parseISO(timestamp);
   if (!isValid(parsed)) return timestamp;
   return format(parsed, "MMM d, HH:mm", { locale: getDateLocale() });
+}
+
+function formatMetric(value: number): string {
+  return roundChartTotal(value).toLocaleString(getFormattingLocale(), {
+    maximumFractionDigits: 2,
+  });
 }
 
 interface TrackDetailProps {
@@ -74,6 +76,7 @@ const PAGE_SIZE = 10;
 
 export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
   const [page, setPage] = useState(1);
+  const [timeFrame, setTimeFrame] = useState<TimeFrame>("all");
   const [chartMenuOpen, setChartMenuOpen] = useState(false);
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget>(null);
   const chartMenuRef = useRef<HTMLDivElement>(null);
@@ -113,6 +116,56 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
   );
   const isShared = memberCount > 0;
 
+  const filteredEntries = useMemo(
+    () =>
+      entries
+        ? filterByTimeFrame(entries, (e) => e.timestamp, timeFrame)
+        : [],
+    [entries, timeFrame]
+  );
+
+  const summaryItems = useMemo((): SummaryStripItem[] => {
+    if (!track || filteredEntries.length === 0) return [];
+    if (track.type === "numeric") {
+      const nums = filteredEntries
+        .map((e) => e.value)
+        .filter(
+          (v): v is number =>
+            v !== null && v !== undefined && Number.isFinite(v)
+        );
+      if (nums.length === 0) return [];
+      const sum = nums.reduce((acc, n) => acc + n, 0);
+      const min = Math.min(...nums);
+      const max = Math.max(...nums);
+      return [
+        { label: t("summaryTotalLabel"), value: formatMetric(sum) },
+        {
+          label: t("summaryAverageLabel"),
+          value: formatMetric(sum / nums.length),
+        },
+        {
+          label: t("summaryMinMaxLabel"),
+          value: `${formatMetric(min)} – ${formatMetric(max)}`,
+        },
+      ];
+    }
+
+    const activeDays = new Set<string>();
+    for (const entry of filteredEntries) {
+      const parsed = parseISO(entry.timestamp);
+      if (isValid(parsed)) {
+        activeDays.add(format(parsed, "yyyy-MM-dd"));
+      }
+    }
+    return [
+      { label: t("summaryActiveDaysLabel"), value: String(activeDays.size) },
+      {
+        label: t("summaryEntriesLabel"),
+        value: String(filteredEntries.length),
+      },
+    ];
+  }, [track, filteredEntries]);
+
   if (track === undefined || entries === undefined) {
     return null;
   }
@@ -132,29 +185,28 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
 
   const icon = getTrackIcon(track.type);
   const typeLabel = getTrackTypeLabel(track.type);
-  const range: ChartRange = parseChartRange(track.chart_range);
+  const chartRange: ChartRange = timeFrame === "all" ? "12m" : timeFrame;
   const fallbackMode = defaultChartMode(track.type);
   const activeMode: ChartMode = parseChartMode(
-    track[RANGE_TO_FIELD[range]],
+    track[RANGE_TO_FIELD[chartRange]],
     fallbackMode
   );
 
-  const handleSelectRange = (nextRange: ChartRange) => {
-    void updateTrackChartRange(track.id, nextRange);
-  };
-
   const handleSelectMode = (nextMode: ChartMode) => {
-    void updateTrackChartMode(track.id, RANGE_TO_FIELD[range], nextMode);
+    void updateTrackChartMode(track.id, RANGE_TO_FIELD[chartRange], nextMode);
   };
 
-  const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredEntries.length / PAGE_SIZE)
+  );
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
-  const pagedEntries = entries.slice(start, start + PAGE_SIZE);
+  const pagedEntries = filteredEntries.slice(start, start + PAGE_SIZE);
 
   return (
     <div>
-      <div className="mb-4">
+      <div className="mb-3">
         <div className="d-flex justify-content-between align-items-start gap-3">
           <div className="d-flex align-items-center gap-2 min-w-0">
             <ColorDot color={track.color} size="0.875rem" />
@@ -181,6 +233,16 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
         )}
       </div>
 
+      <div className="mb-3">
+        <TimeFrameFilter
+          value={timeFrame}
+          onChange={(next) => {
+            setTimeFrame(next);
+            setPage(1);
+          }}
+        />
+      </div>
+
       <div className="mb-4 position-relative chart-card">
         <div
           ref={chartMenuRef}
@@ -205,64 +267,35 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
               className="card shadow-sm border bg-body rounded-3 p-2 position-absolute end-0 mt-1"
               style={{ minWidth: "10.5rem" }}
             >
-              <div className="mb-2">
-                <div className="text-body-secondary small mb-1 px-1">
-                  {t("chartRangeLabel")}
-                </div>
-                <div
-                  className="btn-group btn-group-sm w-100"
-                  role="group"
-                  aria-label={t("chartRangeLabel")}
-                >
-                  {CHART_RANGES.map((r) => (
+              <div className="text-body-secondary small mb-1 px-1">
+                {t("chartModeLabel")}
+              </div>
+              <div
+                className="btn-group btn-group-sm w-100"
+                role="group"
+                aria-label={t("chartModeLabel")}
+              >
+                {CHART_MODES.map((m) => {
+                  const meta = CHART_MODE_META[m];
+                  const label = meta.label();
+                  return (
                     <button
-                      key={r}
+                      key={m}
                       type="button"
                       className={
-                        range === r
-                          ? "btn btn-sm btn-secondary"
-                          : "btn btn-sm btn-outline-secondary"
+                        activeMode === m
+                          ? "btn btn-sm btn-secondary d-flex align-items-center justify-content-center"
+                          : "btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center"
                       }
-                      aria-pressed={range === r}
-                      onClick={() => handleSelectRange(r)}
+                      aria-label={label}
+                      aria-pressed={activeMode === m}
+                      title={label}
+                      onClick={() => handleSelectMode(m)}
                     >
-                      {CHART_RANGE_LABELS[r]()}
+                      <Icon name={meta.icon} />
                     </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div className="text-body-secondary small mb-1 px-1">
-                  {t("chartModeLabel")}
-                </div>
-                <div
-                  className="btn-group btn-group-sm w-100"
-                  role="group"
-                  aria-label={t("chartModeLabel")}
-                >
-                  {CHART_MODES.map((m) => {
-                    const meta = CHART_MODE_META[m];
-                    const label = meta.label();
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        className={
-                          activeMode === m
-                            ? "btn btn-sm btn-secondary d-flex align-items-center justify-content-center"
-                            : "btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center"
-                        }
-                        aria-label={label}
-                        aria-pressed={activeMode === m}
-                        title={label}
-                        onClick={() => handleSelectMode(m)}
-                      >
-                        <Icon name={meta.icon} />
-                      </button>
-                    );
-                  })}
-                </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -270,12 +303,14 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
 
         <TrackChart
           track={track}
-          entries={entries}
+          entries={filteredEntries}
           mode={activeMode}
-          range={range}
+          range={chartRange}
           height={DETAIL_CHART_HEIGHT}
         />
       </div>
+
+      {summaryItems.length > 0 && <SummaryStrip items={summaryItems} />}
 
       <div className="mb-4">
         <div className="d-flex align-items-center justify-content-between gap-2 mb-3">
@@ -294,48 +329,50 @@ export function TrackDetail({ trackId, onToast }: TrackDetailProps) {
 
         {entries.length === 0 ? (
           <EmptyState description={t("noEntriesTitle")} />
+        ) : filteredEntries.length === 0 ? (
+          <EmptyState description={t("noItemsInTimeFrame")} />
         ) : (
           <>
             <div className="list-group list-group-flush rounded-3 overflow-hidden">
-            {pagedEntries.map((entry) => (
-              <div
-                key={entry.id}
-                className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
-              >
-                <div className="d-flex align-items-center gap-3 flex-grow-1 min-w-0 flex-wrap">
-                  <time dateTime={entry.timestamp} className="text-body-secondary small">
-                    {formatEntryDate(entry.timestamp)}
-                  </time>
-                  {isShared && entry.user_id && (
-                    <span className="text-body-secondary small">
-                      {entry.user_id}
-                    </span>
-                  )}
-                  {entry.value !== null && entry.value !== undefined && (
-                    <span className="font-monospace fw-semibold">{entry.value}</span>
-                  )}
-                  {entry.note && <span className="text-break">{entry.note}</span>}
-                </div>
-
-                <button
-                  type="button"
-                  className="btn btn-link link-danger p-1 text-decoration-none lh-1 flex-shrink-0"
-                  title={t("deleteEntryLabel")}
-                  aria-label={t("deleteEntryLabel")}
-                  onClick={() => setConfirmTarget({ type: "entry", entryId: entry.id })}
+              {pagedEntries.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="list-group-item border-0 p-3 d-flex justify-content-between align-items-center gap-3"
                 >
-                  <Icon name="trash3" />
-                </button>
-              </div>
-            ))}
-          </div>
-          <Pagination
-            currentPage={safePage}
-            totalPages={totalPages}
-            ariaLabel={t("entriesHeading")}
-            countLabel={t("entriesCount", entries.length)}
-            onPageChange={setPage}
-          />
+                  <div className="d-flex align-items-center gap-3 flex-grow-1 min-w-0 flex-wrap">
+                    <time dateTime={entry.timestamp} className="text-body-secondary small">
+                      {formatEntryDate(entry.timestamp)}
+                    </time>
+                    {isShared && entry.user_id && (
+                      <span className="text-body-secondary small">
+                        {entry.user_id}
+                      </span>
+                    )}
+                    {entry.value !== null && entry.value !== undefined && (
+                      <span className="font-monospace fw-semibold">{entry.value}</span>
+                    )}
+                    {entry.note && <span className="text-break">{entry.note}</span>}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn btn-link link-danger p-1 text-decoration-none lh-1 flex-shrink-0"
+                    title={t("deleteEntryLabel")}
+                    aria-label={t("deleteEntryLabel")}
+                    onClick={() => setConfirmTarget({ type: "entry", entryId: entry.id })}
+                  >
+                    <Icon name="trash3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              ariaLabel={t("entriesHeading")}
+              countLabel={t("entriesCount", filteredEntries.length)}
+              onPageChange={setPage}
+            />
           </>
         )}
       </div>
