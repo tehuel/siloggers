@@ -1,15 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { Hono } from "hono";
-import { createSyncRouter, openDatabase } from "@siloggers/core";
-import { initSicarlogSchema, SICARLOG_SYNC_TABLES } from "../src/schema.ts";
+import { openDatabase } from "@siloggers/core";
+import { initSicarlogSchema } from "../src/schema.ts";
+import { createSicarlogApp } from "../src/server.ts";
 
 describe("sicarlog schema & sync", () => {
   test("syncs vehicles, refills, and expenses with foreign keys", async () => {
     const db = openDatabase(":memory:");
-    initSicarlogSchema(db);
-
-    const app = new Hono();
-    app.route("/api", createSyncRouter(db, SICARLOG_SYNC_TABLES));
+    const app = createSicarlogApp(db);
 
     const res = await app.request("/api/sync", {
       method: "POST",
@@ -124,10 +121,7 @@ describe("sicarlog schema & sync", () => {
 
   test("syncs soft-deleted vehicles, refills, and expenses without foreign key errors", async () => {
     const db = openDatabase(":memory:");
-    initSicarlogSchema(db);
-
-    const app = new Hono();
-    app.route("/api", createSyncRouter(db, SICARLOG_SYNC_TABLES));
+    const app = createSicarlogApp(db);
 
     const createRes = await app.request("/api/sync", {
       method: "POST",
@@ -244,10 +238,7 @@ describe("sicarlog schema & sync", () => {
 
   test("shares vehicles, refills, and expenses with collaborators via vehicle_members", async () => {
     const db = openDatabase(":memory:");
-    initSicarlogSchema(db);
-
-    const app = new Hono();
-    app.route("/api", createSyncRouter(db, SICARLOG_SYNC_TABLES));
+    const app = createSicarlogApp(db);
 
     await app.request("/api/sync", {
       method: "POST",
