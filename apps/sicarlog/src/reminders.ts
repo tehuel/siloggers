@@ -1,5 +1,11 @@
+import {
+  addMonths,
+  differenceInCalendarDays,
+  format,
+  isValid,
+  parseISO,
+} from "date-fns";
 import type { ReminderRecord } from "./db.ts";
-import { todayISO } from "./types.ts";
 
 export type ReminderStatus = "overdue" | "soon" | "ok" | "completed";
 export type ConditionStatus = "overdue" | "soon" | "ok";
@@ -14,44 +20,9 @@ export interface EvaluatedReminder {
   isRecurring: boolean;
 }
 
-const MS_PER_DAY = 86_400_000;
 const MAX_SOON_DAYS = 30;
 const MAX_SOON_KM = 1000;
 const MAX_SOON_MI = 600;
-
-function parseISODateUTC(iso: string): [number, number, number] | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  return [year, month, day];
-}
-
-export function addMonthsISO(isoDate: string, months: number): string {
-  const parts = parseISODateUTC(isoDate);
-  if (!parts) return isoDate;
-  const [year, month, day] = parts;
-  const totalMonths = year * 12 + (month - 1) + months;
-  const targetYear = Math.floor(totalMonths / 12);
-  const targetMonth = ((totalMonths % 12) + 12) % 12; // 0-based
-  const maxDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
-  const clampedDay = Math.min(day, maxDay);
-  const y = String(targetYear).padStart(4, "0");
-  const m = String(targetMonth + 1).padStart(2, "0");
-  const d = String(clampedDay).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-export function daysBetweenISO(fromISO: string, toISO: string): number | null {
-  const from = parseISODateUTC(fromISO);
-  const to = parseISODateUTC(toISO);
-  if (!from || !to) return null;
-  const fromMs = Date.UTC(from[0], from[1] - 1, from[2]);
-  const toMs = Date.UTC(to[0], to[1] - 1, to[2]);
-  return Math.round((toMs - fromMs) / MS_PER_DAY);
-}
 
 export function getCurrentOdometer(
   fuelLogs: readonly { odometer: number }[],
@@ -123,7 +94,7 @@ const STATUS_RANK: Record<ReminderStatus, number> = {
 export function evaluateReminder(
   reminder: ReminderRecord,
   currentOdometer: number | null,
-  today: string = todayISO(),
+  today: string = format(new Date(), "yyyy-MM-dd"),
   distanceUnit: "km" | "mi" = "km"
 ): EvaluatedReminder {
   const recurring = isRecurringReminder(reminder);
@@ -143,7 +114,12 @@ export function evaluateReminder(
   let daysRemaining: number | null = null;
   let dateStatus: ConditionStatus | null = null;
   if (reminder.due_date) {
-    daysRemaining = daysBetweenISO(today, reminder.due_date);
+    const todayDate = parseISO(today);
+    const dueDate = parseISO(reminder.due_date);
+    daysRemaining =
+      isValid(todayDate) && isValid(dueDate)
+        ? differenceInCalendarDays(dueDate, todayDate)
+        : null;
     if (daysRemaining !== null) {
       if (daysRemaining <= 0) {
         dateStatus = "overdue";
@@ -224,7 +200,7 @@ export function sortEvaluatedReminders(
 export function computeCompletedReminder(
   reminder: ReminderRecord,
   currentOdometer: number | null,
-  today: string = todayISO()
+  today: string = format(new Date(), "yyyy-MM-dd")
 ): {
   due_date: string | null;
   due_odometer: number | null;
@@ -238,10 +214,13 @@ export function computeCompletedReminder(
     };
   }
 
-  const nextDueDate =
-    reminder.interval_months && reminder.interval_months > 0
-      ? addMonthsISO(today, reminder.interval_months)
-      : null;
+  let nextDueDate: string | null = null;
+  if (reminder.interval_months && reminder.interval_months > 0) {
+    const todayDate = parseISO(today);
+    nextDueDate = isValid(todayDate)
+      ? format(addMonths(todayDate, reminder.interval_months), "yyyy-MM-dd")
+      : today;
+  }
 
   let nextDueOdometer: number | null = null;
   if (reminder.interval_distance && reminder.interval_distance > 0) {

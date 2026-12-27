@@ -1,9 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ReminderRecord } from "./db.ts";
 import {
-  addMonthsISO,
   computeCompletedReminder,
-  daysBetweenISO,
   evaluateReminder,
   getCurrentOdometer,
   sortEvaluatedReminders,
@@ -28,19 +26,6 @@ function makeReminder(overrides: Partial<ReminderRecord> = {}): ReminderRecord {
 }
 
 describe("reminders helpers", () => {
-  test("addMonthsISO handles year rollover and month-end clamping", () => {
-    expect(addMonthsISO("2026-03-15", 6)).toBe("2026-09-15");
-    expect(addMonthsISO("2026-10-10", 6)).toBe("2027-04-10");
-    expect(addMonthsISO("2026-01-31", 1)).toBe("2026-02-28");
-    expect(addMonthsISO("2028-01-31", 1)).toBe("2028-02-29");
-  });
-
-  test("daysBetweenISO computes signed day differences", () => {
-    expect(daysBetweenISO("2026-12-10", "2026-12-10")).toBe(0);
-    expect(daysBetweenISO("2026-12-10", "2026-12-20")).toBe(10);
-    expect(daysBetweenISO("2026-12-10", "2026-12-05")).toBe(-5);
-  });
-
   test("getCurrentOdometer finds max across refills and expenses", () => {
     expect(getCurrentOdometer([], [])).toBeNull();
     expect(
@@ -132,7 +117,7 @@ describe("reminders helpers", () => {
     });
   });
 
-  test("computeCompletedReminder reschedules recurring reminders", () => {
+  test("computeCompletedReminder reschedules recurring reminders with month-end clamping", () => {
     const rem = makeReminder({
       due_date: "2026-12-01",
       due_odometer: 50000,
@@ -142,6 +127,21 @@ describe("reminders helpers", () => {
     expect(computeCompletedReminder(rem, 50420, "2026-12-10")).toEqual({
       due_date: "2027-12-10",
       due_odometer: 60420,
+      completed: 0,
+    });
+
+    const monthly = makeReminder({
+      due_date: "2026-01-31",
+      interval_months: 1,
+    });
+    expect(computeCompletedReminder(monthly, null, "2026-01-31")).toEqual({
+      due_date: "2026-02-28",
+      due_odometer: null,
+      completed: 0,
+    });
+    expect(computeCompletedReminder(monthly, null, "2028-01-31")).toEqual({
+      due_date: "2028-02-29",
+      due_odometer: null,
       completed: 0,
     });
   });

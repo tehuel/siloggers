@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { format, isValid, parseISO } from "date-fns";
 import { FormActions, ResourceBreadcrumb } from "@siloggers/core/ui";
 import type {
   ExpenseRecord,
@@ -10,7 +11,6 @@ import {
   EXPENSE_CATEGORIES,
   getExpenseCategoryLabel,
   getVehicleUnits,
-  todayISO,
   type ExpenseCategory,
 } from "../types.ts";
 
@@ -43,7 +43,7 @@ export function AddExpensePage({
       await onSaveExpense(
         {
           vehicle_id: vehicle.id,
-          date: String(fd.get("date") || "") || todayISO(),
+          date: String(fd.get("date") || "") || format(new Date(), "yyyy-MM-dd"),
           category:
             (fd.get("category") as ExpenseCategory) || "maintenance",
           amount,
@@ -125,7 +125,15 @@ export function AddExpensePage({
               type="date"
               name="date"
               className="form-control"
-              defaultValue={initialExpense?.date ?? todayISO()}
+              defaultValue={(() => {
+                const parsed = initialExpense?.date
+                  ? parseISO(initialExpense.date)
+                  : new Date();
+                return format(
+                  isValid(parsed) ? parsed : new Date(),
+                  "yyyy-MM-dd"
+                );
+              })()}
               required
             />
           </div>

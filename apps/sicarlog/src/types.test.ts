@@ -7,7 +7,6 @@ import {
   getFuelTypeLabel,
   getVehicleUnits,
   parseRoute,
-  todayISO,
 } from "./types.ts";
 
 describe("sicarlog types & route helpers", () => {
@@ -46,13 +45,12 @@ describe("sicarlog types & route helpers", () => {
     }
   });
 
-  test("formatNumber, formatCurrency, formatShortDate, and todayISO format values", () => {
+  test("formatNumber, formatCurrency, and formatShortDate format values", () => {
     expect(formatNumber(12.345, 1)).toContain("12");
     expect(formatCurrency(1500.6)).toStartWith("$");
-    expect(formatShortDate("2026-03-10")).toContain("26");
+    expect(formatShortDate("2026-03-10")).toContain("2026");
     expect(formatShortDate("2026-03-10T14:30:00.000Z")).toContain(":");
     expect(formatShortDate("not-a-date")).toBe("not-a-date");
-    expect(todayISO()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   test("parseRoute resolves all REST-style hash routes and defaults to stats", () => {
