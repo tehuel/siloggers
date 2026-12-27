@@ -11,7 +11,8 @@
     "./i18n": "./src/i18n.ts",
     "./hooks": "./src/hooks.ts",
     "./ui": "./src/ui.tsx",
-    "./csv": "./src/csv.ts"
+    "./csv": "./src/csv.ts",
+    "./timeframe": "./src/timeframe.ts"
   },
   "scripts": {
     "test": "bun test --preload ../../test-setup.ts src/ test/",
