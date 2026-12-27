@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import { format } from "date-fns";
 import { version as DEFAULT_APP_VERSION } from "../../../package.json";
 import { useEscapeKey, useLocale, type Theme } from "./hooks.ts";
 import { LOCALE_LABELS, SUPPORTED_LOCALES, commonT } from "./i18n.ts";
@@ -1383,7 +1384,7 @@ export function SettingsPage({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${exportPrefix}-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `${exportPrefix}-export-${format(new Date(), "yyyy-MM-dd")}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
