@@ -54,6 +54,7 @@ Requires [Bun](https://bun.sh). Shared backend, sync, and UI utilities live in `
 
 ```bash
 bun install
+DEV_USER=demo bun run seed
 DEV_USER=demo bun run dev
 ```
 
