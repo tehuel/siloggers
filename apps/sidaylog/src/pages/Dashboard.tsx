@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { subDays } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 import { EmptyState, Icon } from "@siloggers/core/ui";
 import {
@@ -55,7 +56,7 @@ export function Dashboard({
   // Fetch 8 days of entries (extra day buffer for local timezone offsets) in one query.
   const recentEntries = useLiveQuery(
     async () => {
-      const cutoff = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+      const cutoff = subDays(new Date(), 8).toISOString();
       return localDb.entries
         .where("timestamp")
         .aboveOrEqual(cutoff)

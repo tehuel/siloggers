@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { toLocalDatetimeInputValue } from "@siloggers/core/sync";
+import { format, isValid, parseISO } from "date-fns";
 import { FormActions, Icon, ResourceBreadcrumb } from "@siloggers/core/ui";
 import {
   localDb,
@@ -176,10 +176,10 @@ function AddFuelForm({ vehicle, initialLog, onToast }: AddFuelFormProps) {
     }
 
     const rawDate = String(fd.get("date") || "").trim();
-    const parsedDate = rawDate ? new Date(rawDate) : new Date();
-    const isoDate = Number.isNaN(parsedDate.getTime())
-      ? new Date().toISOString()
-      : parsedDate.toISOString();
+    const parsedDate = rawDate ? parseISO(rawDate) : new Date();
+    const isoDate = isValid(parsedDate)
+      ? parsedDate.toISOString()
+      : new Date().toISOString();
 
     const rawFuelType = String(fd.get("fuelType") || "").trim();
 
@@ -250,7 +250,15 @@ function AddFuelForm({ vehicle, initialLog, onToast }: AddFuelFormProps) {
               type="datetime-local"
               name="date"
               className="form-control"
-              defaultValue={toLocalDatetimeInputValue(initialLog?.date)}
+              defaultValue={(() => {
+                const parsed = initialLog?.date
+                  ? parseISO(initialLog.date)
+                  : new Date();
+                return format(
+                  isValid(parsed) ? parsed : new Date(),
+                  "yyyy-MM-dd'T'HH:mm"
+                );
+              })()}
               required
             />
           </div>

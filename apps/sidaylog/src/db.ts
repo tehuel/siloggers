@@ -231,25 +231,6 @@ export async function updateTrackChartMode(
   return updated;
 }
 
-export async function updateTrackChartRange(
-  id: string,
-  range: ChartRange
-): Promise<TrackRecord | null> {
-  const existing = await localDb.tracks.get(id);
-  if (!existing || existing.deleted === 1) return null;
-  if (existing.chart_range === range) return existing;
-
-  const updated: TrackRecord = {
-    ...existing,
-    chart_range: range,
-    updated_at: Date.now(),
-    synced: 0,
-  };
-  await localDb.tracks.put(updated);
-  void syncWithServer();
-  return updated;
-}
-
 export interface CreateEntryInput {
   track_id: string;
   value?: number | null;

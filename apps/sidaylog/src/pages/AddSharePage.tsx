@@ -21,7 +21,8 @@ function getDefaultUtcOffset(): number {
 
 function formatUtcOffset(hours: number): string {
   if (hours === 0) return "UTC";
-  return hours > 0 ? `UTC+${hours}` : `UTC${hours}`;
+  const sign = hours > 0 ? "+" : "-";
+  return `${sign}${String(Math.abs(hours)).padStart(2, "0")}:00`;
 }
 
 interface AddSharePageProps {

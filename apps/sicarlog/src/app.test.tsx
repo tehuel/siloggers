@@ -96,6 +96,7 @@ describe("SicarlogApp", () => {
               refills: [],
               expenses: [],
               webhooks: [],
+              reminders: [],
             },
           }),
           {

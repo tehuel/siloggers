@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import { format } from "date-fns";
 import { version as DEFAULT_APP_VERSION } from "../../../package.json";
 import { useEscapeKey, useLocale, type Theme } from "./hooks.ts";
 import { LOCALE_LABELS, SUPPORTED_LOCALES, commonT } from "./i18n.ts";
+import { TIME_FRAMES, type TimeFrame } from "./timeframe.ts";
 
 export type IconName =
   | "activity"
@@ -1409,7 +1411,7 @@ export function SettingsPage({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${exportPrefix}-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `${exportPrefix}-export-${format(new Date(), "yyyy-MM-dd")}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -1587,5 +1589,82 @@ export function SettingsPage({
         </a>
       </p>
     </section>
+  );
+}
+
+const TIME_FRAME_LABELS: Record<TimeFrame, () => string> = {
+  "7d": () => commonT("timeFrame7d"),
+  "30d": () => commonT("timeFrame30d"),
+  "12m": () => commonT("timeFrame12m"),
+  all: () => commonT("timeFrameAll"),
+};
+
+export interface TimeFrameFilterProps {
+  value: TimeFrame;
+  onChange: (next: TimeFrame) => void;
+  options?: readonly TimeFrame[];
+  className?: string;
+}
+
+export function TimeFrameFilter({
+  value,
+  onChange,
+  options = TIME_FRAMES,
+  className = "",
+}: TimeFrameFilterProps) {
+  return (
+    <div
+      className={`btn-group btn-group-sm ${className}`.trim()}
+      role="group"
+      aria-label={commonT("timeFrameLabel")}
+    >
+      {options.map((frame) => {
+        const active = value === frame;
+        return (
+          <button
+            key={frame}
+            type="button"
+            className={
+              active
+                ? "btn btn-sm btn-secondary"
+                : "btn btn-sm btn-outline-secondary"
+            }
+            aria-pressed={active}
+            onClick={() => onChange(frame)}
+          >
+            {TIME_FRAME_LABELS[frame]()}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface SummaryStripItem {
+  label: string;
+  value: string;
+}
+
+export interface SummaryStripProps {
+  items: readonly SummaryStripItem[];
+  className?: string;
+}
+
+export function SummaryStrip({ items, className = "" }: SummaryStripProps) {
+  if (items.length === 0) return null;
+
+  return (
+    <div
+      className={`card border-0 bg-body rounded-3 px-3 py-2 mb-3 ${className}`.trim()}
+    >
+      <div className="d-flex flex-wrap column-gap-4 row-gap-2">
+        {items.map((item) => (
+          <div key={item.label} className="d-flex flex-column">
+            <span className="small text-body-secondary">{item.label}</span>
+            <span className="fw-semibold">{item.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

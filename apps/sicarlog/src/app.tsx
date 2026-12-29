@@ -29,11 +29,13 @@ import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { t } from "./i18n/index.ts";
 import { AddExpensePage } from "./pages/AddExpensePage.tsx";
 import { AddFuelPage } from "./pages/AddFuelPage.tsx";
+import { AddReminderPage } from "./pages/AddReminderPage.tsx";
 import { AddVehiclePage } from "./pages/AddVehiclePage.tsx";
 import { AddWebhookPage } from "./pages/AddWebhookPage.tsx";
 import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
 import { ImportDataPage } from "./pages/ImportDataPage.tsx";
+import { ReminderListPage } from "./pages/ReminderListPage.tsx";
 import { StatsPage } from "./pages/StatsPage.tsx";
 import { VehicleIntegrationsPage } from "./pages/VehicleIntegrationsPage.tsx";
 import { VehicleListPage } from "./pages/VehicleListPage.tsx";
@@ -87,6 +89,10 @@ export function SicarlogApp() {
         return t("expensesHeading");
       case "add-expense":
         return editId ? t("editExpenseTitle") : t("newExpenseTitle");
+      case "reminders":
+        return t("remindersHeading");
+      case "add-reminder":
+        return editId ? t("editReminderTitle") : t("newReminderTitle");
       case "vehicles":
         return t("vehiclesHeading");
       case "add-vehicle":
@@ -227,6 +233,23 @@ export function SicarlogApp() {
             onToast={showToast}
           />
         );
+      case "reminders":
+        return (
+          <ReminderListPage
+            key={activeVehicle.id}
+            vehicle={activeVehicle}
+            onToast={showToast}
+          />
+        );
+      case "add-reminder":
+        return (
+          <AddReminderPage
+            key={`${activeVehicle.id}:${editId ?? "new"}`}
+            vehicle={activeVehicle}
+            editId={editId}
+            onToast={showToast}
+          />
+        );
       case "add-webhook":
         return (
           <AddWebhookPage
@@ -235,7 +258,7 @@ export function SicarlogApp() {
           />
         );
       case "stats":
-        return <StatsPage vehicle={activeVehicle} />;
+        return <StatsPage vehicle={activeVehicle} onToast={showToast} />;
     }
   };
 
