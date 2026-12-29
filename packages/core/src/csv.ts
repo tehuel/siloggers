@@ -1,59 +1,21 @@
-const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const LOCAL_DATETIME_RE =
-  /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/;
-
-function isValidCalendarDate(year: number, month: number, day: number): boolean {
-  const date = new Date(year, month - 1, day, 12, 0, 0, 0);
-  return (
-    date.getFullYear() === year &&
-    date.getMonth() === month - 1 &&
-    date.getDate() === day
-  );
-}
+import { format, isValid, parseISO, setHours } from "date-fns";
 
 /**
  * Parses a timestamp cell into a canonical ISO-8601 UTC string.
  * Date-only values (`YYYY-MM-DD`) are interpreted at local noon so
  * negative UTC offsets do not shift them to the previous calendar day.
- * Local date-times (`YYYY-MM-DD HH:MM[:SS]` or `YYYY-MM-DDTHH:MM[:SS]`)
- * are parsed explicitly in local time for cross-browser consistency.
  */
 export function parseCsvTimestamp(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
-  const dateOnly = DATE_ONLY_RE.exec(trimmed);
-  if (dateOnly) {
-    const year = Number(dateOnly[1]);
-    const month = Number(dateOnly[2]);
-    const day = Number(dateOnly[3]);
-    if (!isValidCalendarDate(year, month, day)) return null;
-    return new Date(year, month - 1, day, 12, 0, 0, 0).toISOString();
-  }
+  const parsed = parseISO(trimmed);
+  if (!isValid(parsed)) return null;
 
-  const localDt = LOCAL_DATETIME_RE.exec(trimmed);
-  if (localDt) {
-    const year = Number(localDt[1]);
-    const month = Number(localDt[2]);
-    const day = Number(localDt[3]);
-    const hour = Number(localDt[4]);
-    const minute = Number(localDt[5]);
-    const second = localDt[6] ? Number(localDt[6]) : 0;
-    const ms = localDt[7] ? Number(localDt[7].padEnd(3, "0")) : 0;
-    if (
-      !isValidCalendarDate(year, month, day) ||
-      hour > 23 ||
-      minute > 59 ||
-      second > 59
-    ) {
-      return null;
-    }
-    return new Date(year, month - 1, day, hour, minute, second, ms).toISOString();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return setHours(parsed, 12).toISOString();
   }
-
-  const date = new Date(trimmed);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toISOString();
+  return parsed.toISOString();
 }
 
 /**
@@ -64,21 +26,8 @@ export function parseCsvDateOnly(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
-  const dateOnly = DATE_ONLY_RE.exec(trimmed);
-  if (dateOnly) {
-    const year = Number(dateOnly[1]);
-    const month = Number(dateOnly[2]);
-    const day = Number(dateOnly[3]);
-    if (!isValidCalendarDate(year, month, day)) return null;
-    return trimmed;
-  }
-
-  const date = new Date(trimmed);
-  if (Number.isNaN(date.getTime())) return null;
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  const parsed = parseISO(trimmed);
+  return isValid(parsed) ? format(parsed, "yyyy-MM-dd") : null;
 }
 
 /**

@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { enUS, es } from "date-fns/locale";
 import {
   DEFAULT_LOCALE,
   commonEn,
   commonEs,
   commonT,
   createTranslator,
+  getDateLocale,
   getFormattingLocale,
   getLocale,
   setLocale,
@@ -72,5 +74,13 @@ describe("@siloggers/core i18n", () => {
     expect(getFormattingLocale("en", "es-AR")).toBe("en");
     expect(getFormattingLocale("es", "en-US")).toBe("es");
     expect(getFormattingLocale("en", "")).toBe("en");
+  });
+
+  test("returns matching date-fns locale", () => {
+    expect(getDateLocale("en")).toBe(enUS);
+    expect(getDateLocale("es")).toBe(es);
+    expect(getDateLocale()).toBe(enUS);
+    setLocale("es");
+    expect(getDateLocale()).toBe(es);
   });
 });

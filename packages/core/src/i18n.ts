@@ -1,3 +1,6 @@
+import type { Locale as DateFnsLocale } from "date-fns";
+import { enUS, es } from "date-fns/locale";
+
 export const SUPPORTED_LOCALES = ["en", "es"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
@@ -72,6 +75,10 @@ export function subscribeLocale(listener: () => void): () => void {
   return () => {
     listeners.delete(listener);
   };
+}
+
+export function getDateLocale(locale: Locale = currentLocale): DateFnsLocale {
+  return locale === "es" ? es : enUS;
 }
 
 /**
@@ -209,6 +216,14 @@ export const commonEn = {
   memberRemovedToast: "User removed",
   memberAlreadyAdded: "This user already has access.",
   sharedBadge: "Shared",
+  timeFrameLabel: "Time frame",
+  timeFrame7d: "7d",
+  timeFrame30d: "30d",
+  timeFrame12m: "12m",
+  timeFrameAll: "All",
+  noItemsInTimeFrame: "No records in this period.",
+  summaryTotalLabel: "Total",
+  summaryAverageLabel: "Average",
 } as const;
 
 /**
@@ -287,6 +302,14 @@ export const commonEs: TranslationSchema<typeof commonEn> = {
   memberRemovedToast: "Usuario quitado",
   memberAlreadyAdded: "Este usuario ya tiene acceso.",
   sharedBadge: "Compartido",
+  timeFrameLabel: "Período",
+  timeFrame7d: "7d",
+  timeFrame30d: "30d",
+  timeFrame12m: "12m",
+  timeFrameAll: "Todo",
+  noItemsInTimeFrame: "No hay registros en este período.",
+  summaryTotalLabel: "Total",
+  summaryAverageLabel: "Promedio",
 };
 
 export const commonT = createTranslator({ en: commonEn, es: commonEs });
