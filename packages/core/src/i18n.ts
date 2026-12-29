@@ -1,3 +1,6 @@
+import type { Locale as DateFnsLocale } from "date-fns";
+import { enUS, es } from "date-fns/locale";
+
 export const SUPPORTED_LOCALES = ["en", "es"] as const;
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
@@ -72,6 +75,10 @@ export function subscribeLocale(listener: () => void): () => void {
   return () => {
     listeners.delete(listener);
   };
+}
+
+export function getDateLocale(locale: Locale = currentLocale): DateFnsLocale {
+  return locale === "es" ? es : enUS;
 }
 
 /**

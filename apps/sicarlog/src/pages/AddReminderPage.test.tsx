@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
+import { addMonths, format } from "date-fns";
 import type { ReminderRecord, SaveReminderInput, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
-import { addMonthsISO } from "../reminders.ts";
-import { todayISO } from "../types.ts";
 import { AddReminderPage } from "./AddReminderPage.tsx";
 
 const vehicle: VehicleRecord = {
@@ -73,7 +72,7 @@ describe("AddReminderPage", () => {
       input: {
         vehicle_id: "v1",
         title: "Annual service",
-        due_date: addMonthsISO(todayISO(), 12),
+        due_date: format(addMonths(new Date(), 12), "yyyy-MM-dd"),
         due_odometer: 60420,
         interval_months: 12,
         interval_distance: 10000,

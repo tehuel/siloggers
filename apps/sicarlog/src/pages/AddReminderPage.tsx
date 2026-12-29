@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { addMonths, format } from "date-fns";
 import { FormActions, ResourceBreadcrumb } from "@siloggers/core/ui";
 import type {
   ReminderRecord,
@@ -6,8 +7,7 @@ import type {
   VehicleRecord,
 } from "../db.ts";
 import { t } from "../i18n/index.ts";
-import { addMonthsISO } from "../reminders.ts";
-import { formatNumber, getVehicleUnits, todayISO } from "../types.ts";
+import { formatNumber, getVehicleUnits } from "../types.ts";
 
 interface AddReminderPageProps {
   vehicle: VehicleRecord;
@@ -59,7 +59,7 @@ export function AddReminderPage({
 
     let dueDate: string | null = dueDateRaw || null;
     if (!dueDate && intervalMonths) {
-      dueDate = addMonthsISO(todayISO(), intervalMonths);
+      dueDate = format(addMonths(new Date(), intervalMonths), "yyyy-MM-dd");
     }
 
     let dueOdometer: number | null = dueOdometerRaw

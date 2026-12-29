@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { format, isValid, parseISO } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useClickOutside, useEscapeKey } from "@siloggers/core/hooks";
 import {
@@ -18,7 +19,7 @@ import {
   updateTrackChartRange,
   type TrackChartField,
 } from "../db.ts";
-import { getFormattingLocale } from "@siloggers/core/i18n";
+import { getDateLocale } from "@siloggers/core/i18n";
 import { t } from "../i18n/index.ts";
 import {
   CHART_MODES,
@@ -54,14 +55,9 @@ const RANGE_TO_FIELD: Record<ChartRange, TrackChartField> = {
 };
 
 function formatEntryDate(timestamp: string): string {
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return timestamp;
-  return date.toLocaleString(getFormattingLocale(), {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const parsed = parseISO(timestamp);
+  if (!isValid(parsed)) return timestamp;
+  return format(parsed, "MMM d, HH:mm", { locale: getDateLocale() });
 }
 
 interface TrackDetailProps {
