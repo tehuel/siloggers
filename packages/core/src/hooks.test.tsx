@@ -244,6 +244,7 @@ describe("@siloggers/core hooks", () => {
       expect(result.current.user).toBe("alice");
       expect(result.current.unsyncedCount).toBe(1);
       expect(result.current.isSyncing).toBe(false);
+      expect(result.current.initialSyncDone).toBe(true);
     });
     expect(syncCalls).toBeGreaterThanOrEqual(1);
 
@@ -268,7 +269,50 @@ describe("@siloggers/core hooks", () => {
       await result.current.logout();
     });
     expect(result.current.user).toBeNull();
+    expect(result.current.initialSyncDone).toBe(false);
     expect(await db.items.count()).toBe(0);
+
+    await db.delete();
+  });
+
+  test("useAuthSync keeps initialSyncDone false until the first sync finishes", async () => {
+    const db = new TestDb(`auth-sync-initial-${crypto.randomUUID()}`);
+
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/me")) {
+        return new Response(JSON.stringify({ user: "alice" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(null, { status: 404 });
+    }) as unknown as typeof fetch;
+
+    let resolveSync!: (value: boolean) => void;
+    const tables = [db.items] as const;
+    const syncWithServer = () =>
+      new Promise<boolean>((resolve) => {
+        resolveSync = resolve;
+      });
+
+    const { result } = renderHook(() => useAuthSync(tables, syncWithServer));
+
+    await waitFor(() => {
+      expect(result.current.authChecked).toBe(true);
+      expect(result.current.user).toBe("alice");
+      expect(result.current.isSyncing).toBe(true);
+    });
+    expect(result.current.initialSyncDone).toBe(false);
+
+    await act(async () => {
+      resolveSync(true);
+    });
+
+    await waitFor(() => {
+      expect(result.current.isSyncing).toBe(false);
+      expect(result.current.initialSyncDone).toBe(true);
+    });
 
     await db.delete();
   });
