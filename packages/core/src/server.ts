@@ -1,7 +1,7 @@
 import type { Database } from "bun:sqlite";
 import { Hono, type Context } from "hono";
 import { createMiddleware } from "hono/factory";
-import { createServerSync, type SyncRow, type SyncTable } from "./db.ts";
+import { createServerSync, openDatabase, type SyncRow, type SyncTable } from "./db.ts";
 
 export type AuthEnv = {
   Variables: {
@@ -283,4 +283,51 @@ export function createAppServer({
   }
 
   return app;
+}
+
+export interface StartAppServerOptions {
+  defaultPort: number;
+  defaultName: string;
+  dbFilename: string;
+  indexHtml: Bun.HTMLBundle;
+  createApp: (db: Database, options: { appName?: string }) => Hono;
+}
+
+/**
+ * Boots a standalone Siloggers HTTP server with env-configured `PORT`, `HOST`,
+ * and `APP_NAME`, serving the bundled HTML shell at `/` and handling graceful `SIGTERM`.
+ */
+export function startAppServer({
+  defaultPort,
+  defaultName,
+  dbFilename,
+  indexHtml,
+  createApp,
+}: StartAppServerOptions) {
+  const port = Number(process.env.PORT || defaultPort);
+  const hostname = process.env.HOST || "0.0.0.0";
+  const appName = process.env.APP_NAME?.trim();
+  const displayName = appName || defaultName;
+
+  const db = openDatabase(dbFilename);
+  const app = createApp(db, { appName });
+
+  const server = Bun.serve({
+    port,
+    hostname,
+    routes: {
+      "/": indexHtml,
+    },
+    fetch: app.fetch,
+  });
+
+  process.once("SIGTERM", async () => {
+    console.log(`Received SIGTERM; shutting down ${displayName}.`);
+    await server.stop(true);
+    db.close();
+    process.exit(0);
+  });
+
+  console.log(`${displayName} running at http://${server.hostname}:${server.port}`);
+  return { server, db };
 }
