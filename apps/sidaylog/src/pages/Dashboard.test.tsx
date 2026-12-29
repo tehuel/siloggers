@@ -36,6 +36,19 @@ describe("Dashboard", () => {
     });
   });
 
+  test("waits for initialSyncDone before rendering empty state", async () => {
+    const { queryByText, getByText, rerender } = render(
+      <Dashboard initialSyncDone={false} onToast={() => {}} />
+    );
+
+    expect(queryByText(t("noTracksTitle"))).toBeNull();
+
+    rerender(<Dashboard initialSyncDone={true} onToast={() => {}} />);
+    await waitFor(() => {
+      expect(getByText(t("noTracksTitle"))).toBeDefined();
+    });
+  });
+
   test("renders tracks, filters by search query, and clears search", async () => {
     await localDb.tracks.bulkPut([
       makeTrack("t1", "Water", "Stay hydrated"),
