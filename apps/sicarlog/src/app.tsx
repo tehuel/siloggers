@@ -1,5 +1,5 @@
 import "./theme.css";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
@@ -12,6 +12,7 @@ import {
 import {
   AuthGate,
   ConfirmModal,
+  EmptyState,
   Icon,
   Navbar,
   SettingsPage,
@@ -63,6 +64,7 @@ export function SicarlogApp() {
     authChecked,
     isOnline,
     isSyncing,
+    initialSyncDone,
     unsyncedCount,
     triggerSync,
     checkSession,
@@ -82,19 +84,16 @@ export function SicarlogApp() {
     return rows;
   }, []);
 
-  useEffect(() => {
-    if (
-      vehicles &&
-      vehicles.length === 0 &&
-      page !== "add-vehicle" &&
-      page !== "settings" &&
-      page !== "import"
-    ) {
-      window.location.replace("#/vehicles/new");
-    }
-  }, [vehicles, page]);
-
   const vehicleList = vehicles ?? [];
+  const showNoVehicles =
+    vehicles !== undefined && vehicleList.length === 0 && initialSyncDone;
+  const isVehiclePage =
+    page === "stats" ||
+    page === "fuel" ||
+    page === "add-fuel" ||
+    page === "expenses" ||
+    page === "add-expense" ||
+    page === "add-webhook";
   const { activeVehicleId, activeVehicle, selectVehicle } =
     useActiveVehicle(vehicleList);
 
@@ -231,6 +230,22 @@ export function SicarlogApp() {
       </Navbar>
       <main className="container py-4 flex-grow-1">
         <div key={`${page}:${editId ?? ""}`} className="page-transition">
+          {showNoVehicles && isVehiclePage && (
+            <EmptyState
+              title={t("noVehiclesTitle")}
+              description={t("noVehiclesBody")}
+              action={
+                <a
+                  href="#/vehicles/new"
+                  className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+                >
+                  <Icon name="plus-lg" />
+                  <span>{t("addVehicleAction")}</span>
+                </a>
+              }
+            />
+          )}
+
           {activeVehicle && page === "fuel" && (
           <FuelListPage
             key={activeVehicle.id}
@@ -288,7 +303,7 @@ export function SicarlogApp() {
           />
         )}
 
-        {page === "vehicles" && (
+        {(vehicleList.length > 0 || showNoVehicles) && page === "vehicles" && (
           <VehicleListPage
             vehicles={vehicleList}
             activeVehicleId={activeVehicleId}
@@ -310,7 +325,6 @@ export function SicarlogApp() {
           {page === "add-vehicle" && (
             <AddVehiclePage
               key={editingVehicle?.id ?? "new-vehicle"}
-              hasVehicles={vehicleList.length > 0}
               initialVehicle={editingVehicle}
               onSaveVehicle={handleSaveVehicle}
             />

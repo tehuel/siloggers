@@ -22,6 +22,9 @@ export const es: TranslationSchema<typeof en> = {
     `¿Eliminar "${name}" y todos sus registros?`,
   vehicleSavedToast: "Vehículo guardado",
   vehicleDeletedToast: "Vehículo eliminado",
+  noVehiclesTitle: "Todavía no tenés vehículos",
+  noVehiclesBody:
+    "Creá tu primer vehículo para empezar a registrar cargas de combustible y gastos.",
   fuelHeading: "Combustible",
   addFuelAction: "Cargar combustible",
   newFuelTitle: "Nueva carga",

@@ -49,4 +49,23 @@ describe("VehicleListPage", () => {
     fireEvent.click(getAllByLabelText(commonT("deleteAction"))[0]!);
     expect(removed).toEqual([vehicles[0]!]);
   });
+
+  test("renders empty state with add vehicle link when there are no vehicles", () => {
+    const { getByText, getByRole, queryByText } = render(
+      <VehicleListPage
+        vehicles={[]}
+        activeVehicleId=""
+        sharedVehicleIds={new Set()}
+        onSelectVehicle={() => {}}
+        onRemoveVehicle={() => {}}
+      />
+    );
+
+    expect(getByText(t("noVehiclesTitle"))).toBeDefined();
+    expect(getByText(t("noVehiclesBody"))).toBeDefined();
+    expect(
+      getByRole("link", { name: t("addVehicleAction") }).getAttribute("href")
+    ).toBe("#/vehicles/new");
+    expect(queryByText(t("vehiclesCount", 0))).toBeNull();
+  });
 });

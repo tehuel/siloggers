@@ -21,6 +21,9 @@ export const en = {
     `Delete "${name}" and all its records?`,
   vehicleSavedToast: "Vehicle saved",
   vehicleDeletedToast: "Vehicle deleted",
+  noVehiclesTitle: "No vehicles yet",
+  noVehiclesBody:
+    "Create your first vehicle to start logging fuel refills and expenses.",
   fuelHeading: "Fuel",
   addFuelAction: "Add refill",
   newFuelTitle: "New refill",
