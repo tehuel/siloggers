@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { format, isValid, parseISO } from "date-fns";
 import { FormActions, ResourceBreadcrumb } from "@siloggers/core/ui";
 import {
   localDb,
@@ -12,7 +13,6 @@ import {
   EXPENSE_CATEGORIES,
   getExpenseCategoryLabel,
   getVehicleUnits,
-  todayISO,
   type ExpenseCategory,
 } from "../types.ts";
 
@@ -80,7 +80,7 @@ function AddExpenseForm({
       await saveExpense(
         {
           vehicle_id: vehicle.id,
-          date: String(fd.get("date") || "") || todayISO(),
+          date: String(fd.get("date") || "") || format(new Date(), "yyyy-MM-dd"),
           category:
             (fd.get("category") as ExpenseCategory) || "maintenance",
           amount,
@@ -164,7 +164,15 @@ function AddExpenseForm({
               type="date"
               name="date"
               className="form-control"
-              defaultValue={initialExpense?.date ?? todayISO()}
+              defaultValue={(() => {
+                const parsed = initialExpense?.date
+                  ? parseISO(initialExpense.date)
+                  : new Date();
+                return format(
+                  isValid(parsed) ? parsed : new Date(),
+                  "yyyy-MM-dd"
+                );
+              })()}
               required
             />
           </div>

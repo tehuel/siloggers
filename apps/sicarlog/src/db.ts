@@ -15,6 +15,7 @@ import {
   type ParsedCsvExpense,
   type ParsedCsvRefill,
 } from "./csv.ts";
+import { computeCompletedReminder, getCurrentOdometer } from "./reminders.ts";
 import type {
   ConsumptionUnit,
   ExpenseCategory,
@@ -68,12 +69,24 @@ export interface WebhookRecord extends SyncRecord {
   created_at: string;
 }
 
+export interface ReminderRecord extends SyncRecord {
+  vehicle_id: string;
+  title: string;
+  due_date?: string | null;
+  due_odometer?: number | null;
+  interval_months?: number | null;
+  interval_distance?: number | null;
+  notes?: string | null;
+  completed: number;
+}
+
 class SicarlogDatabase extends Dexie {
   vehicles!: Table<VehicleRecord, string>;
   vehicle_members!: Table<VehicleMemberRecord, string>;
   refills!: Table<RefillRecord, string>;
   expenses!: Table<ExpenseRecord, string>;
   webhooks!: Table<WebhookRecord, string>;
+  reminders!: Table<ReminderRecord, string>;
 
   constructor() {
     super("sicarlog_db");
@@ -95,6 +108,14 @@ class SicarlogDatabase extends Dexie {
       expenses: "id, vehicle_id, date, category, deleted, synced",
       webhooks: "id, vehicle_id, deleted, synced",
     });
+    this.version(4).stores({
+      vehicles: "id, deleted, synced",
+      vehicle_members: "id, vehicle_id, member_id, deleted, synced",
+      refills: "id, vehicle_id, date, deleted, synced",
+      expenses: "id, vehicle_id, date, category, deleted, synced",
+      webhooks: "id, vehicle_id, deleted, synced",
+      reminders: "id, vehicle_id, deleted, synced",
+    });
   }
 }
 
@@ -105,6 +126,7 @@ export const syncTables = [
   localDb.refills,
   localDb.expenses,
   localDb.webhooks,
+  localDb.reminders,
 ] as const;
 
 export const syncWithServer = createSync(syncTables);
@@ -140,6 +162,26 @@ export async function isVehicleShared(vehicleId: string): Promise<boolean> {
     .filter((m) => m.deleted === 0)
     .count();
   return count > 0;
+}
+
+export async function getVehicleReminders(
+  vehicleId: string
+): Promise<ReminderRecord[]> {
+  return localDb.reminders
+    .where("vehicle_id")
+    .equals(vehicleId)
+    .filter((r) => r.deleted === 0)
+    .toArray();
+}
+
+export async function getVehicleCurrentOdometer(
+  vehicleId: string
+): Promise<number | null> {
+  const [refills, expenses] = await Promise.all([
+    getVehicleRefills(vehicleId),
+    getVehicleExpenses(vehicleId),
+  ]);
+  return getCurrentOdometer(refills, expenses);
 }
 
 export interface SaveVehicleInput {
@@ -215,6 +257,7 @@ export async function deleteVehicle(id: string): Promise<void> {
       localDb.refills,
       localDb.expenses,
       localDb.webhooks,
+      localDb.reminders,
     ],
     async () => {
       const existing = await localDb.vehicles.get(id);
@@ -222,7 +265,7 @@ export async function deleteVehicle(id: string): Promise<void> {
 
       await softDeleteRecords(localDb.vehicles, [existing], now);
 
-      const [members, refills, expenses, webhooks] = await Promise.all([
+      const [members, refills, expenses, webhooks, reminders] = await Promise.all([
         localDb.vehicle_members
           .where("vehicle_id")
           .equals(id)
@@ -243,12 +286,18 @@ export async function deleteVehicle(id: string): Promise<void> {
           .equals(id)
           .filter((w) => w.deleted === 0)
           .toArray(),
+        localDb.reminders
+          .where("vehicle_id")
+          .equals(id)
+          .filter((r) => r.deleted === 0)
+          .toArray(),
       ]);
 
       await softDeleteRecords(localDb.vehicle_members, members, now);
       await softDeleteRecords(localDb.refills, refills, now);
       await softDeleteRecords(localDb.expenses, expenses, now);
       await softDeleteRecords(localDb.webhooks, webhooks, now);
+      await softDeleteRecords(localDb.reminders, reminders, now);
     }
   );
   void syncWithServer();
@@ -358,6 +407,64 @@ export async function saveExpense(
 
 export async function deleteExpense(id: string): Promise<void> {
   if (await deleteRecord(localDb.expenses, id)) void syncWithServer();
+}
+
+export interface SaveReminderInput {
+  vehicle_id: string;
+  title: string;
+  due_date?: string | null;
+  due_odometer?: number | null;
+  interval_months?: number | null;
+  interval_distance?: number | null;
+  notes?: string | null;
+  completed?: number;
+}
+
+export async function saveReminder(
+  input: SaveReminderInput,
+  existingId?: string
+): Promise<ReminderRecord> {
+  const record = await saveRecord(
+    localDb.reminders,
+    {
+      vehicle_id: input.vehicle_id,
+      title: input.title.trim(),
+      due_date: input.due_date || null,
+      due_odometer: input.due_odometer ?? null,
+      interval_months: input.interval_months ?? null,
+      interval_distance: input.interval_distance ?? null,
+      notes: input.notes?.trim() || null,
+      completed: input.completed ?? 0,
+    },
+    existingId
+  );
+  void syncWithServer();
+  return record;
+}
+
+export async function completeReminder(
+  reminder: ReminderRecord,
+  currentOdometer: number | null,
+  today?: string
+): Promise<ReminderRecord> {
+  const next = computeCompletedReminder(reminder, currentOdometer, today);
+  return saveReminder(
+    {
+      vehicle_id: reminder.vehicle_id,
+      title: reminder.title,
+      due_date: next.due_date,
+      due_odometer: next.due_odometer,
+      interval_months: reminder.interval_months ?? null,
+      interval_distance: reminder.interval_distance ?? null,
+      notes: reminder.notes ?? null,
+      completed: next.completed,
+    },
+    reminder.id
+  );
+}
+
+export async function deleteReminder(id: string): Promise<void> {
+  if (await deleteRecord(localDb.reminders, id)) void syncWithServer();
 }
 
 export interface ImportResult {
@@ -484,13 +591,15 @@ export async function importExpenses(
 export interface VehicleWithHistory extends VehicleRecord {
   refills: RefillRecord[];
   expenses: ExpenseRecord[];
+  reminders: ReminderRecord[];
 }
 
 export async function exportAllData(): Promise<VehicleWithHistory[]> {
-  const [vehicles, refills, expenses] = await Promise.all([
+  const [vehicles, refills, expenses, reminders] = await Promise.all([
     localDb.vehicles.where("deleted").equals(0).toArray(),
     localDb.refills.where("deleted").equals(0).toArray(),
     localDb.expenses.where("deleted").equals(0).toArray(),
+    localDb.reminders.where("deleted").equals(0).toArray(),
   ]);
 
   vehicles.sort((a, b) => a.name.localeCompare(b.name));
@@ -498,6 +607,7 @@ export async function exportAllData(): Promise<VehicleWithHistory[]> {
     (a, b) => b.odometer - a.odometer || b.date.localeCompare(a.date)
   );
   expenses.sort((a, b) => b.date.localeCompare(a.date));
+  reminders.sort((a, b) => a.title.localeCompare(b.title));
 
   const refillsByVehicle = new Map<string, RefillRecord[]>();
   for (const refill of refills) {
@@ -513,9 +623,17 @@ export async function exportAllData(): Promise<VehicleWithHistory[]> {
     expensesByVehicle.set(expense.vehicle_id, list);
   }
 
+  const remindersByVehicle = new Map<string, ReminderRecord[]>();
+  for (const reminder of reminders) {
+    const list = remindersByVehicle.get(reminder.vehicle_id) ?? [];
+    list.push(reminder);
+    remindersByVehicle.set(reminder.vehicle_id, list);
+  }
+
   return vehicles.map((vehicle) => ({
     ...vehicle,
     refills: refillsByVehicle.get(vehicle.id) ?? [],
     expenses: expensesByVehicle.get(vehicle.id) ?? [],
+    reminders: remindersByVehicle.get(vehicle.id) ?? [],
   }));
 }

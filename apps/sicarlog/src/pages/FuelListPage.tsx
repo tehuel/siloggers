@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
+import { filterByTimeFrame, type TimeFrame } from "@siloggers/core/timeframe";
 import {
   ConfirmModal,
   EmptyState,
   PageHeader,
   Pagination,
+  SummaryStrip,
+  TimeFrameFilter,
 } from "@siloggers/core/ui";
 import {
   deleteRefill,
@@ -14,7 +17,13 @@ import {
   type VehicleRecord,
 } from "../db.ts";
 import { t } from "../i18n/index.ts";
-import { getVehicleUnits, PAGE_SIZE } from "../types.ts";
+import { calcVehicleStats } from "../stats.ts";
+import {
+  formatCurrency,
+  formatNumber,
+  getVehicleUnits,
+  PAGE_SIZE,
+} from "../types.ts";
 import { FuelLogItem } from "../components/FuelLogItem.tsx";
 
 interface FuelListPageProps {
@@ -24,6 +33,7 @@ interface FuelListPageProps {
 
 export function FuelListPage({ vehicle, onToast }: FuelListPageProps) {
   const [page, setPage] = useState(1);
+  const [timeFrame, setTimeFrame] = useState<TimeFrame>("all");
   const [confirmTarget, setConfirmTarget] = useState<RefillRecord | null>(null);
   const fuelLogs = useLiveQuery(
     () => getVehicleRefills(vehicle.id),
@@ -37,10 +47,20 @@ export function FuelListPage({ vehicle, onToast }: FuelListPageProps) {
   );
   const units = getVehicleUnits(vehicle.consumption_unit);
 
-  const totalPages = Math.max(1, Math.ceil(fuelLogs.length / PAGE_SIZE));
+  const filteredLogs = useMemo(
+    () => filterByTimeFrame(fuelLogs, (l) => l.date, timeFrame),
+    [fuelLogs, timeFrame]
+  );
+
+  const stats = useMemo(
+    () => calcVehicleStats(filteredLogs, [], units.consumption),
+    [filteredLogs, units.consumption]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
-  const pagedLogs = fuelLogs.slice(start, start + PAGE_SIZE);
+  const pagedLogs = filteredLogs.slice(start, start + PAGE_SIZE);
 
   return (
     <section>
@@ -51,8 +71,48 @@ export function FuelListPage({ vehicle, onToast }: FuelListPageProps) {
         actionIcon="plus-lg"
       />
 
+      {fuelLogs.length > 0 && (
+        <div className="mb-3">
+          <TimeFrameFilter
+            value={timeFrame}
+            onChange={(next) => {
+              setTimeFrame(next);
+              setPage(1);
+            }}
+          />
+        </div>
+      )}
+
+      {filteredLogs.length > 0 && (
+        <SummaryStrip
+          items={[
+            {
+              label: t("avgConsumptionLabel", units.consumption),
+              value:
+                stats.avgConsumption !== null
+                  ? formatNumber(stats.avgConsumption, 1)
+                  : "—",
+            },
+            {
+              label: t("distanceTrackedLabel"),
+              value: `${formatNumber(stats.totalDistance)} ${units.distance}`,
+            },
+            {
+              label: t("totalVolumeLabel"),
+              value: `${formatNumber(stats.totalVolume)} ${units.volume}`,
+            },
+            {
+              label: t("totalFuelCostLabel"),
+              value: formatCurrency(stats.fuelCost),
+            },
+          ]}
+        />
+      )}
+
       {fuelLogs.length === 0 ? (
         <EmptyState description={t("noFuelLogs")} />
+      ) : filteredLogs.length === 0 ? (
+        <EmptyState description={t("noItemsInTimeFrame")} />
       ) : (
         <div className="card border-0 bg-body rounded-3 overflow-hidden">
           <div className="table-responsive">
@@ -86,7 +146,7 @@ export function FuelListPage({ vehicle, onToast }: FuelListPageProps) {
                   <FuelLogItem
                     key={log.id}
                     log={log}
-                    previousLog={fuelLogs[start + index + 1]}
+                    previousLog={filteredLogs[start + index + 1]}
                     vehicle={vehicle}
                     isShared={isShared}
                     onRemove={setConfirmTarget}
@@ -103,7 +163,9 @@ export function FuelListPage({ vehicle, onToast }: FuelListPageProps) {
         totalPages={totalPages}
         ariaLabel={t("fuelHeading")}
         countLabel={
-          fuelLogs.length > 0 ? t("fuelLogsCount", fuelLogs.length) : undefined
+          filteredLogs.length > 0
+            ? t("fuelLogsCount", filteredLogs.length)
+            : undefined
         }
         onPageChange={setPage}
       />

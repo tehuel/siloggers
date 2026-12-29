@@ -146,4 +146,27 @@ export function initSidaylogSchema(db: Database): void {
   if (trackCols.has("sort_order")) {
     db.exec("ALTER TABLE tracks DROP COLUMN sort_order");
   }
+
+  const legacyShares = db
+    .query<{ id: string; timezone: string }, []>(
+      "SELECT id, timezone FROM shares WHERE upper(timezone) LIKE 'UTC+%' OR upper(timezone) LIKE 'UTC-%'"
+    )
+    .all();
+  if (legacyShares.length > 0) {
+    const updateShareTz = db.query("UPDATE shares SET timezone = ? WHERE id = ?");
+    for (const share of legacyShares) {
+      const match = /^UTC([+-])(\d{1,2})(?::?(\d{2}))?$/i.exec(
+        share.timezone.trim()
+      );
+      if (!match) continue;
+      const hours = Number(match[2]);
+      const minutes = match[3] ? Number(match[3]) : 0;
+      if (hours > 14 || minutes >= 60) continue;
+      const normalized =
+        hours === 0 && minutes === 0
+          ? "UTC"
+          : `${match[1]}${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+      updateShareTz.run(normalized, share.id);
+    }
+  }
 }
