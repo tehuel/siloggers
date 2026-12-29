@@ -6,6 +6,8 @@ export const PAGES = [
   "add-fuel",
   "expenses",
   "add-expense",
+  "reminders",
+  "add-reminder",
   "stats",
   "vehicles",
   "add-vehicle",
@@ -161,6 +163,13 @@ export function parseRoute(hash: string = window.location.hash): HashRoute {
       return { page: "add-expense", editId: decodeURIComponent(second) };
     }
     return { page: "expenses" };
+  }
+  if (resource === "reminders") {
+    if (second === "new") return { page: "add-reminder" };
+    if (second && third === "edit") {
+      return { page: "add-reminder", editId: decodeURIComponent(second) };
+    }
+    return { page: "reminders" };
   }
   if (resource === "vehicles") {
     if (second === "new") return { page: "add-vehicle" };

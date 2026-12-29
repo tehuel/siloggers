@@ -1,5 +1,5 @@
 import "./theme.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
@@ -19,20 +19,25 @@ import {
   useToast,
 } from "@siloggers/core/ui";
 import {
+  completeReminder,
   deleteExpense,
   deleteRefill,
+  deleteReminder,
   deleteVehicle,
   exportAllData,
   localDb,
   saveExpense,
   saveRefill,
+  saveReminder,
   saveVehicle,
   syncTables,
   syncWithServer,
   type ExpenseRecord,
   type RefillRecord,
+  type ReminderRecord,
   type SaveExpenseInput,
   type SaveRefillInput,
+  type SaveReminderInput,
   type SaveVehicleInput,
   type VehicleRecord,
 } from "./db.ts";
@@ -42,19 +47,23 @@ import { useHashRoute } from "./hooks/useHashRoute.ts";
 import { t } from "./i18n/index.ts";
 import { AddExpensePage } from "./pages/AddExpensePage.tsx";
 import { AddFuelPage } from "./pages/AddFuelPage.tsx";
+import { AddReminderPage } from "./pages/AddReminderPage.tsx";
 import { AddVehiclePage } from "./pages/AddVehiclePage.tsx";
 import { AddWebhookPage } from "./pages/AddWebhookPage.tsx";
 import { ExpenseListPage } from "./pages/ExpenseListPage.tsx";
 import { FuelListPage } from "./pages/FuelListPage.tsx";
 import { ImportDataPage } from "./pages/ImportDataPage.tsx";
+import { ReminderListPage } from "./pages/ReminderListPage.tsx";
 import { StatsPage } from "./pages/StatsPage.tsx";
 import { VehicleIntegrationsPage } from "./pages/VehicleIntegrationsPage.tsx";
 import { VehicleListPage } from "./pages/VehicleListPage.tsx";
+import { getCurrentOdometer, isRecurringReminder } from "./reminders.ts";
 
 type ConfirmDeleteTarget =
   | { type: "vehicle"; vehicle: VehicleRecord }
   | { type: "refill"; refill: RefillRecord }
   | { type: "expense"; expense: ExpenseRecord }
+  | { type: "reminder"; reminder: ReminderRecord }
   | null;
 
 export function SicarlogApp() {
@@ -145,6 +154,24 @@ export function SicarlogApp() {
     [] as ExpenseRecord[]
   );
 
+  const reminders = useLiveQuery(
+    async () => {
+      if (!activeVehicleId) return [] as ReminderRecord[];
+      return localDb.reminders
+        .where("vehicle_id")
+        .equals(activeVehicleId)
+        .filter((r) => r.deleted === 0)
+        .toArray();
+    },
+    [activeVehicleId],
+    [] as ReminderRecord[]
+  );
+
+  const currentOdometer = useMemo(
+    () => getCurrentOdometer(fuelLogs, expenses),
+    [fuelLogs, expenses]
+  );
+
   const editingVehicle = editId
     ? vehicleList.find((v) => v.id === editId)
     : undefined;
@@ -153,6 +180,9 @@ export function SicarlogApp() {
     : undefined;
   const editingExpense = editId
     ? expenses.find((e) => e.id === editId)
+    : undefined;
+  const editingReminder = editId
+    ? reminders.find((r) => r.id === editId)
     : undefined;
 
   const handleSaveVehicle = async (input: SaveVehicleInput, id?: string) => {
@@ -174,6 +204,20 @@ export function SicarlogApp() {
     window.location.hash = "#/expenses";
   };
 
+  const handleSaveReminder = async (input: SaveReminderInput, id?: string) => {
+    await saveReminder(input, id);
+    showToast(t("reminderSavedToast"));
+    window.location.hash = "#/reminders";
+  };
+
+  const handleCompleteReminder = async (reminder: ReminderRecord) => {
+    const recurring = isRecurringReminder(reminder);
+    await completeReminder(reminder, currentOdometer);
+    showToast(
+      recurring ? t("reminderRescheduledToast") : t("reminderCompletedToast")
+    );
+  };
+
   const pageTitle = (() => {
     if (!user) return undefined;
     switch (page) {
@@ -189,6 +233,10 @@ export function SicarlogApp() {
         return t("expensesHeading");
       case "add-expense":
         return editId ? t("editExpenseTitle") : t("newExpenseTitle");
+      case "reminders":
+        return t("remindersHeading");
+      case "add-reminder":
+        return editId ? t("editReminderTitle") : t("newReminderTitle");
       case "vehicles":
         return t("vehiclesHeading");
       case "add-vehicle":
@@ -273,6 +321,32 @@ export function SicarlogApp() {
           />
         )}
 
+        {activeVehicle && page === "reminders" && (
+          <ReminderListPage
+            key={activeVehicle.id}
+            vehicle={activeVehicle}
+            reminders={reminders}
+            currentOdometer={currentOdometer}
+            isShared={isActiveVehicleShared}
+            onCompleteReminder={(reminder) =>
+              void handleCompleteReminder(reminder)
+            }
+            onRemoveReminder={(reminder) =>
+              setConfirmTarget({ type: "reminder", reminder })
+            }
+          />
+        )}
+
+        {activeVehicle && page === "add-reminder" && (
+          <AddReminderPage
+            key={editingReminder?.id ?? "new-reminder"}
+            vehicle={activeVehicle}
+            currentOdometer={currentOdometer}
+            initialReminder={editingReminder}
+            onSaveReminder={handleSaveReminder}
+          />
+        )}
+
         {(editingVehicle ?? activeVehicle) && page === "add-webhook" && (
           <AddWebhookPage
             vehicle={(editingVehicle ?? activeVehicle)!}
@@ -285,6 +359,11 @@ export function SicarlogApp() {
             vehicle={activeVehicle}
             fuelLogs={fuelLogs}
             expenses={expenses}
+            reminders={reminders}
+            currentOdometer={currentOdometer}
+            onCompleteReminder={(reminder) =>
+              void handleCompleteReminder(reminder)
+            }
           />
         )}
 
@@ -364,7 +443,9 @@ export function SicarlogApp() {
             ? t("confirmDeleteVehicle", confirmTarget.vehicle.name)
             : confirmTarget?.type === "refill"
               ? t("confirmDeleteRefill")
-              : t("confirmDeleteExpense")
+              : confirmTarget?.type === "reminder"
+                ? t("confirmDeleteReminder")
+                : t("confirmDeleteExpense")
         }
         onClose={() => setConfirmTarget(null)}
         onConfirm={async () => {
@@ -375,6 +456,9 @@ export function SicarlogApp() {
           } else if (confirmTarget.type === "refill") {
             await deleteRefill(confirmTarget.refill.id);
             showToast(t("refillDeletedToast"));
+          } else if (confirmTarget.type === "reminder") {
+            await deleteReminder(confirmTarget.reminder.id);
+            showToast(t("reminderDeletedToast"));
           } else {
             await deleteExpense(confirmTarget.expense.id);
             showToast(t("expenseDeletedToast"));
