@@ -1,6 +1,11 @@
-import { describe, expect, test } from "bun:test";
-import { render } from "@testing-library/react";
-import type { ExpenseRecord, RefillRecord, VehicleRecord } from "../db.ts";
+import { afterEach, describe, expect, test } from "bun:test";
+import { render, waitFor } from "@testing-library/react";
+import {
+  localDb,
+  type ExpenseRecord,
+  type RefillRecord,
+  type VehicleRecord,
+} from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { StatsPage } from "./StatsPage.tsx";
 
@@ -13,18 +18,20 @@ const vehicle: VehicleRecord = {
   synced: 1,
 };
 
+afterEach(async () => {
+  await Promise.all([localDb.refills.clear(), localDb.expenses.clear()]);
+});
+
 describe("StatsPage", () => {
   test("renders placeholder dash when there are no fuel logs", () => {
-    const { getByText } = render(
-      <StatsPage vehicle={vehicle} fuelLogs={[]} expenses={[]} />
-    );
+    const { getByText } = render(<StatsPage vehicle={vehicle} />);
 
     expect(getByText(t("avgConsumptionLabel", "L/100km"))).toBeDefined();
     expect(getByText("—")).toBeDefined();
     expect(getByText("0")).toBeDefined();
   });
 
-  test("computes and renders fuel and expense statistics", () => {
+  test("computes and renders fuel and expense statistics", async () => {
     const fuelLogs: RefillRecord[] = [
       {
         id: "r2",
@@ -66,12 +73,14 @@ describe("StatsPage", () => {
         synced: 1,
       },
     ];
+    await localDb.refills.bulkPut(fuelLogs);
+    await localDb.expenses.bulkPut(expenses);
 
-    const { getByText } = render(
-      <StatsPage vehicle={vehicle} fuelLogs={fuelLogs} expenses={expenses} />
-    );
+    const { getByText } = render(<StatsPage vehicle={vehicle} />);
 
-    expect(getByText("8")).toBeDefined();
+    await waitFor(() => {
+      expect(getByText("8")).toBeDefined();
+    });
     expect(getByText("500 km")).toBeDefined();
     expect(getByText("75 L")).toBeDefined();
     expect(getByText("1")).toBeDefined();

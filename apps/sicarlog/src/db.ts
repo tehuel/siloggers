@@ -109,6 +109,39 @@ export const syncTables = [
 
 export const syncWithServer = createSync(syncTables);
 
+export async function getVehicleRefills(
+  vehicleId: string
+): Promise<RefillRecord[]> {
+  const rows = await localDb.refills
+    .where("vehicle_id")
+    .equals(vehicleId)
+    .filter((r) => r.deleted === 0)
+    .toArray();
+  rows.sort((a, b) => b.odometer - a.odometer || b.date.localeCompare(a.date));
+  return rows;
+}
+
+export async function getVehicleExpenses(
+  vehicleId: string
+): Promise<ExpenseRecord[]> {
+  const rows = await localDb.expenses
+    .where("vehicle_id")
+    .equals(vehicleId)
+    .filter((e) => e.deleted === 0)
+    .toArray();
+  rows.sort((a, b) => b.date.localeCompare(a.date));
+  return rows;
+}
+
+export async function isVehicleShared(vehicleId: string): Promise<boolean> {
+  const count = await localDb.vehicle_members
+    .where("vehicle_id")
+    .equals(vehicleId)
+    .filter((m) => m.deleted === 0)
+    .count();
+  return count > 0;
+}
+
 export interface SaveVehicleInput {
   name: string;
   consumption_unit?: ConsumptionUnit;

@@ -1,7 +1,13 @@
 import React, { useRef, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { toLocalDatetimeInputValue } from "@siloggers/core/sync";
 import { FormActions, Icon, ResourceBreadcrumb } from "@siloggers/core/ui";
-import type { RefillRecord, SaveRefillInput, VehicleRecord } from "../db.ts";
+import {
+  localDb,
+  saveRefill,
+  type RefillRecord,
+  type VehicleRecord,
+} from "../db.ts";
 import { t } from "../i18n/index.ts";
 import {
   FUEL_TYPES,
@@ -14,15 +20,42 @@ type PricingField = "volume" | "pricePerUnit" | "totalCost";
 
 interface AddFuelPageProps {
   vehicle: VehicleRecord;
-  initialLog?: RefillRecord;
-  onSaveRefill: (input: SaveRefillInput, id?: string) => Promise<void>;
+  editId?: string;
+  onToast: (message: string) => void;
 }
 
-export function AddFuelPage({
-  vehicle,
-  initialLog,
-  onSaveRefill,
-}: AddFuelPageProps) {
+export function AddFuelPage({ vehicle, editId, onToast }: AddFuelPageProps) {
+  const initialLog = useLiveQuery(
+    async () => {
+      if (!editId) return null;
+      const found = await localDb.refills.get(editId);
+      return found && found.deleted === 0 && found.vehicle_id === vehicle.id
+        ? found
+        : null;
+    },
+    [editId, vehicle.id],
+    undefined
+  );
+
+  if (editId && initialLog === undefined) return null;
+
+  return (
+    <AddFuelForm
+      key={initialLog?.id ?? "new-fuel"}
+      vehicle={vehicle}
+      initialLog={initialLog ?? undefined}
+      onToast={onToast}
+    />
+  );
+}
+
+interface AddFuelFormProps {
+  vehicle: VehicleRecord;
+  initialLog?: RefillRecord;
+  onToast: (message: string) => void;
+}
+
+function AddFuelForm({ vehicle, initialLog, onToast }: AddFuelFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [showOptional, setShowOptional] = useState(() =>
     Boolean(
@@ -152,7 +185,7 @@ export function AddFuelPage({
 
     setSubmitting(true);
     try {
-      await onSaveRefill(
+      await saveRefill(
         {
           vehicle_id: vehicle.id,
           date: isoDate,
@@ -169,6 +202,8 @@ export function AddFuelPage({
         },
         initialLog?.id
       );
+      onToast(t("refillSavedToast"));
+      window.location.hash = "#/fuel";
     } finally {
       setSubmitting(false);
     }

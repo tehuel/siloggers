@@ -5,7 +5,7 @@ import {
   PageHeader,
   ResourceBreadcrumb,
 } from "@siloggers/core/ui";
-import type { SaveVehicleInput, VehicleRecord } from "../db.ts";
+import { saveVehicle, type VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import {
   CONSUMPTION_UNITS,
@@ -15,12 +15,14 @@ import {
 
 interface AddVehiclePageProps {
   initialVehicle?: VehicleRecord;
-  onSaveVehicle: (input: SaveVehicleInput, id?: string) => Promise<void>;
+  onSelectVehicle: (id: string) => void;
+  onToast: (message: string) => void;
 }
 
 export function AddVehiclePage({
   initialVehicle,
-  onSaveVehicle,
+  onSelectVehicle,
+  onToast,
 }: AddVehiclePageProps) {
   const [submitting, setSubmitting] = useState(false);
   const [color, setColor] = useState<string | null>(
@@ -39,7 +41,7 @@ export function AddVehiclePage({
 
     setSubmitting(true);
     try {
-      await onSaveVehicle(
+      const saved = await saveVehicle(
         {
           name,
           color,
@@ -52,6 +54,9 @@ export function AddVehiclePage({
         },
         initialVehicle?.id
       );
+      onSelectVehicle(saved.id);
+      onToast(t("vehicleSavedToast"));
+      window.location.hash = initialVehicle ? "#/vehicles" : "#/";
     } finally {
       setSubmitting(false);
     }

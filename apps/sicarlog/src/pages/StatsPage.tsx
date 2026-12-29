@@ -1,6 +1,13 @@
 import { useMemo } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { Icon } from "@siloggers/core/ui";
-import type { ExpenseRecord, RefillRecord, VehicleRecord } from "../db.ts";
+import {
+  getVehicleExpenses,
+  getVehicleRefills,
+  type ExpenseRecord,
+  type RefillRecord,
+  type VehicleRecord,
+} from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { calcVehicleStats } from "../stats.ts";
 import {
@@ -12,11 +19,20 @@ import { StatCard } from "../components/StatCard.tsx";
 
 interface StatsPageProps {
   vehicle: VehicleRecord;
-  fuelLogs: readonly RefillRecord[];
-  expenses: readonly ExpenseRecord[];
 }
 
-export function StatsPage({ vehicle, fuelLogs, expenses }: StatsPageProps) {
+export function StatsPage({ vehicle }: StatsPageProps) {
+  const fuelLogs = useLiveQuery(
+    () => getVehicleRefills(vehicle.id),
+    [vehicle.id],
+    [] as RefillRecord[]
+  );
+  const expenses = useLiveQuery(
+    () => getVehicleExpenses(vehicle.id),
+    [vehicle.id],
+    [] as ExpenseRecord[]
+  );
+
   const units = getVehicleUnits(vehicle.consumption_unit);
   const stats = useMemo(
     () => calcVehicleStats(fuelLogs, expenses, units.consumption),

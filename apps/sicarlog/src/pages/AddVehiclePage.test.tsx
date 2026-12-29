@@ -1,18 +1,23 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { COLOR_PALETTE } from "@siloggers/core/ui";
 import { commonT } from "@siloggers/core/i18n";
-import type { SaveVehicleInput, VehicleRecord } from "../db.ts";
+import { localDb, type VehicleRecord } from "../db.ts";
+import { t } from "../i18n/index.ts";
 import { AddVehiclePage } from "./AddVehiclePage.tsx";
+
+afterEach(async () => {
+  await localDb.vehicles.clear();
+});
 
 describe("AddVehiclePage", () => {
   test("creates a vehicle with selected consumption unit and color", async () => {
-    const saved: Array<{ input: SaveVehicleInput; id?: string }> = [];
+    const selected: string[] = [];
+    const toasts: string[] = [];
     const { container, getByLabelText, getByRole } = render(
       <AddVehiclePage
-        onSaveVehicle={async (input, id) => {
-          saved.push({ input, id });
-        }}
+        onSelectVehicle={(id) => selected.push(id)}
+        onToast={(m) => toasts.push(m)}
       />
     );
 
@@ -28,21 +33,23 @@ describe("AddVehiclePage", () => {
     fireEvent.click(getByLabelText(commonT(COLOR_PALETTE[0]!.labelKey)));
     fireEvent.submit(container.querySelector("form")!);
 
-    await waitFor(() => {
-      expect(saved).toHaveLength(1);
-    });
-    expect(saved[0]).toEqual({
-      input: {
+    await waitFor(async () => {
+      const vehicles = await localDb.vehicles.toArray();
+      expect(vehicles).toHaveLength(1);
+      expect(vehicles[0]).toMatchObject({
         name: "Corolla",
         color: COLOR_PALETTE[0]!.value,
         consumption_unit: "km/L",
-      },
-      id: undefined,
+      });
+      expect(selected).toEqual([vehicles[0]!.id]);
     });
+    expect(toasts).toEqual([t("vehicleSavedToast")]);
+    expect(window.location.hash).toBe("#/");
   });
 
   test("edits an existing vehicle without changing consumption_unit", async () => {
-    const saved: Array<{ input: SaveVehicleInput; id?: string }> = [];
+    const selected: string[] = [];
+    const toasts: string[] = [];
     const initial: VehicleRecord = {
       id: "v1",
       name: "Old Name",
@@ -52,13 +59,13 @@ describe("AddVehiclePage", () => {
       deleted: 0,
       synced: 1,
     };
+    await localDb.vehicles.put(initial);
 
     const { container, getByRole } = render(
       <AddVehiclePage
         initialVehicle={initial}
-        onSaveVehicle={async (input, id) => {
-          saved.push({ input, id });
-        }}
+        onSelectVehicle={(id) => selected.push(id)}
+        onToast={(m) => toasts.push(m)}
       />
     );
 
@@ -71,12 +78,17 @@ describe("AddVehiclePage", () => {
     fireEvent.change(nameInput, { target: { value: "New Name" } });
     fireEvent.submit(container.querySelector("form")!);
 
-    await waitFor(() => {
-      expect(saved).toHaveLength(1);
+    await waitFor(async () => {
+      const updated = await localDb.vehicles.get("v1");
+      expect(updated).toMatchObject({
+        name: "New Name",
+        consumption_unit: "MPG",
+        color: "#0d6efd",
+        synced: 0,
+      });
     });
-    expect(saved[0]).toEqual({
-      input: { name: "New Name", color: "#0d6efd" },
-      id: "v1",
-    });
+    expect(selected).toEqual(["v1"]);
+    expect(toasts).toEqual([t("vehicleSavedToast")]);
+    expect(window.location.hash).toBe("#/vehicles");
   });
 });

@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
-import type { ExpenseRecord, SaveExpenseInput, VehicleRecord } from "../db.ts";
+import { localDb, type ExpenseRecord, type VehicleRecord } from "../db.ts";
+import { t } from "../i18n/index.ts";
 import { AddExpensePage } from "./AddExpensePage.tsx";
 
 const vehicle: VehicleRecord = {
@@ -12,16 +13,15 @@ const vehicle: VehicleRecord = {
   synced: 1,
 };
 
+afterEach(async () => {
+  await localDb.expenses.clear();
+});
+
 describe("AddExpensePage", () => {
   test("submits a new expense and ignores invalid amounts", async () => {
-    const saved: Array<{ input: SaveExpenseInput; id?: string }> = [];
+    const toasts: string[] = [];
     const { container } = render(
-      <AddExpensePage
-        vehicle={vehicle}
-        onSaveExpense={async (input, id) => {
-          saved.push({ input, id });
-        }}
-      />
+      <AddExpensePage vehicle={vehicle} onToast={(m) => toasts.push(m)} />
     );
 
     const form = container.querySelector("form")!;
@@ -35,7 +35,7 @@ describe("AddExpensePage", () => {
     fireEvent.change(desc, { target: { value: "Service" } });
     fireEvent.change(amount, { target: { value: "0" } });
     fireEvent.submit(form);
-    expect(saved).toHaveLength(0);
+    expect(await localDb.expenses.count()).toBe(0);
 
     // Valid expense
     fireEvent.change(amount, { target: { value: "35000" } });
@@ -44,24 +44,24 @@ describe("AddExpensePage", () => {
     fireEvent.change(odometer, { target: { value: "51000" } });
     fireEvent.submit(form);
 
-    await waitFor(() => {
-      expect(saved).toHaveLength(1);
-    });
-    expect(saved[0]).toEqual({
-      input: {
+    await waitFor(async () => {
+      const expenses = await localDb.expenses.toArray();
+      expect(expenses).toHaveLength(1);
+      expect(expenses[0]).toMatchObject({
         vehicle_id: "v1",
         date: "2026-04-01",
         category: "repair",
         amount: 35000,
         odometer: 51000,
         description: "Service",
-      },
-      id: undefined,
+      });
     });
+    expect(toasts).toEqual([t("expenseSavedToast")]);
+    expect(window.location.hash).toBe("#/expenses");
   });
 
-  test("prefills fields in edit mode and passes initial expense id", async () => {
-    const saved: Array<{ input: SaveExpenseInput; id?: string }> = [];
+  test("prefills fields in edit mode and updates the existing record", async () => {
+    const toasts: string[] = [];
     const initial: ExpenseRecord = {
       id: "e1",
       vehicle_id: "v1",
@@ -73,24 +73,29 @@ describe("AddExpensePage", () => {
       deleted: 0,
       synced: 1,
     };
+    await localDb.expenses.put(initial);
 
     const { container } = render(
       <AddExpensePage
         vehicle={vehicle}
-        initialExpense={initial}
-        onSaveExpense={async (input, id) => {
-          saved.push({ input, id });
-        }}
+        editId="e1"
+        onToast={(m) => toasts.push(m)}
       />
     );
 
+    await waitFor(() => {
+      expect(container.querySelector("form")).not.toBeNull();
+    });
+
     fireEvent.submit(container.querySelector("form")!);
 
-    await waitFor(() => {
-      expect(saved).toHaveLength(1);
+    await waitFor(async () => {
+      const updated = await localDb.expenses.get("e1");
+      expect(updated?.odometer).toBeNull();
+      expect(updated?.category).toBe("insurance");
+      expect(updated?.synced).toBe(0);
+      expect(toasts).toEqual([t("expenseSavedToast")]);
     });
-    expect(saved[0]?.id).toBe("e1");
-    expect(saved[0]?.input.odometer).toBeNull();
-    expect(saved[0]?.input.category).toBe("insurance");
+    expect(window.location.hash).toBe("#/expenses");
   });
 });

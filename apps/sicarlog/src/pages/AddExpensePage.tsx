@@ -1,9 +1,11 @@
 import React, { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { FormActions, ResourceBreadcrumb } from "@siloggers/core/ui";
-import type {
-  ExpenseRecord,
-  SaveExpenseInput,
-  VehicleRecord,
+import {
+  localDb,
+  saveExpense,
+  type ExpenseRecord,
+  type VehicleRecord,
 } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import {
@@ -16,15 +18,50 @@ import {
 
 interface AddExpensePageProps {
   vehicle: VehicleRecord;
-  initialExpense?: ExpenseRecord;
-  onSaveExpense: (input: SaveExpenseInput, id?: string) => Promise<void>;
+  editId?: string;
+  onToast: (message: string) => void;
 }
 
 export function AddExpensePage({
   vehicle,
-  initialExpense,
-  onSaveExpense,
+  editId,
+  onToast,
 }: AddExpensePageProps) {
+  const initialExpense = useLiveQuery(
+    async () => {
+      if (!editId) return null;
+      const found = await localDb.expenses.get(editId);
+      return found && found.deleted === 0 && found.vehicle_id === vehicle.id
+        ? found
+        : null;
+    },
+    [editId, vehicle.id],
+    undefined
+  );
+
+  if (editId && initialExpense === undefined) return null;
+
+  return (
+    <AddExpenseForm
+      key={initialExpense?.id ?? "new-expense"}
+      vehicle={vehicle}
+      initialExpense={initialExpense ?? undefined}
+      onToast={onToast}
+    />
+  );
+}
+
+interface AddExpenseFormProps {
+  vehicle: VehicleRecord;
+  initialExpense?: ExpenseRecord;
+  onToast: (message: string) => void;
+}
+
+function AddExpenseForm({
+  vehicle,
+  initialExpense,
+  onToast,
+}: AddExpenseFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const units = getVehicleUnits(vehicle.consumption_unit);
 
@@ -40,7 +77,7 @@ export function AddExpensePage({
 
     setSubmitting(true);
     try {
-      await onSaveExpense(
+      await saveExpense(
         {
           vehicle_id: vehicle.id,
           date: String(fd.get("date") || "") || todayISO(),
@@ -52,6 +89,8 @@ export function AddExpensePage({
         },
         initialExpense?.id
       );
+      onToast(t("expenseSavedToast"));
+      window.location.hash = "#/expenses";
     } finally {
       setSubmitting(false);
     }

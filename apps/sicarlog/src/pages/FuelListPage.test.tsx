@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
-import { fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, test } from "bun:test";
+import { fireEvent, render, waitFor, within } from "@testing-library/react";
 import { commonT } from "@siloggers/core/i18n";
-import type { RefillRecord, VehicleRecord } from "../db.ts";
+import { localDb, type RefillRecord, type VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { FuelListPage } from "./FuelListPage.tsx";
 
@@ -31,33 +31,46 @@ function makeLog(i: number): RefillRecord {
   };
 }
 
+afterEach(async () => {
+  await Promise.all([localDb.refills.clear(), localDb.vehicle_members.clear()]);
+});
+
 describe("FuelListPage", () => {
   test("renders empty state when there are no logs", () => {
     const { getByText } = render(
-      <FuelListPage vehicle={vehicle} fuelLogs={[]} onRemoveRefill={() => {}} />
+      <FuelListPage vehicle={vehicle} onToast={() => {}} />
     );
     expect(getByText(t("noFuelLogs"))).toBeDefined();
   });
 
-  test("paginates logs and forwards remove callback", () => {
+  test("paginates logs and soft-deletes after confirmation", async () => {
     const logs = Array.from({ length: 12 }, (_, i) => makeLog(12 - i));
-    const removed: RefillRecord[] = [];
+    await localDb.refills.bulkPut(logs);
+    const toasts: string[] = [];
 
-    const { getByText, queryByText, getAllByLabelText } = render(
-      <FuelListPage
-        vehicle={vehicle}
-        fuelLogs={logs}
-        onRemoveRefill={(l) => removed.push(l)}
-      />
+    const { getByText, queryByText, getAllByLabelText, getByRole } = render(
+      <FuelListPage vehicle={vehicle} onToast={(m) => toasts.push(m)} />
     );
 
-    expect(getByText("Station 12")).toBeDefined();
+    await waitFor(() => {
+      expect(getByText("Station 12")).toBeDefined();
+    });
     expect(queryByText("Station 1")).toBeNull();
 
     fireEvent.click(getByText(commonT("nextPage")));
     expect(getByText("Station 1")).toBeDefined();
 
     fireEvent.click(getAllByLabelText(t("deleteAction"))[0]!);
-    expect(removed).toHaveLength(1);
+    fireEvent.click(
+      within(getByRole("dialog")).getByRole("button", {
+        name: commonT("deleteAction"),
+      })
+    );
+
+    await waitFor(async () => {
+      const deleted = await localDb.refills.get("r-2");
+      expect(deleted?.deleted).toBe(1);
+    });
+    expect(toasts).toEqual([t("refillDeletedToast")]);
   });
 });

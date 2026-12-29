@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
-import type { RefillRecord, SaveRefillInput, VehicleRecord } from "../db.ts";
+import { localDb, type RefillRecord, type VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { AddFuelPage } from "./AddFuelPage.tsx";
 
@@ -15,17 +15,18 @@ const vehicle: VehicleRecord = {
 
 const originalGeolocation = navigator.geolocation;
 
-afterEach(() => {
+afterEach(async () => {
   Object.defineProperty(navigator, "geolocation", {
     configurable: true,
     value: originalGeolocation,
   });
+  await localDb.refills.clear();
 });
 
 describe("AddFuelPage", () => {
   test("auto-calculates third pricing field from the two most recently edited fields", () => {
     const { container } = render(
-      <AddFuelPage vehicle={vehicle} onSaveRefill={async () => {}} />
+      <AddFuelPage vehicle={vehicle} onToast={() => {}} />
     );
 
     const volume = container.querySelector('input[name="volume"]') as HTMLInputElement;
@@ -47,7 +48,7 @@ describe("AddFuelPage", () => {
   });
 
   test("handles geolocation success, error, clear, and submits full refill payload", async () => {
-    const saved: Array<{ input: SaveRefillInput; id?: string }> = [];
+    const toasts: string[] = [];
     let shouldFail = false;
 
     Object.defineProperty(navigator, "geolocation", {
@@ -64,12 +65,7 @@ describe("AddFuelPage", () => {
     });
 
     const { container, getByText, getByLabelText } = render(
-      <AddFuelPage
-        vehicle={vehicle}
-        onSaveRefill={async (input, id) => {
-          saved.push({ input, id });
-        }}
-      />
+      <AddFuelPage vehicle={vehicle} onToast={(m) => toasts.push(m)} />
     );
 
     // Toggle optional details
@@ -105,30 +101,33 @@ describe("AddFuelPage", () => {
     });
     // Partial coordinates (missing longitude) should not submit
     fireEvent.submit(container.querySelector("form")!);
-    expect(saved).toHaveLength(0);
+    expect(await localDb.refills.count()).toBe(0);
 
     fireEvent.change(getByLabelText(t("longitudeLabel")), {
       target: { value: "-58.38" },
     });
     fireEvent.submit(container.querySelector("form")!);
 
-    await waitFor(() => {
-      expect(saved).toHaveLength(1);
+    await waitFor(async () => {
+      const refills = await localDb.refills.toArray();
+      expect(refills).toHaveLength(1);
+      expect(refills[0]).toMatchObject({
+        vehicle_id: "v1",
+        odometer: 45200,
+        volume: 40,
+        total_cost: 60000,
+        full_tank: 1,
+        missed: 0,
+        latitude: -34.6,
+        longitude: -58.38,
+      });
     });
-    expect(saved[0]?.input).toMatchObject({
-      vehicle_id: "v1",
-      odometer: 45200,
-      volume: 40,
-      total_cost: 60000,
-      full_tank: true,
-      missed: false,
-      latitude: -34.6,
-      longitude: -58.38,
-    });
+    expect(toasts).toEqual([t("refillSavedToast")]);
+    expect(window.location.hash).toBe("#/fuel");
   });
 
-  test("prefills fields in edit mode and passes initialLog id", async () => {
-    const saved: Array<{ input: SaveRefillInput; id?: string }> = [];
+  test("prefills fields in edit mode and updates the existing record", async () => {
+    const toasts: string[] = [];
     const initialLog: RefillRecord = {
       id: "r1",
       vehicle_id: "v1",
@@ -143,28 +142,32 @@ describe("AddFuelPage", () => {
       deleted: 0,
       synced: 1,
     };
+    await localDb.refills.put(initialLog);
 
     const { container } = render(
       <AddFuelPage
         vehicle={vehicle}
-        initialLog={initialLog}
-        onSaveRefill={async (input, id) => {
-          saved.push({ input, id });
-        }}
+        editId="r1"
+        onToast={(m) => toasts.push(m)}
       />
     );
 
+    await waitFor(() => {
+      expect(container.querySelector("form")).not.toBeNull();
+    });
     expect((container.querySelector('input[name="pricePerUnit"]') as HTMLInputElement).value).toBe(
       "1500.00"
     );
     fireEvent.submit(container.querySelector("form")!);
 
-    await waitFor(() => {
-      expect(saved).toHaveLength(1);
+    await waitFor(async () => {
+      const updated = await localDb.refills.get("r1");
+      expect(updated?.full_tank).toBe(0);
+      expect(updated?.missed).toBe(1);
+      expect(updated?.station).toBe("Shell");
+      expect(updated?.synced).toBe(0);
+      expect(toasts).toEqual([t("refillSavedToast")]);
     });
-    expect(saved[0]?.id).toBe("r1");
-    expect(saved[0]?.input.full_tank).toBe(false);
-    expect(saved[0]?.input.missed).toBe(true);
-    expect(saved[0]?.input.station).toBe("Shell");
+    expect(window.location.hash).toBe("#/fuel");
   });
 });
