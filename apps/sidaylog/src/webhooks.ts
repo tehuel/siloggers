@@ -1,4 +1,5 @@
 import type { Database } from "bun:sqlite";
+import { isValid, parseISO } from "date-fns";
 import type { Hono } from "hono";
 import { createWebhookRouter } from "@siloggers/core";
 
@@ -16,9 +17,8 @@ function resolveTimestamp(raw: unknown, now: number): string | null {
     return new Date(now).toISOString();
   }
   if (typeof raw !== "string") return null;
-  const parsed = Date.parse(raw);
-  if (Number.isNaN(parsed)) return null;
-  return new Date(parsed).toISOString();
+  const parsed = parseISO(raw);
+  return isValid(parsed) ? parsed.toISOString() : null;
 }
 
 export function createSidaylogWebhookRouter(db: Database): Hono {
