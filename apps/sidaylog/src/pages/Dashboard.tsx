@@ -146,15 +146,9 @@ export function Dashboard({
           <EmptyState
             title={t("noTracksTitle")}
             description={t("noTracksBody")}
-            action={
-              <a
-                href="#/tracks/new"
-                className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
-              >
-                <Icon name="plus-lg" />
-                <span>{t("newTrack")}</span>
-              </a>
-            }
+            actionHref="#/tracks/new"
+            actionLabel={t("newTrack")}
+            actionIcon="plus-lg"
           />
         ) : null
       ) : filteredTracks.length === 0 ? (

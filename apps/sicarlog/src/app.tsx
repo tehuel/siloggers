@@ -185,15 +185,9 @@ export function SicarlogApp() {
         <EmptyState
           title={t("noVehiclesTitle")}
           description={t("noVehiclesBody")}
-          action={
-            <a
-              href="#/vehicles/new"
-              className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
-            >
-              <Icon name="plus-lg" />
-              <span>{t("addVehicleAction")}</span>
-            </a>
-          }
+          actionHref="#/vehicles/new"
+          actionLabel={t("addVehicleAction")}
+          actionIcon="plus-lg"
         />
       ) : null;
     }
