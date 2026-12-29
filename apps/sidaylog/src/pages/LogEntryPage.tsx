@@ -1,6 +1,6 @@
 import React, { useState } from "react";
+import { format, isValid as isValidDate, parseISO } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
-import { toLocalDatetimeInputValue } from "@siloggers/core/sync";
 import { EmptyState, FormActions, ResourceBreadcrumb } from "@siloggers/core/ui";
 import { createEntry, localDb } from "../db.ts";
 import { t } from "../i18n/index.ts";
@@ -22,7 +22,9 @@ export function LogEntryPage({ trackId, onToast }: LogEntryPageProps) {
 
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
-  const [timestamp, setTimestamp] = useState(() => toLocalDatetimeInputValue());
+  const [timestamp, setTimestamp] = useState(() =>
+    format(new Date(), "yyyy-MM-dd'T'HH:mm")
+  );
   const [submitting, setSubmitting] = useState(false);
 
   if (track === undefined) return null;
@@ -54,10 +56,10 @@ export function LogEntryPage({ trackId, onToast }: LogEntryPageProps) {
     e.preventDefault();
     if (!isValid || submitting) return;
 
-    const date = new Date(timestamp);
-    const isoTimestamp = Number.isNaN(date.getTime())
-      ? new Date().toISOString()
-      : date.toISOString();
+    const date = parseISO(timestamp);
+    const isoTimestamp = isValidDate(date)
+      ? date.toISOString()
+      : new Date().toISOString();
 
     setSubmitting(true);
     try {

@@ -1,8 +1,15 @@
-import { useState } from "react";
-import { EmptyState, PageHeader, Pagination } from "@siloggers/core/ui";
+import { useMemo, useState } from "react";
+import { filterByTimeFrame, type TimeFrame } from "@siloggers/core/timeframe";
+import {
+  EmptyState,
+  PageHeader,
+  Pagination,
+  SummaryStrip,
+  TimeFrameFilter,
+} from "@siloggers/core/ui";
 import type { ExpenseRecord, VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
-import { getVehicleUnits, PAGE_SIZE } from "../types.ts";
+import { formatCurrency, getVehicleUnits, PAGE_SIZE } from "../types.ts";
 import { ExpenseItem } from "../components/ExpenseItem.tsx";
 
 interface ExpenseListPageProps {
@@ -19,12 +26,29 @@ export function ExpenseListPage({
   onRemoveExpense,
 }: ExpenseListPageProps) {
   const [page, setPage] = useState(1);
+  const [timeFrame, setTimeFrame] = useState<TimeFrame>("all");
   const units = getVehicleUnits(vehicle.consumption_unit);
 
-  const totalPages = Math.max(1, Math.ceil(expenses.length / PAGE_SIZE));
+  const filteredExpenses = useMemo(
+    () => filterByTimeFrame(expenses, (e) => e.date, timeFrame),
+    [expenses, timeFrame]
+  );
+
+  const { total, average } = useMemo(() => {
+    const sum = filteredExpenses.reduce((acc, e) => acc + e.amount, 0);
+    return {
+      total: sum,
+      average: filteredExpenses.length > 0 ? sum / filteredExpenses.length : 0,
+    };
+  }, [filteredExpenses]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredExpenses.length / PAGE_SIZE)
+  );
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * PAGE_SIZE;
-  const pagedExpenses = expenses.slice(start, start + PAGE_SIZE);
+  const pagedExpenses = filteredExpenses.slice(start, start + PAGE_SIZE);
 
   return (
     <section>
@@ -35,8 +59,31 @@ export function ExpenseListPage({
         actionIcon="plus-lg"
       />
 
+      {expenses.length > 0 && (
+        <div className="mb-3">
+          <TimeFrameFilter
+            value={timeFrame}
+            onChange={(next) => {
+              setTimeFrame(next);
+              setPage(1);
+            }}
+          />
+        </div>
+      )}
+
+      {filteredExpenses.length > 0 && (
+        <SummaryStrip
+          items={[
+            { label: t("summaryTotalLabel"), value: formatCurrency(total) },
+            { label: t("summaryAverageLabel"), value: formatCurrency(average) },
+          ]}
+        />
+      )}
+
       {expenses.length === 0 ? (
         <EmptyState description={t("noExpenses")} />
+      ) : filteredExpenses.length === 0 ? (
+        <EmptyState description={t("noItemsInTimeFrame")} />
       ) : (
         <div className="card border-0 bg-body rounded-3 overflow-hidden">
           <div className="table-responsive">
@@ -85,7 +132,9 @@ export function ExpenseListPage({
         totalPages={totalPages}
         ariaLabel={t("expensesHeading")}
         countLabel={
-          expenses.length > 0 ? t("expensesCount", expenses.length) : undefined
+          filteredExpenses.length > 0
+            ? t("expensesCount", filteredExpenses.length)
+            : undefined
         }
         onPageChange={setPage}
       />

@@ -1,4 +1,5 @@
 import type { Database } from "bun:sqlite";
+import { format, isValid, parseISO, subDays } from "date-fns";
 import { Hono } from "hono";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -6,8 +7,8 @@ import {
   RANGE_DAYS,
   buildChartSeries,
   buildDateWindow,
-  createDateKeyFormatter,
   roundChartTotal,
+  toZonedDate,
 } from "./charts/aggregate.ts";
 import {
   CHART_SVG_COMPONENTS,
@@ -133,9 +134,7 @@ export function createSidaylogPublicRouter(
       const mode = resolveShareChartMode(share, range);
       const isMonthly = range === "12m" && mode !== "grid";
       const lookbackDays = isMonthly ? days + 33 : days + 2;
-      const sinceIso = new Date(
-        now.getTime() - lookbackDays * 86_400_000
-      ).toISOString();
+      const sinceIso = subDays(now, lookbackDays).toISOString();
       const entries = findEntries.all(share.track_id, share.user_id, sinceIso);
       const series = buildChartSeries(
         entries,
@@ -154,23 +153,22 @@ export function createSidaylogPublicRouter(
       });
     }
 
-    const formatDateKey = createDateKeyFormatter(share.timezone);
-    const todayKey = formatDateKey(now);
-    const dateKeys = buildDateWindow(todayKey, days);
+    const zonedNow = toZonedDate(now, share.timezone);
+    const dateKeys = buildDateWindow(zonedNow, days).map((d) =>
+      format(d, "yyyy-MM-dd")
+    );
 
     const buckets = new Map<string, { count: number; total: number }>(
       dateKeys.map((date) => [date, { count: 0, total: 0 }])
     );
 
-    const sinceIso = new Date(
-      now.getTime() - (days + 2) * 86_400_000
-    ).toISOString();
+    const sinceIso = subDays(now, days + 2).toISOString();
     const entries = findEntries.all(share.track_id, share.user_id, sinceIso);
 
     for (const entry of entries) {
-      const parsed = new Date(entry.timestamp);
-      if (Number.isNaN(parsed.getTime())) continue;
-      const key = formatDateKey(parsed);
+      const parsed = parseISO(entry.timestamp);
+      if (!isValid(parsed)) continue;
+      const key = format(toZonedDate(parsed, share.timezone), "yyyy-MM-dd");
       const bucket = buckets.get(key);
       if (!bucket) continue;
 

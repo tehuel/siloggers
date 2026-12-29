@@ -60,6 +60,21 @@ export const SICARLOG_SYNC_TABLES: readonly SyncTable[] = [
     ],
     parent: { column: "vehicle_id", table: "vehicles" },
   },
+  {
+    table: "reminders",
+    columns: [
+      "id",
+      "vehicle_id",
+      "title",
+      "due_date",
+      "due_odometer",
+      "interval_months",
+      "interval_distance",
+      "notes",
+      "completed",
+    ],
+    parent: { column: "vehicle_id", table: "vehicles" },
+  },
 ];
 
 export function initSicarlogSchema(db: Database): void {
@@ -129,6 +144,21 @@ export function initSicarlogSchema(db: Database): void {
       deleted INTEGER NOT NULL DEFAULT 0
     );
 
+    CREATE TABLE IF NOT EXISTS reminders (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      vehicle_id TEXT NOT NULL REFERENCES vehicles(id),
+      title TEXT NOT NULL,
+      due_date TEXT,
+      due_odometer REAL,
+      interval_months INTEGER,
+      interval_distance REAL,
+      notes TEXT,
+      completed INTEGER NOT NULL DEFAULT 0,
+      updated_at INTEGER NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0
+    );
+
     CREATE INDEX IF NOT EXISTS idx_vehicles_user_updated ON vehicles(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_vehicle_members_vehicle ON vehicle_members(vehicle_id, deleted);
     CREATE INDEX IF NOT EXISTS idx_vehicle_members_member ON vehicle_members(member_id, deleted);
@@ -138,6 +168,8 @@ export function initSicarlogSchema(db: Database): void {
     CREATE INDEX IF NOT EXISTS idx_expenses_user_updated ON expenses(user_id, updated_at);
     CREATE INDEX IF NOT EXISTS idx_webhooks_token ON webhooks(token);
     CREATE INDEX IF NOT EXISTS idx_webhooks_user_updated ON webhooks(user_id, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_reminders_vehicle ON reminders(vehicle_id, deleted);
+    CREATE INDEX IF NOT EXISTS idx_reminders_user_updated ON reminders(user_id, updated_at);
   `);
 
   const refillCols = new Set(

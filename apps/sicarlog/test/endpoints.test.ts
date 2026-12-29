@@ -50,6 +50,7 @@ describe("sicarlog HTTP endpoints", () => {
     expect(Object.keys(syncBody.tables).sort()).toEqual([
       "expenses",
       "refills",
+      "reminders",
       "vehicle_members",
       "vehicles",
       "webhooks",
