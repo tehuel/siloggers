@@ -255,4 +255,33 @@ describe("sidaylog schema & sync", () => {
       .map((c) => c.name);
     expect(cols).not.toContain("sort_order");
   });
+
+  test("migrates legacy UTC±H share timezone offsets to ISO format", () => {
+    const db = openDatabase(":memory:");
+    initSidaylogSchema(db);
+    db.exec(`
+      INSERT INTO tracks (id, user_id, name, type, chart_dashboard, chart_7d, chart_30d, chart_12m, chart_range, created_at, updated_at, deleted)
+      VALUES ('t1', 'alice', 'Water', 'habit', 'grid', 'grid', 'grid', 'grid', '7d', '2026-12-01T00:00:00.000Z', 1000, 0);
+      INSERT INTO shares (id, user_id, track_id, label, token, range, timezone, created_at, updated_at, deleted) VALUES
+        ('s1', 'alice', 't1', 'ARG', 'tok1', '7d', 'UTC-3', '2026-12-01T00:00:00.000Z', 1000, 0),
+        ('s2', 'alice', 't1', 'IST', 'tok2', '7d', 'UTC+5', '2026-12-01T00:00:00.000Z', 1000, 0),
+        ('s3', 'alice', 't1', 'UTC0', 'tok3', '7d', 'UTC+0', '2026-12-01T00:00:00.000Z', 1000, 0),
+        ('s4', 'alice', 't1', 'PlainUTC', 'tok4', '7d', 'UTC', '2026-12-01T00:00:00.000Z', 1000, 0),
+        ('s5', 'alice', 't1', 'IANA', 'tok5', '7d', 'America/Argentina/Buenos_Aires', '2026-12-01T00:00:00.000Z', 1000, 0);
+    `);
+
+    initSidaylogSchema(db);
+    const rows = db
+      .query<{ id: string; timezone: string }, []>(
+        "SELECT id, timezone FROM shares ORDER BY id"
+      )
+      .all();
+    expect(rows).toEqual([
+      { id: "s1", timezone: "-03:00" },
+      { id: "s2", timezone: "+05:00" },
+      { id: "s3", timezone: "UTC" },
+      { id: "s4", timezone: "UTC" },
+      { id: "s5", timezone: "America/Argentina/Buenos_Aires" },
+    ]);
+  });
 });

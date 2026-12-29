@@ -22,6 +22,8 @@ import {
   ResourceActions,
   ResourceBreadcrumb,
   SettingsPage,
+  SummaryStrip,
+  TimeFrameFilter,
   Toast,
   useToast,
 } from "./ui.tsx";
@@ -536,5 +538,49 @@ describe("@siloggers/core UI components", () => {
       URL.createObjectURL = origCreate;
       URL.revokeObjectURL = origRevoke;
     }
+  });
+
+  test("TimeFrameFilter renders presets, marks active option, and calls onChange", () => {
+    const selected: string[] = [];
+    const { getByRole } = render(
+      <TimeFrameFilter value="30d" onChange={(next) => selected.push(next)} />
+    );
+
+    const group = getByRole("group", { name: commonT("timeFrameLabel") });
+    expect(group).toBeDefined();
+    expect(
+      getByRole("button", { name: commonT("timeFrame30d") }).getAttribute(
+        "aria-pressed"
+      )
+    ).toBe("true");
+    expect(
+      getByRole("button", { name: commonT("timeFrame7d") }).getAttribute(
+        "aria-pressed"
+      )
+    ).toBe("false");
+
+    fireEvent.click(getByRole("button", { name: commonT("timeFrame12m") }));
+    fireEvent.click(getByRole("button", { name: commonT("timeFrameAll") }));
+    expect(selected).toEqual(["12m", "all"]);
+  });
+
+  test("SummaryStrip renders items and returns null when empty", () => {
+    const { container, getByText, rerender } = render(
+      <SummaryStrip items={[]} />
+    );
+    expect(container.firstChild).toBeNull();
+
+    rerender(
+      <SummaryStrip
+        items={[
+          { label: "Total", value: "$100" },
+          { label: "Average", value: "$50" },
+        ]}
+      />
+    );
+    expect(getByText("Total")).toBeDefined();
+    expect(getByText("$100")).toBeDefined();
+    expect(getByText("Average")).toBeDefined();
+    expect(getByText("$50")).toBeDefined();
   });
 });

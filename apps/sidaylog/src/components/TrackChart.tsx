@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { getFormattingLocale } from "@siloggers/core/i18n";
+import { getDateLocale } from "@siloggers/core/i18n";
 import { buildChartSeries } from "../charts/aggregate.ts";
 import type { EntryRecord, TrackRecord } from "../db.ts";
 import type { ChartMode, ChartRange } from "../types.ts";
@@ -22,10 +22,10 @@ export function TrackChart({
   height,
   compact = false,
 }: TrackChartProps) {
-  const locale = getFormattingLocale();
+  const dateLocale = getDateLocale();
   const data = useMemo(
-    () => buildChartSeries(entries, track.type, mode, range, undefined, undefined, locale),
-    [entries, track.type, mode, range, locale]
+    () => buildChartSeries(entries, track.type, mode, range, undefined, undefined, dateLocale),
+    [entries, track.type, mode, range, dateLocale]
   );
 
   const Chart = CHART_COMPONENTS[mode];

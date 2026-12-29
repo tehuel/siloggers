@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
+import { format, parseISO } from "date-fns";
 import { localDb, type ExpenseRecord, type VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { AddExpensePage } from "./AddExpensePage.tsx";
@@ -97,5 +98,34 @@ describe("AddExpensePage", () => {
       expect(toasts).toEqual([t("expenseSavedToast")]);
     });
     expect(window.location.hash).toBe("#/expenses");
+  });
+
+  test("normalizes ISO timestamp dates to YYYY-MM-DD in edit mode", async () => {
+    const isoDate = "2026-03-10T14:00:00.000Z";
+    const initial: ExpenseRecord = {
+      id: "e-webhook",
+      vehicle_id: "v1",
+      date: isoDate,
+      category: "tolls",
+      amount: 1500,
+      description: "Highway toll",
+      updated_at: 1000,
+      deleted: 0,
+      synced: 1,
+    };
+    await localDb.expenses.put(initial);
+
+    const { container } = render(
+      <AddExpensePage vehicle={vehicle} editId="e-webhook" onToast={() => {}} />
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector("form")).not.toBeNull();
+    });
+
+    const dateInput = container.querySelector(
+      'input[name="date"]'
+    ) as HTMLInputElement;
+    expect(dateInput.value).toBe(format(parseISO(isoDate), "yyyy-MM-dd"));
   });
 });

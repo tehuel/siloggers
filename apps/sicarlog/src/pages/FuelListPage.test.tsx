@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { fireEvent, render, waitFor, within } from "@testing-library/react";
+import { format, subDays } from "date-fns";
 import { commonT } from "@siloggers/core/i18n";
 import { localDb, type RefillRecord, type VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
+import { formatCurrency } from "../types.ts";
 import { FuelListPage } from "./FuelListPage.tsx";
 
 const vehicle: VehicleRecord = {
@@ -72,5 +74,66 @@ describe("FuelListPage", () => {
       expect(deleted?.deleted).toBe(1);
     });
     expect(toasts).toEqual([t("refillDeletedToast")]);
+  });
+
+  test("filters by time frame, resets page, updates summary without crossing boundary, and shows empty state", async () => {
+    const today = new Date();
+    const recentLog: RefillRecord = {
+      ...makeLog(2),
+      id: "r-recent",
+      date: format(subDays(today, 2), "yyyy-MM-dd"),
+      odometer: 10500,
+      volume: 40,
+      total_cost: 60000,
+      station: "Recent Station",
+    };
+    const oldLog: RefillRecord = {
+      ...makeLog(1),
+      id: "r-old",
+      date: format(subDays(today, 20), "yyyy-MM-dd"),
+      odometer: 10000,
+      volume: 35,
+      total_cost: 50000,
+      station: "Old Station",
+    };
+    await localDb.refills.bulkPut([recentLog, oldLog]);
+
+    const { getByText, queryByText, getByRole, getAllByText, unmount } = render(
+      <FuelListPage vehicle={vehicle} onToast={() => {}} />
+    );
+
+    // Default "All" shows summary with both refills and computed distance/consumption
+    await waitFor(() => {
+      expect(getByText("Recent Station")).toBeDefined();
+    });
+    expect(getByText("500 km")).toBeDefined();
+    expect(getByText("75 L")).toBeDefined();
+    expect(getByText(formatCurrency(110000))).toBeDefined();
+    expect(getByText("Old Station")).toBeDefined();
+
+    // Switching to 7d excludes the prior refill and does not compute consumption across the boundary
+    fireEvent.click(getByRole("button", { name: commonT("timeFrame7d") }));
+    expect(getByText("Recent Station")).toBeDefined();
+    expect(queryByText("Old Station")).toBeNull();
+    expect(getByText("0 km")).toBeDefined();
+    expect(getByText("40 L")).toBeDefined();
+    expect(getAllByText(formatCurrency(60000)).length).toBeGreaterThanOrEqual(2);
+    unmount();
+
+    // Shows empty period state when nothing falls inside the selected time frame
+    await localDb.refills.clear();
+    await localDb.refills.put({
+      ...oldLog,
+      date: format(subDays(today, 400), "yyyy-MM-dd"),
+      station: "Ancient Station",
+    });
+    const view2 = render(<FuelListPage vehicle={vehicle} onToast={() => {}} />);
+    await waitFor(() => {
+      expect(view2.getByText("Ancient Station")).toBeDefined();
+    });
+    fireEvent.click(
+      view2.getByRole("button", { name: commonT("timeFrame12m") })
+    );
+    expect(view2.getByText(t("noItemsInTimeFrame"))).toBeDefined();
   });
 });

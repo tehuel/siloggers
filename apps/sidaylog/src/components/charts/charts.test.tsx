@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { setLocale } from "@siloggers/core/i18n";
 import { buildChartSeries } from "../../charts/aggregate.ts";
 import { getNiceBounds } from "./ChartAxes.tsx";
 import { BarChart, GridChart, LineChart } from "./index.ts";
@@ -123,10 +124,10 @@ describe("SVG chart components", () => {
     );
     expect(grid30d).toContain('data-axes="true"');
     expect(grid30d).toContain('text-anchor="middle"');
-    expect(grid30d).toContain(">L</text>");
-    expect(grid30d).toContain(">X</text>");
-    expect(grid30d).toContain(">V</text>");
-    expect(grid30d).toContain(">D</text>");
+    expect(grid30d).toContain(">M</text>");
+    expect(grid30d).toContain(">W</text>");
+    expect(grid30d).toContain(">F</text>");
+    expect(grid30d).toContain(">S</text>");
     expect(grid30d).toContain(`>${series30d[0]!.label}</text>`);
     expect(grid30d).toContain(`>${series30d[series30d.length - 1]!.label}</text>`);
     expect(grid30d).toContain('data-today="true"');
@@ -138,9 +139,21 @@ describe("SVG chart components", () => {
     );
     expect(grid12m).toContain('data-axes="true"');
     expect(grid12m).not.toContain('data-today="true"');
-    expect(grid12m).toContain(">L</text>");
-    expect(grid12m).toContain(">ene</text>");
-    expect(grid12m).toContain(">jun</text>");
+    expect(grid12m).toContain(">M</text>");
+    expect(grid12m).toContain(">Jan</text>");
+    expect(grid12m).toContain(">Jun</text>");
+
+    // Spanish locale renders localized weekday initials and month labels
+    setLocale("es");
+    try {
+      const grid12mEs = renderToStaticMarkup(
+        React.createElement(GridChart, { data: series12m, height: 100 })
+      );
+      expect(grid12mEs).toContain(">L</text>");
+      expect(grid12mEs).toContain(">ene</text>");
+    } finally {
+      setLocale("en");
+    }
   });
 
   test("Y axis scales use round bounds via getNiceBounds", () => {
