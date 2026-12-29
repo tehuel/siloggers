@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "bun --hot src/server.ts",
+    "seed": "bun src/seed.ts",
     "build": "bun build --compile --minify src/server.ts --outfile dist/sicarlog",
     "start": "./dist/sicarlog",
     "test": "bun test --preload ../../test-setup.ts src/ test/",
@@ -13,8 +14,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
     "@siloggers/core": "workspace:*",
     "bootstrap": "^5.3.8",
+    "date-fns": "^4.4.0",
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
     "hono": "^4.7.2",

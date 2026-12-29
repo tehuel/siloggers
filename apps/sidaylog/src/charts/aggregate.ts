@@ -1,4 +1,17 @@
-import { getFormattingLocale } from "@siloggers/core/i18n";
+import { TZDate } from "@date-fns/tz";
+import {
+  eachDayOfInterval,
+  eachMonthOfInterval,
+  format,
+  isValid,
+  parseISO,
+  startOfDay,
+  startOfMonth,
+  subDays,
+  subMonths,
+  type Locale as DateFnsLocale,
+} from "date-fns";
+import { getDateLocale } from "@siloggers/core/i18n";
 import type { ChartPoint } from "../components/charts/types.ts";
 import type { ChartMode, ChartRange, TrackType } from "../types.ts";
 
@@ -13,8 +26,8 @@ export interface ChartEntryInput {
 const WEEKDAY_INITIALS_EN = ["S", "M", "T", "W", "T", "F", "S"] as const;
 const WEEKDAY_INITIALS_ES = ["D", "L", "M", "X", "J", "V", "S"] as const;
 
-function getWeekdayInitials(locale: string) {
-  return locale.toLowerCase().startsWith("es")
+function getWeekdayInitials(dateLocale: DateFnsLocale) {
+  return dateLocale.code?.toLowerCase().startsWith("es")
     ? WEEKDAY_INITIALS_ES
     : WEEKDAY_INITIALS_EN;
 }
@@ -25,98 +38,35 @@ export const RANGE_DAYS: Record<ChartRange, number> = {
   "12m": 365,
 };
 
-export function toLocalDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function formatUtcDateKey(date: Date): string {
-  const y = date.getUTCFullYear();
-  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const d = String(date.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function parseFixedUtcOffsetMinutes(raw: string): number | null {
-  if (/^UTC$/i.test(raw)) return 0;
-  const match = /^UTC([+-])(\d{1,2})(?::?(\d{2}))?$/i.exec(raw);
-  if (!match) return null;
-  const sign = match[1] === "-" ? -1 : 1;
-  const hours = Number(match[2]);
-  const minutes = match[3] ? Number(match[3]) : 0;
-  if (hours > 14 || minutes >= 60) return null;
-  return sign * (hours * 60 + minutes);
-}
-
 /**
- * Creates a `YYYY-MM-DD` formatter for a fixed UTC offset (e.g. `UTC-3`),
- * an IANA timezone name, or UTC fallback when `timeZone` is null/invalid.
+ * Converts a `Date` into the requested timezone (ISO offset like `"-03:00"`,
+ * IANA zone name, or `"UTC"` fallback when `null`/invalid).
+ * When `timeZone` is `undefined`, returns the date unchanged (runtime local timezone).
  */
-export function createDateKeyFormatter(
-  timeZone: string | null
-): (date: Date) => string {
+export function toZonedDate(date: Date, timeZone?: string | null): Date {
+  if (timeZone === undefined) return date;
   const candidate = timeZone?.trim();
   if (candidate) {
-    const offsetMinutes = parseFixedUtcOffsetMinutes(candidate);
-    if (offsetMinutes !== null) {
-      const offsetMs = offsetMinutes * 60_000;
-      return (date: Date) => formatUtcDateKey(new Date(date.getTime() + offsetMs));
-    }
     try {
-      const dtf = new Intl.DateTimeFormat("en-CA", {
-        timeZone: candidate,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      });
-      return (date: Date) => dtf.format(date);
+      const zoned = new TZDate(date, candidate);
+      if (isValid(zoned)) return zoned;
     } catch {
       // Fall back to UTC if stored timezone is invalid.
     }
   }
-  return formatUtcDateKey;
+  return new TZDate(date, "UTC");
 }
 
-export function buildDateWindow(todayKey: string, days: number): string[] {
-  const [y, m, d] = todayKey.split("-").map(Number) as [number, number, number];
-  const dates: string[] = [];
-  for (let offset = -(days - 1); offset <= 0; offset++) {
-    dates.push(formatUtcDateKey(new Date(Date.UTC(y, m - 1, d + offset))));
-  }
-  return dates;
+export function buildDateWindow(endDate: Date, days: number): Date[] {
+  const end = startOfDay(endDate);
+  return eachDayOfInterval({
+    start: subDays(end, days - 1),
+    end,
+  });
 }
 
 export function roundChartTotal(value: number): number {
   return Number.isInteger(value) ? value : Number(value.toFixed(6));
-}
-
-function formatUtcDayLabel(
-  y: number,
-  m: number,
-  d: number,
-  locale: string
-): string {
-  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString(locale, {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-}
-
-function formatUtcMonthLabel(y: number, m: number, locale: string): string {
-  return new Date(Date.UTC(y, m - 1, 15, 12)).toLocaleDateString(locale, {
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-function formatUtcShortMonth(y: number, m: number, locale: string): string {
-  return new Date(Date.UTC(y, m - 1, 15, 12))
-    .toLocaleDateString(locale, { month: "short", timeZone: "UTC" })
-    .replace(/\.$/, "");
 }
 
 interface BucketAccumulator {
@@ -132,51 +82,39 @@ interface BucketAccumulator {
 function createBuckets(
   mode: ChartMode,
   range: ChartRange,
-  todayKey: string,
-  locale: string
+  zonedNow: Date,
+  dateLocale: DateFnsLocale
 ): { buckets: BucketAccumulator[]; isMonthly: boolean } {
-  const [y, m] = todayKey.split("-").map(Number) as [number, number];
-
   if (range === "12m" && mode !== "grid") {
-    const buckets: BucketAccumulator[] = [];
-    for (let offset = -11; offset <= 0; offset++) {
-      const dt = new Date(Date.UTC(y, m - 1 + offset, 1));
-      const yy = dt.getUTCFullYear();
-      const mm = dt.getUTCMonth() + 1;
-      buckets.push({
-        key: `${yy}-${String(mm).padStart(2, "0")}`,
-        label: formatUtcMonthLabel(yy, mm, locale),
-        shortLabel: formatUtcShortMonth(yy, mm, locale),
-        count: 0,
-        sum: 0,
-        hasNumericValue: false,
-        latestValue: null,
-      });
-    }
+    const endMonth = startOfMonth(zonedNow);
+    const months = eachMonthOfInterval({
+      start: subMonths(endMonth, 11),
+      end: endMonth,
+    });
+    const buckets: BucketAccumulator[] = months.map((dt) => ({
+      key: format(dt, "yyyy-MM"),
+      label: format(dt, "MMM yyyy", { locale: dateLocale }),
+      shortLabel: format(dt, "MMM", { locale: dateLocale }).replace(/\.$/, ""),
+      count: 0,
+      sum: 0,
+      hasNumericValue: false,
+      latestValue: null,
+    }));
     return { buckets, isMonthly: true };
   }
 
   const days = RANGE_DAYS[range];
-  const weekdayInitials = getWeekdayInitials(locale);
-  const buckets: BucketAccumulator[] = buildDateWindow(todayKey, days).map(
-    (dateKey) => {
-      const [yy, mm, dd] = dateKey.split("-").map(Number) as [
-        number,
-        number,
-        number,
-      ];
-      const dt = new Date(Date.UTC(yy, mm - 1, dd));
-      return {
-        key: dateKey,
-        label: formatUtcDayLabel(yy, mm, dd, locale),
-        shortLabel:
-          days <= 7 ? weekdayInitials[dt.getUTCDay()] : undefined,
-        count: 0,
-        sum: 0,
-        hasNumericValue: false,
-        latestValue: null,
-      };
-    }
+  const weekdayInitials = getWeekdayInitials(dateLocale);
+  const buckets: BucketAccumulator[] = buildDateWindow(zonedNow, days).map(
+    (dt) => ({
+      key: format(dt, "yyyy-MM-dd"),
+      label: format(dt, "d MMM", { locale: dateLocale }),
+      shortLabel: days <= 7 ? weekdayInitials[dt.getDay()] : undefined,
+      count: 0,
+      sum: 0,
+      hasNumericValue: false,
+      latestValue: null,
+    })
   );
   return { buckets, isMonthly: false };
 }
@@ -195,20 +133,18 @@ export function buildChartSeries(
   range: ChartRange,
   now: Date = new Date(),
   timeZone?: string | null,
-  locale: string = getFormattingLocale()
+  dateLocale: DateFnsLocale = getDateLocale()
 ): ChartPoint[] {
-  const formatDateKey =
-    timeZone === undefined ? toLocalDateKey : createDateKeyFormatter(timeZone);
-  const todayKey = formatDateKey(now);
-  const { buckets, isMonthly } = createBuckets(mode, range, todayKey, locale);
+  const zonedNow = toZonedDate(now, timeZone);
+  const { buckets, isMonthly } = createBuckets(mode, range, zonedNow, dateLocale);
   const byKey = new Map<string, BucketAccumulator>(
     buckets.map((bucket) => [bucket.key, bucket])
   );
 
   // Sort ascending so latestValue reflects the chronologically last entry in each bucket.
   const sorted = [...entries].sort((a, b) => {
-    const aMs = Date.parse(a.timestamp);
-    const bMs = Date.parse(b.timestamp);
+    const aMs = parseISO(a.timestamp).getTime();
+    const bMs = parseISO(b.timestamp).getTime();
     if (!Number.isNaN(aMs) && !Number.isNaN(bMs) && aMs !== bMs) {
       return aMs - bMs;
     }
@@ -217,11 +153,11 @@ export function buildChartSeries(
 
   for (const entry of sorted) {
     if (entry.deleted === 1) continue;
-    const date = new Date(entry.timestamp);
-    if (Number.isNaN(date.getTime())) continue;
+    const parsed = parseISO(entry.timestamp);
+    if (!isValid(parsed)) continue;
 
-    const dateKey = formatDateKey(date);
-    const key = isMonthly ? dateKey.slice(0, 7) : dateKey;
+    const zoned = toZonedDate(parsed, timeZone);
+    const key = format(zoned, isMonthly ? "yyyy-MM" : "yyyy-MM-dd");
     const bucket = byKey.get(key);
     if (!bucket) continue;
 

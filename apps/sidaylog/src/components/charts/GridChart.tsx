@@ -1,3 +1,5 @@
+import { format, getISODay, isValid, parseISO } from "date-fns";
+import { getDateLocale, getLocale } from "@siloggers/core/i18n";
 import {
   ChartAxes,
   buildXTicks,
@@ -17,19 +19,22 @@ import {
 } from "./types.ts";
 import { useContainerWidth } from "./useContainerWidth.ts";
 
-const WEEKDAYS_MON = ["L", "M", "X", "J", "V", "S", "D"] as const;
+const WEEKDAYS_MON_EN = ["M", "T", "W", "T", "F", "S", "S"] as const;
+const WEEKDAYS_MON_ES = ["L", "M", "X", "J", "V", "S", "D"] as const;
 const LABELED_WEEKDAY_ROWS = [0, 2, 4, 6] as const;
 
+function getWeekdaysMon() {
+  return getLocale() === "es" ? WEEKDAYS_MON_ES : WEEKDAYS_MON_EN;
+}
+
 function getMondayWeekday(dateKey: string): number {
-  const [y, m, d] = dateKey.split("-").map(Number) as [number, number, number];
-  if (!y || !m || !d) return 0;
-  return (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+  const parsed = parseISO(dateKey);
+  return isValid(parsed) ? getISODay(parsed) - 1 : 0;
 }
 
 function formatShortMonth(year: number, month: number): string {
-  return new Date(Date.UTC(year, month - 1, 15, 12))
-    .toLocaleDateString("es-AR", { month: "short", timeZone: "UTC" })
-    .replace(/\.$/, "");
+  const parsed = parseISO(`${year}-${String(month).padStart(2, "0")}-15`);
+  return format(parsed, "MMM", { locale: getDateLocale() }).replace(/\.$/, "");
 }
 
 function buildMonthXTicks(
@@ -134,6 +139,7 @@ export function GridChartSvg({
   standalone = false,
 }: ChartSvgProps) {
   const fillColor = resolveChartColor(color);
+  const weekdaysMon = getWeekdaysMon();
 
   const nonZeroAbs = data
     .map((d) => (d.value !== null && d.value !== 0 ? Math.abs(d.value) : null))
@@ -148,7 +154,7 @@ export function GridChartSvg({
   const yLabels = compact
     ? []
     : kind === "year"
-      ? LABELED_WEEKDAY_ROWS.map((r) => WEEKDAYS_MON[r]!)
+      ? LABELED_WEEKDAY_ROWS.map((r) => weekdaysMon[r]!)
       : kind === "calendar" && data.length > 0
         ? [data[0]!.label, data[data.length - 1]!.label]
         : [];
@@ -183,7 +189,7 @@ export function GridChartSvg({
     : kind === "year"
       ? LABELED_WEEKDAY_ROWS.map((row) => ({
           y: plotTop + row * (cellHeight + gap) + cellHeight / 2,
-          label: WEEKDAYS_MON[row]!,
+          label: weekdaysMon[row]!,
         }))
       : kind === "calendar" && data.length > 0
         ? [
@@ -205,7 +211,7 @@ export function GridChartSvg({
           cellWidth + gap
         )
       : kind === "calendar"
-        ? WEEKDAYS_MON.map((label, col) => ({
+        ? weekdaysMon.map((label, col) => ({
             x: plotLeft + col * (cellWidth + gap) + cellWidth / 2,
             label,
             anchor: "middle",
