@@ -91,6 +91,64 @@ export function SidaylogApp() {
     );
   }
 
+  const renderPage = () => {
+    switch (route.page) {
+      case "new-track":
+        return <TrackFormPage onToast={showToast} />;
+      case "import":
+        return <ImportEntriesPage onToast={showToast} />;
+      case "settings":
+        return (
+          <SettingsPage
+            appName={appName}
+            user={user}
+            isOnline={isOnline}
+            isSyncing={isSyncing}
+            unsyncedCount={unsyncedCount}
+            theme={theme}
+            exportPrefix="sidaylog"
+            onTriggerSync={() => void triggerSync()}
+            onChangeTheme={setTheme}
+            onExport={exportAllData}
+            onLogout={() => void logout()}
+            dataActions={
+              <a
+                href="#/tracks/import"
+                className="list-group-item list-group-item-action border-0 p-3 d-flex justify-content-between align-items-center gap-3 text-decoration-none"
+              >
+                <span className="d-inline-flex align-items-center gap-2">
+                  <Icon name="upload" className="text-body-secondary" />
+                  <span>{t("importCsv")}</span>
+                </span>
+                <Icon
+                  name="chevron-right"
+                  className="text-body-secondary small"
+                />
+              </a>
+            }
+          />
+        );
+      case "edit-track":
+        return <TrackFormPage trackId={route.trackId} onToast={showToast} />;
+      case "new-entry":
+        return <LogEntryPage trackId={route.trackId} onToast={showToast} />;
+      case "track-integrations":
+        return (
+          <TrackIntegrationsPage trackId={route.trackId} onToast={showToast} />
+        );
+      case "new-webhook":
+        return <AddWebhookPage trackId={route.trackId} onToast={showToast} />;
+      case "new-share":
+        return <AddSharePage trackId={route.trackId} onToast={showToast} />;
+      case "track":
+        return <TrackDetail trackId={route.trackId} onToast={showToast} />;
+      case "dashboard":
+        return (
+          <Dashboard initialSyncDone={initialSyncDone} onToast={showToast} />
+        );
+    }
+  };
+
   return (
     <>
       <Navbar
@@ -107,51 +165,7 @@ export function SidaylogApp() {
           }
           className="page-transition"
         >
-          {route.page === "new-track" ? (
-            <TrackFormPage onToast={showToast} />
-          ) : route.page === "import" ? (
-            <ImportEntriesPage onToast={showToast} />
-          ) : route.page === "settings" ? (
-            <SettingsPage
-              appName={appName}
-              user={user}
-              isOnline={isOnline}
-              isSyncing={isSyncing}
-              unsyncedCount={unsyncedCount}
-              theme={theme}
-              exportPrefix="sidaylog"
-              onTriggerSync={() => void triggerSync()}
-              onChangeTheme={setTheme}
-              onExport={exportAllData}
-              onLogout={() => void logout()}
-              dataActions={
-                <a
-                  href="#/tracks/import"
-                  className="list-group-item list-group-item-action border-0 p-3 d-flex justify-content-between align-items-center gap-3 text-decoration-none"
-                >
-                  <span className="d-inline-flex align-items-center gap-2">
-                    <Icon name="upload" className="text-body-secondary" />
-                    <span>{t("importCsv")}</span>
-                  </span>
-                  <Icon name="chevron-right" className="text-body-secondary small" />
-                </a>
-              }
-            />
-          ) : route.page === "edit-track" ? (
-            <TrackFormPage trackId={route.trackId} onToast={showToast} />
-          ) : route.page === "new-entry" ? (
-            <LogEntryPage trackId={route.trackId} onToast={showToast} />
-          ) : route.page === "track-integrations" ? (
-            <TrackIntegrationsPage trackId={route.trackId} onToast={showToast} />
-          ) : route.page === "new-webhook" ? (
-            <AddWebhookPage trackId={route.trackId} onToast={showToast} />
-          ) : route.page === "new-share" ? (
-            <AddSharePage trackId={route.trackId} onToast={showToast} />
-          ) : route.page === "track" ? (
-            <TrackDetail trackId={route.trackId} onToast={showToast} />
-          ) : (
-            <Dashboard initialSyncDone={initialSyncDone} onToast={showToast} />
-          )}
+          {renderPage()}
         </div>
       </main>
       <Toast message={toastMessage} onDismiss={dismissToast} />
