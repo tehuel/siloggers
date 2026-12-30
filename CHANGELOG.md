@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.11.0](https://github.com/tehuel/siloggers/compare/v1.10.1...v1.11.0) (2026-12-30)
+
+
+### Features
+
+* add time frame filtering and summaries to detail pages ([#59](https://github.com/tehuel/siloggers/issues/59)) ([4c99963](https://github.com/tehuel/siloggers/commit/4c999636ab9c9e8d86db0aa44073d6ec57797d00))
+* **core:** add action props to EmptyState and adopt across apps ([#65](https://github.com/tehuel/siloggers/issues/65)) ([0182544](https://github.com/tehuel/siloggers/commit/0182544961d8ae99a27064e5845d6d3b9d773ac1))
+* **core:** add startAppServer helper for standalone app entrypoints ([#67](https://github.com/tehuel/siloggers/issues/67)) ([a13c3ac](https://github.com/tehuel/siloggers/commit/a13c3acf814b8440a802b0c0a580c9b16aa8e25c))
+* **core:** extract shared base.css for layout and page transitions ([#66](https://github.com/tehuel/siloggers/issues/66)) ([b164dc5](https://github.com/tehuel/siloggers/commit/b164dc5e9c60529e00dd0aa50aed70d23ac68673))
+* link version number to repository in settings footer ([#53](https://github.com/tehuel/siloggers/issues/53)) ([899fa3e](https://github.com/tehuel/siloggers/commit/899fa3eda496b2010b84b27167b93c479af7bf41))
+* **sicarlog:** add vehicle maintenance reminders ([#57](https://github.com/tehuel/siloggers/issues/57)) ([0fed20a](https://github.com/tehuel/siloggers/commit/0fed20a0d2418b51b2de8ed669dab43b18b8e570))
+
+
+### Bug Fixes
+
+* **sicarlog:** show empty state instead of redirecting when no vehicles exist ([#61](https://github.com/tehuel/siloggers/issues/61)) ([96ee85c](https://github.com/tehuel/siloggers/commit/96ee85ccbde612e7eeed01bf1726a5d01dabdab3))
+* **sidaylog:** wait for initial sync before showing empty dashboard state ([#63](https://github.com/tehuel/siloggers/issues/63)) ([fe8cc51](https://github.com/tehuel/siloggers/commit/fe8cc514f8fd75edbed257f807e3e03d5edb3c12))
+* **test:** match SettingsPage version link markup introduced in [#53](https://github.com/tehuel/siloggers/issues/53) ([#56](https://github.com/tehuel/siloggers/issues/56)) ([9a7c0ef](https://github.com/tehuel/siloggers/commit/9a7c0efe3cc32bab6fe2c8f7e64a61a4f9afc986))
+
 ## [1.10.1](https://github.com/tehuel/siloggers/compare/v1.10.0...v1.10.1) (2026-12-10)
 
 
