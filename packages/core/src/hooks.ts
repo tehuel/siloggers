@@ -32,6 +32,7 @@ export function useAuthSync(
   const [authChecked, setAuthChecked] = useState(false);
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [initialSyncDone, setInitialSyncDone] = useState(false);
 
   const unsyncedCount = useLiveQuery(
     async () => {
@@ -46,8 +47,11 @@ export function useAuthSync(
 
   const triggerSync = useCallback(async () => {
     setIsSyncing(true);
-    await syncWithServer();
-    setIsSyncing(false);
+    try {
+      await syncWithServer();
+    } finally {
+      setIsSyncing(false);
+    }
   }, [syncWithServer]);
 
   const checkSession = useCallback(async () => {
@@ -55,7 +59,10 @@ export function useAuthSync(
     setUser(nextUser);
     setAuthChecked(true);
     if (nextUser) {
-      void triggerSync();
+      await triggerSync();
+      setInitialSyncDone(true);
+    } else {
+      setInitialSyncDone(false);
     }
   }, [tables, triggerSync]);
 
@@ -79,6 +86,7 @@ export function useAuthSync(
   const logout = useCallback(async () => {
     await clearLocalSession(tables);
     setUser(null);
+    setInitialSyncDone(false);
   }, [tables]);
 
   return {
@@ -86,6 +94,7 @@ export function useAuthSync(
     authChecked,
     isOnline,
     isSyncing,
+    initialSyncDone,
     unsyncedCount,
     triggerSync,
     checkSession,

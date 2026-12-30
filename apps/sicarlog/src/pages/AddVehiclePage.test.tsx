@@ -8,14 +8,17 @@ import { AddVehiclePage } from "./AddVehiclePage.tsx";
 describe("AddVehiclePage", () => {
   test("creates a vehicle with selected consumption unit and color", async () => {
     const saved: Array<{ input: SaveVehicleInput; id?: string }> = [];
-    const { container, getByLabelText } = render(
+    const { container, getByLabelText, getByRole } = render(
       <AddVehiclePage
-        hasVehicles={true}
         onSaveVehicle={async (input, id) => {
           saved.push({ input, id });
         }}
       />
     );
+
+    expect(
+      getByRole("link", { name: commonT("cancel") }).getAttribute("href")
+    ).toBe("#/");
 
     const nameInput = container.querySelector('input[name="name"]') as HTMLInputElement;
     const unitSelect = container.querySelector('select[name="consumptionUnit"]') as HTMLSelectElement;
@@ -50,15 +53,18 @@ describe("AddVehiclePage", () => {
       synced: 1,
     };
 
-    const { container } = render(
+    const { container, getByRole } = render(
       <AddVehiclePage
-        hasVehicles={true}
         initialVehicle={initial}
         onSaveVehicle={async (input, id) => {
           saved.push({ input, id });
         }}
       />
     );
+
+    expect(
+      getByRole("link", { name: commonT("cancel") }).getAttribute("href")
+    ).toBe("#/vehicles");
 
     expect(container.querySelector('select[name="consumptionUnit"]')).toBeNull();
     const nameInput = container.querySelector('input[name="name"]') as HTMLInputElement;

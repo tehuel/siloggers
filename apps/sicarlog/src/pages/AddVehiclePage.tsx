@@ -14,13 +14,11 @@ import {
 } from "../types.ts";
 
 interface AddVehiclePageProps {
-  hasVehicles: boolean;
   initialVehicle?: VehicleRecord;
   onSaveVehicle: (input: SaveVehicleInput, id?: string) => Promise<void>;
 }
 
 export function AddVehiclePage({
-  hasVehicles,
   initialVehicle,
   onSaveVehicle,
 }: AddVehiclePageProps) {
@@ -29,11 +27,7 @@ export function AddVehiclePage({
     initialVehicle?.color ?? null
   );
   const isEdit = Boolean(initialVehicle);
-  const cancelHref = initialVehicle
-    ? "#/vehicles"
-    : hasVehicles
-      ? "#/"
-      : undefined;
+  const cancelHref = initialVehicle ? "#/vehicles" : "#/";
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

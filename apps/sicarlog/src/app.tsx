@@ -1,5 +1,5 @@
 import "./theme.css";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
@@ -12,6 +12,7 @@ import {
 import {
   AuthGate,
   ConfirmModal,
+  EmptyState,
   Icon,
   Navbar,
   SettingsPage,
@@ -72,6 +73,7 @@ export function SicarlogApp() {
     authChecked,
     isOnline,
     isSyncing,
+    initialSyncDone,
     unsyncedCount,
     triggerSync,
     checkSession,
@@ -91,19 +93,9 @@ export function SicarlogApp() {
     return rows;
   }, []);
 
-  useEffect(() => {
-    if (
-      vehicles &&
-      vehicles.length === 0 &&
-      page !== "add-vehicle" &&
-      page !== "settings" &&
-      page !== "import"
-    ) {
-      window.location.replace("#/vehicles/new");
-    }
-  }, [vehicles, page]);
-
   const vehicleList = vehicles ?? [];
+  const showNoVehicles =
+    vehicles !== undefined && vehicleList.length === 0 && initialSyncDone;
   const { activeVehicleId, activeVehicle, selectVehicle } =
     useActiveVehicle(vehicleList);
 
@@ -261,6 +253,187 @@ export function SicarlogApp() {
     );
   }
 
+  const renderPage = () => {
+    switch (page) {
+      case "vehicles":
+        return vehicleList.length > 0 || showNoVehicles ? (
+          <VehicleListPage
+            vehicles={vehicleList}
+            activeVehicleId={activeVehicleId}
+            sharedVehicleIds={sharedVehicleIds}
+            onSelectVehicle={selectVehicle}
+            onRemoveVehicle={(vehicle) =>
+              setConfirmTarget({ type: "vehicle", vehicle })
+            }
+          />
+        ) : null;
+      case "vehicle-integrations":
+        return (
+          <VehicleIntegrationsPage
+            vehicle={editingVehicle}
+            onToast={showToast}
+          />
+        );
+      case "add-vehicle":
+        return (
+          <AddVehiclePage
+            key={editingVehicle?.id ?? "new-vehicle"}
+            initialVehicle={editingVehicle}
+            onSaveVehicle={handleSaveVehicle}
+          />
+        );
+      case "import":
+        return (
+          <ImportDataPage
+            vehicles={vehicleList}
+            activeVehicleId={activeVehicleId}
+            onSelectVehicle={selectVehicle}
+            onToast={showToast}
+          />
+        );
+      case "settings":
+        return (
+          <SettingsPage
+            appName={appName}
+            user={user}
+            isOnline={isOnline}
+            isSyncing={isSyncing}
+            unsyncedCount={unsyncedCount}
+            theme={theme}
+            exportPrefix="sicarlog"
+            onTriggerSync={() => void triggerSync()}
+            onChangeTheme={setTheme}
+            onExport={exportAllData}
+            onLogout={() => void logout()}
+            dataActions={
+              <a
+                href="#/import"
+                className="list-group-item list-group-item-action border-0 p-3 d-flex justify-content-between align-items-center gap-3 text-decoration-none"
+              >
+                <span className="d-inline-flex align-items-center gap-2">
+                  <Icon name="upload" className="text-body-secondary" />
+                  <span>{t("importCsv")}</span>
+                </span>
+                <Icon
+                  name="chevron-right"
+                  className="text-body-secondary small"
+                />
+              </a>
+            }
+          />
+        );
+    }
+
+    if (!activeVehicle) {
+      return showNoVehicles ? (
+        <EmptyState
+          title={t("noVehiclesTitle")}
+          description={t("noVehiclesBody")}
+          action={
+            <a
+              href="#/vehicles/new"
+              className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+            >
+              <Icon name="plus-lg" />
+              <span>{t("addVehicleAction")}</span>
+            </a>
+          }
+        />
+      ) : null;
+    }
+
+    switch (page) {
+      case "fuel":
+        return (
+          <FuelListPage
+            key={activeVehicle.id}
+            vehicle={activeVehicle}
+            fuelLogs={fuelLogs}
+            isShared={isActiveVehicleShared}
+            onRemoveRefill={(refill) =>
+              setConfirmTarget({ type: "refill", refill })
+            }
+          />
+        );
+      case "add-fuel":
+        return (
+          <AddFuelPage
+            key={editingFuelLog?.id ?? "new-fuel"}
+            vehicle={activeVehicle}
+            initialLog={editingFuelLog}
+            onSaveRefill={handleSaveRefill}
+          />
+        );
+      case "expenses":
+        return (
+          <ExpenseListPage
+            key={activeVehicle.id}
+            vehicle={activeVehicle}
+            expenses={expenses}
+            isShared={isActiveVehicleShared}
+            onRemoveExpense={(expense) =>
+              setConfirmTarget({ type: "expense", expense })
+            }
+          />
+        );
+      case "add-expense":
+        return (
+          <AddExpensePage
+            key={editingExpense?.id ?? "new-expense"}
+            vehicle={activeVehicle}
+            initialExpense={editingExpense}
+            onSaveExpense={handleSaveExpense}
+          />
+        );
+      case "reminders":
+        return (
+          <ReminderListPage
+            key={activeVehicle.id}
+            vehicle={activeVehicle}
+            reminders={reminders}
+            currentOdometer={currentOdometer}
+            isShared={isActiveVehicleShared}
+            onCompleteReminder={(reminder) =>
+              void handleCompleteReminder(reminder)
+            }
+            onRemoveReminder={(reminder) =>
+              setConfirmTarget({ type: "reminder", reminder })
+            }
+          />
+        );
+      case "add-reminder":
+        return (
+          <AddReminderPage
+            key={editingReminder?.id ?? "new-reminder"}
+            vehicle={activeVehicle}
+            currentOdometer={currentOdometer}
+            initialReminder={editingReminder}
+            onSaveReminder={handleSaveReminder}
+          />
+        );
+      case "add-webhook":
+        return (
+          <AddWebhookPage
+            vehicle={editingVehicle ?? activeVehicle}
+            onToast={showToast}
+          />
+        );
+      case "stats":
+        return (
+          <StatsPage
+            vehicle={activeVehicle}
+            fuelLogs={fuelLogs}
+            expenses={expenses}
+            reminders={reminders}
+            currentOdometer={currentOdometer}
+            onCompleteReminder={(reminder) =>
+              void handleCompleteReminder(reminder)
+            }
+          />
+        );
+    }
+  };
+
   return (
     <>
       <Navbar
@@ -279,161 +452,7 @@ export function SicarlogApp() {
       </Navbar>
       <main className="container py-4 flex-grow-1">
         <div key={`${page}:${editId ?? ""}`} className="page-transition">
-          {activeVehicle && page === "fuel" && (
-          <FuelListPage
-            key={activeVehicle.id}
-            vehicle={activeVehicle}
-            fuelLogs={fuelLogs}
-            isShared={isActiveVehicleShared}
-            onRemoveRefill={(refill) =>
-              setConfirmTarget({ type: "refill", refill })
-            }
-          />
-        )}
-
-        {activeVehicle && page === "add-fuel" && (
-          <AddFuelPage
-            key={editingFuelLog?.id ?? "new-fuel"}
-            vehicle={activeVehicle}
-            initialLog={editingFuelLog}
-            onSaveRefill={handleSaveRefill}
-          />
-        )}
-
-        {activeVehicle && page === "expenses" && (
-          <ExpenseListPage
-            key={activeVehicle.id}
-            vehicle={activeVehicle}
-            expenses={expenses}
-            isShared={isActiveVehicleShared}
-            onRemoveExpense={(expense) =>
-              setConfirmTarget({ type: "expense", expense })
-            }
-          />
-        )}
-
-        {activeVehicle && page === "add-expense" && (
-          <AddExpensePage
-            key={editingExpense?.id ?? "new-expense"}
-            vehicle={activeVehicle}
-            initialExpense={editingExpense}
-            onSaveExpense={handleSaveExpense}
-          />
-        )}
-
-        {activeVehicle && page === "reminders" && (
-          <ReminderListPage
-            key={activeVehicle.id}
-            vehicle={activeVehicle}
-            reminders={reminders}
-            currentOdometer={currentOdometer}
-            isShared={isActiveVehicleShared}
-            onCompleteReminder={(reminder) =>
-              void handleCompleteReminder(reminder)
-            }
-            onRemoveReminder={(reminder) =>
-              setConfirmTarget({ type: "reminder", reminder })
-            }
-          />
-        )}
-
-        {activeVehicle && page === "add-reminder" && (
-          <AddReminderPage
-            key={editingReminder?.id ?? "new-reminder"}
-            vehicle={activeVehicle}
-            currentOdometer={currentOdometer}
-            initialReminder={editingReminder}
-            onSaveReminder={handleSaveReminder}
-          />
-        )}
-
-        {(editingVehicle ?? activeVehicle) && page === "add-webhook" && (
-          <AddWebhookPage
-            vehicle={(editingVehicle ?? activeVehicle)!}
-            onToast={showToast}
-          />
-        )}
-
-        {activeVehicle && page === "stats" && (
-          <StatsPage
-            vehicle={activeVehicle}
-            fuelLogs={fuelLogs}
-            expenses={expenses}
-            reminders={reminders}
-            currentOdometer={currentOdometer}
-            onCompleteReminder={(reminder) =>
-              void handleCompleteReminder(reminder)
-            }
-          />
-        )}
-
-        {page === "vehicles" && (
-          <VehicleListPage
-            vehicles={vehicleList}
-            activeVehicleId={activeVehicleId}
-            sharedVehicleIds={sharedVehicleIds}
-            onSelectVehicle={selectVehicle}
-            onRemoveVehicle={(vehicle) =>
-              setConfirmTarget({ type: "vehicle", vehicle })
-            }
-          />
-        )}
-
-        {page === "vehicle-integrations" && (
-          <VehicleIntegrationsPage
-            vehicle={editingVehicle}
-            onToast={showToast}
-          />
-        )}
-
-          {page === "add-vehicle" && (
-            <AddVehiclePage
-              key={editingVehicle?.id ?? "new-vehicle"}
-              hasVehicles={vehicleList.length > 0}
-              initialVehicle={editingVehicle}
-              onSaveVehicle={handleSaveVehicle}
-            />
-          )}
-
-          {page === "import" && (
-            <ImportDataPage
-              vehicles={vehicleList}
-              activeVehicleId={activeVehicleId}
-              onSelectVehicle={selectVehicle}
-              onToast={showToast}
-            />
-          )}
-
-          {page === "settings" && (
-            <SettingsPage
-              appName={appName}
-              user={user}
-              isOnline={isOnline}
-              isSyncing={isSyncing}
-              unsyncedCount={unsyncedCount}
-              theme={theme}
-              exportPrefix="sicarlog"
-              onTriggerSync={() => void triggerSync()}
-              onChangeTheme={setTheme}
-              onExport={exportAllData}
-              onLogout={() => void logout()}
-              dataActions={
-                <a
-                  href="#/import"
-                  className="list-group-item list-group-item-action border-0 p-3 d-flex justify-content-between align-items-center gap-3 text-decoration-none"
-                >
-                  <span className="d-inline-flex align-items-center gap-2">
-                    <Icon name="upload" className="text-body-secondary" />
-                    <span>{t("importCsv")}</span>
-                  </span>
-                  <Icon
-                    name="chevron-right"
-                    className="text-body-secondary small"
-                  />
-                </a>
-              }
-            />
-          )}
+          {renderPage()}
         </div>
       </main>
       <ConfirmModal
