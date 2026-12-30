@@ -233,6 +233,12 @@ describe("@siloggers/core UI components", () => {
           description="Add one"
           action={<a href="#/new">Create</a>}
         />
+        <EmptyState
+          title="Empty list"
+          actionHref="#/items/new"
+          actionLabel="Add item"
+          actionIcon="plus-lg"
+        />
         <PageHeader
           title="Vehicles"
           actionHref="#/vehicles/new"
@@ -257,6 +263,10 @@ describe("@siloggers/core UI components", () => {
     );
 
     expect(getByText("Nothing here")).toBeDefined();
+    expect(getByText("Empty list")).toBeDefined();
+    expect(getByText("Add item").closest("a")?.getAttribute("href")).toBe(
+      "#/items/new"
+    );
     expect(getByText("Vehicles")).toBeDefined();
     expect(getByText("Corolla")).toBeDefined();
     expect(getByText("Sharing")).toBeDefined();

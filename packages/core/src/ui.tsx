@@ -634,26 +634,52 @@ export interface EmptyStateProps {
   title?: string;
   description?: string;
   action?: React.ReactNode;
+  actionHref?: string;
+  actionLabel?: string;
+  actionIcon?: IconName;
 }
 
-export function EmptyState({ title, description, action }: EmptyStateProps) {
+export function EmptyState({
+  title,
+  description,
+  action,
+  actionHref,
+  actionLabel,
+  actionIcon,
+}: EmptyStateProps) {
+  const resolvedAction =
+    action ??
+    (actionHref && actionLabel ? (
+      <a
+        href={actionHref}
+        className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+      >
+        {actionIcon && <Icon name={actionIcon} />}
+        <span>{actionLabel}</span>
+      </a>
+    ) : null);
+
   return (
     <div className="card border-0 bg-body rounded-3 p-4 text-center">
       {title && (
         <h2
           className={`h6 text-body-secondary ${
-            description || action ? "mb-1" : "mb-0"
+            description || resolvedAction ? "mb-1" : "mb-0"
           }`}
         >
           {title}
         </h2>
       )}
       {description && (
-        <p className={`small text-body-tertiary ${action ? "mb-3" : "mb-0"}`}>
+        <p
+          className={`small text-body-tertiary ${
+            resolvedAction ? "mb-3" : "mb-0"
+          }`}
+        >
           {description}
         </p>
       )}
-      {action && <div>{action}</div>}
+      {resolvedAction && <div>{resolvedAction}</div>}
     </div>
   );
 }
