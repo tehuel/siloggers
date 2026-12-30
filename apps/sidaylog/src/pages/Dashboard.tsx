@@ -14,26 +14,32 @@ import { SortableGrid } from "../components/SortableGrid.tsx";
 import { TrackCard } from "../components/TrackCard.tsx";
 
 interface DashboardProps {
+  initialSyncDone?: boolean;
   onToast: (message: string) => void;
 }
 
 const EMPTY_ENTRIES: readonly EntryRecord[] = [];
 
-export function Dashboard({ onToast }: DashboardProps) {
+export function Dashboard({
+  initialSyncDone = true,
+  onToast,
+}: DashboardProps) {
   const [query, setQuery] = useState("");
   const [orderVersion, setOrderVersion] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const rawTracks = useLiveQuery(
     async () => localDb.tracks.where("deleted").equals(0).toArray(),
-    [],
-    [] as TrackRecord[]
+    []
   );
 
   const tracks = useMemo(
-    () => sortTracksLocally(rawTracks),
+    () => sortTracksLocally(rawTracks ?? []),
     [rawTracks, orderVersion]
   );
+
+  const showNoTracks =
+    rawTracks !== undefined && rawTracks.length === 0 && initialSyncDone;
 
   const sharedTrackIds = useLiveQuery(
     async () => {
@@ -137,19 +143,21 @@ export function Dashboard({ onToast }: DashboardProps) {
       </div>
 
       {tracks.length === 0 ? (
-        <EmptyState
-          title={t("noTracksTitle")}
-          description={t("noTracksBody")}
-          action={
-            <a
-              href="#/tracks/new"
-              className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
-            >
-              <Icon name="plus-lg" />
-              <span>{t("newTrack")}</span>
-            </a>
-          }
-        />
+        showNoTracks ? (
+          <EmptyState
+            title={t("noTracksTitle")}
+            description={t("noTracksBody")}
+            action={
+              <a
+                href="#/tracks/new"
+                className="btn btn-primary btn-sm d-inline-flex align-items-center gap-1"
+              >
+                <Icon name="plus-lg" />
+                <span>{t("newTrack")}</span>
+              </a>
+            }
+          />
+        ) : null
       ) : filteredTracks.length === 0 ? (
         <EmptyState
           title={t("noSearchMatchesTitle")}

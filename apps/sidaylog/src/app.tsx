@@ -34,6 +34,7 @@ export function SidaylogApp() {
     authChecked,
     isOnline,
     isSyncing,
+    initialSyncDone,
     unsyncedCount,
     triggerSync,
     checkSession,
@@ -149,7 +150,7 @@ export function SidaylogApp() {
           ) : route.page === "track" ? (
             <TrackDetail trackId={route.trackId} onToast={showToast} />
           ) : (
-            <Dashboard onToast={showToast} />
+            <Dashboard initialSyncDone={initialSyncDone} onToast={showToast} />
           )}
         </div>
       </main>
