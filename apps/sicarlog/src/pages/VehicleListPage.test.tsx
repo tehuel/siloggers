@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
-import { fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, test } from "bun:test";
+import { fireEvent, render, waitFor, within } from "@testing-library/react";
 import { commonT } from "@siloggers/core/i18n";
-import type { VehicleRecord } from "../db.ts";
+import { localDb, syncTables, type VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { VehicleListPage } from "./VehicleListPage.tsx";
 
@@ -24,30 +24,56 @@ const vehicles: VehicleRecord[] = [
   },
 ];
 
-describe("VehicleListPage", () => {
-  test("renders vehicles, count label, and forwards select/remove actions", () => {
-    const selected: string[] = [];
-    const removed: VehicleRecord[] = [];
+afterEach(async () => {
+  await Promise.all(syncTables.map((table) => table.clear()));
+});
 
-    const { getByText, getAllByLabelText } = render(
+describe("VehicleListPage", () => {
+  test("renders vehicles, shared badge, count label, selects, and soft-deletes after confirmation", async () => {
+    await localDb.vehicles.bulkPut(vehicles);
+    await localDb.vehicle_members.put({
+      id: "m1",
+      vehicle_id: "v2",
+      member_id: "bob",
+      created_at: "2026-03-01T00:00:00.000Z",
+      updated_at: 1000,
+      deleted: 0,
+      synced: 1,
+    });
+    const selected: string[] = [];
+    const toasts: string[] = [];
+
+    const { getByText, getByTitle, getAllByLabelText, getByRole } = render(
       <VehicleListPage
         vehicles={vehicles}
         activeVehicleId="v1"
-        sharedVehicleIds={new Set(["v2"])}
         onSelectVehicle={(id) => selected.push(id)}
-        onRemoveVehicle={(v) => removed.push(v)}
+        onToast={(m) => toasts.push(m)}
       />
     );
 
     expect(getByText("Corolla")).toBeDefined();
     expect(getByText("Civic")).toBeDefined();
     expect(getByText(t("vehiclesCount", 2))).toBeDefined();
+    await waitFor(() => {
+      expect(getByTitle(commonT("sharedBadge"))).toBeDefined();
+    });
 
     fireEvent.click(getByText("Civic"));
     expect(selected).toEqual(["v2"]);
 
     fireEvent.click(getAllByLabelText(commonT("deleteAction"))[0]!);
-    expect(removed).toEqual([vehicles[0]!]);
+    fireEvent.click(
+      within(getByRole("dialog")).getByRole("button", {
+        name: commonT("deleteAction"),
+      })
+    );
+
+    await waitFor(async () => {
+      const deleted = await localDb.vehicles.get("v1");
+      expect(deleted?.deleted).toBe(1);
+    });
+    expect(toasts).toEqual([t("vehicleDeletedToast")]);
   });
 
   test("renders empty state with add vehicle link when there are no vehicles", () => {
@@ -55,9 +81,8 @@ describe("VehicleListPage", () => {
       <VehicleListPage
         vehicles={[]}
         activeVehicleId=""
-        sharedVehicleIds={new Set()}
         onSelectVehicle={() => {}}
-        onRemoveVehicle={() => {}}
+        onToast={() => {}}
       />
     );
 

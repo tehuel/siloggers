@@ -1,23 +1,43 @@
-import { EmptyState, Icon, PageHeader } from "@siloggers/core/ui";
-import type { VehicleRecord } from "../db.ts";
+import { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import {
+  ConfirmModal,
+  EmptyState,
+  Icon,
+  PageHeader,
+} from "@siloggers/core/ui";
+import { deleteVehicle, localDb, type VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { VehicleItem } from "../components/VehicleItem.tsx";
 
 interface VehicleListPageProps {
   vehicles: readonly VehicleRecord[];
   activeVehicleId: string;
-  sharedVehicleIds: ReadonlySet<string>;
   onSelectVehicle: (id: string) => void;
-  onRemoveVehicle: (vehicle: VehicleRecord) => void;
+  onToast: (message: string) => void;
 }
 
 export function VehicleListPage({
   vehicles,
   activeVehicleId,
-  sharedVehicleIds,
   onSelectVehicle,
-  onRemoveVehicle,
+  onToast,
 }: VehicleListPageProps) {
+  const [confirmTarget, setConfirmTarget] = useState<VehicleRecord | null>(
+    null
+  );
+  const sharedVehicleIds = useLiveQuery(
+    async () => {
+      const members = await localDb.vehicle_members
+        .where("deleted")
+        .equals(0)
+        .toArray();
+      return new Set(members.map((m) => m.vehicle_id));
+    },
+    [],
+    new Set<string>()
+  );
+
   return (
     <section>
       <PageHeader
@@ -51,7 +71,7 @@ export function VehicleListPage({
                 isActive={v.id === activeVehicleId}
                 isShared={sharedVehicleIds.has(v.id)}
                 onSelect={onSelectVehicle}
-                onRemove={onRemoveVehicle}
+                onRemove={setConfirmTarget}
               />
             ))}
           </ul>
@@ -61,6 +81,19 @@ export function VehicleListPage({
           </p>
         </>
       )}
+
+      <ConfirmModal
+        open={confirmTarget !== null}
+        question={
+          confirmTarget ? t("confirmDeleteVehicle", confirmTarget.name) : ""
+        }
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={async () => {
+          if (!confirmTarget) return;
+          await deleteVehicle(confirmTarget.id);
+          onToast(t("vehicleDeletedToast"));
+        }}
+      />
     </section>
   );
 }

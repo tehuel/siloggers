@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { addMonths, format } from "date-fns";
-import type { ReminderRecord, SaveReminderInput, VehicleRecord } from "../db.ts";
+import { localDb, type ReminderRecord, type VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { AddReminderPage } from "./AddReminderPage.tsx";
 
@@ -14,17 +14,18 @@ const vehicle: VehicleRecord = {
   synced: 1,
 };
 
+afterEach(async () => {
+  await Promise.all([
+    localDb.reminders.clear(),
+    localDb.refills.clear(),
+    localDb.expenses.clear(),
+  ]);
+});
+
 describe("AddReminderPage", () => {
   test("requires a due target or recurrence interval", async () => {
-    const saved: Array<{ input: SaveReminderInput; id?: string }> = [];
     const { container, getByText } = render(
-      <AddReminderPage
-        vehicle={vehicle}
-        currentOdometer={50000}
-        onSaveReminder={async (input, id) => {
-          saved.push({ input, id });
-        }}
-      />
+      <AddReminderPage vehicle={vehicle} onToast={() => {}} />
     );
 
     fireEvent.change(container.querySelector('input[name="title"]')!, {
@@ -35,20 +36,31 @@ describe("AddReminderPage", () => {
     await waitFor(() => {
       expect(getByText(t("reminderTargetRequired"))).toBeDefined();
     });
-    expect(saved).toHaveLength(0);
+    expect(await localDb.reminders.count()).toBe(0);
   });
 
   test("computes due_odometer and due_date from recurrence intervals", async () => {
-    const saved: Array<{ input: SaveReminderInput; id?: string }> = [];
-    const { container } = render(
-      <AddReminderPage
-        vehicle={vehicle}
-        currentOdometer={50420}
-        onSaveReminder={async (input, id) => {
-          saved.push({ input, id });
-        }}
-      />
+    await localDb.refills.put({
+      id: "r-odo",
+      vehicle_id: "v1",
+      date: "2026-03-10",
+      odometer: 50420,
+      volume: 40,
+      total_cost: 60000,
+      full_tank: 1,
+      missed: 0,
+      updated_at: 1000,
+      deleted: 0,
+      synced: 1,
+    });
+    const toasts: string[] = [];
+    const { container, getByText } = render(
+      <AddReminderPage vehicle={vehicle} onToast={(m) => toasts.push(m)} />
     );
+
+    await waitFor(() => {
+      expect(getByText(t("currentOdometerHint", "50,420", "km"))).toBeDefined();
+    });
 
     fireEvent.change(container.querySelector('input[name="title"]')!, {
       target: { value: "Annual service" },
@@ -65,11 +77,10 @@ describe("AddReminderPage", () => {
     });
     fireEvent.submit(container.querySelector("form")!);
 
-    await waitFor(() => {
-      expect(saved).toHaveLength(1);
-    });
-    expect(saved[0]).toEqual({
-      input: {
+    await waitFor(async () => {
+      const reminders = await localDb.reminders.toArray();
+      expect(reminders).toHaveLength(1);
+      expect(reminders[0]).toMatchObject({
         vehicle_id: "v1",
         title: "Annual service",
         due_date: format(addMonths(new Date(), 12), "yyyy-MM-dd"),
@@ -78,13 +89,14 @@ describe("AddReminderPage", () => {
         interval_distance: 10000,
         notes: "Filters and oil",
         completed: 0,
-      },
-      id: undefined,
+      });
     });
+    expect(toasts).toEqual([t("reminderSavedToast")]);
+    expect(window.location.hash).toBe("#/reminders");
   });
 
-  test("prefills fields in edit mode and submits initial reminder id", async () => {
-    const saved: Array<{ input: SaveReminderInput; id?: string }> = [];
+  test("prefills fields in edit mode and updates the existing record", async () => {
+    const toasts: string[] = [];
     const initial: ReminderRecord = {
       id: "rem-9",
       vehicle_id: "v1",
@@ -99,18 +111,19 @@ describe("AddReminderPage", () => {
       deleted: 0,
       synced: 1,
     };
+    await localDb.reminders.put(initial);
 
     const { container } = render(
       <AddReminderPage
         vehicle={vehicle}
-        currentOdometer={50000}
-        initialReminder={initial}
-        onSaveReminder={async (input, id) => {
-          saved.push({ input, id });
-        }}
+        editId="rem-9"
+        onToast={(m) => toasts.push(m)}
       />
     );
 
+    await waitFor(() => {
+      expect(container.querySelector("form")).not.toBeNull();
+    });
     expect(
       (container.querySelector('input[name="title"]') as HTMLInputElement).value
     ).toBe("Tire rotation");
@@ -121,19 +134,21 @@ describe("AddReminderPage", () => {
 
     fireEvent.submit(container.querySelector("form")!);
 
-    await waitFor(() => {
-      expect(saved).toHaveLength(1);
+    await waitFor(async () => {
+      const updated = await localDb.reminders.get("rem-9");
+      expect(updated).toMatchObject({
+        vehicle_id: "v1",
+        title: "Tire rotation",
+        due_date: "2027-06-01",
+        due_odometer: 60000,
+        interval_months: 6,
+        interval_distance: 10000,
+        notes: "Check alignment",
+        completed: 0,
+        synced: 0,
+      });
     });
-    expect(saved[0]?.id).toBe("rem-9");
-    expect(saved[0]?.input).toEqual({
-      vehicle_id: "v1",
-      title: "Tire rotation",
-      due_date: "2027-06-01",
-      due_odometer: 60000,
-      interval_months: 6,
-      interval_distance: 10000,
-      notes: "Check alignment",
-      completed: 0,
-    });
+    expect(toasts).toEqual([t("reminderSavedToast")]);
+    expect(window.location.hash).toBe("#/reminders");
   });
 });

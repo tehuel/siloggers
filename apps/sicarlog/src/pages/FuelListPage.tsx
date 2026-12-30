@@ -1,13 +1,21 @@
 import { useMemo, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { filterByTimeFrame, type TimeFrame } from "@siloggers/core/timeframe";
 import {
+  ConfirmModal,
   EmptyState,
   PageHeader,
   Pagination,
   SummaryStrip,
   TimeFrameFilter,
 } from "@siloggers/core/ui";
-import type { RefillRecord, VehicleRecord } from "../db.ts";
+import {
+  deleteRefill,
+  getVehicleRefills,
+  isVehicleShared,
+  type RefillRecord,
+  type VehicleRecord,
+} from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { calcVehicleStats } from "../stats.ts";
 import {
@@ -20,19 +28,23 @@ import { FuelLogItem } from "../components/FuelLogItem.tsx";
 
 interface FuelListPageProps {
   vehicle: VehicleRecord;
-  fuelLogs: readonly RefillRecord[];
-  isShared?: boolean;
-  onRemoveRefill: (log: RefillRecord) => void;
+  onToast: (message: string) => void;
 }
 
-export function FuelListPage({
-  vehicle,
-  fuelLogs,
-  isShared = false,
-  onRemoveRefill,
-}: FuelListPageProps) {
+export function FuelListPage({ vehicle, onToast }: FuelListPageProps) {
   const [page, setPage] = useState(1);
   const [timeFrame, setTimeFrame] = useState<TimeFrame>("all");
+  const [confirmTarget, setConfirmTarget] = useState<RefillRecord | null>(null);
+  const fuelLogs = useLiveQuery(
+    () => getVehicleRefills(vehicle.id),
+    [vehicle.id],
+    [] as RefillRecord[]
+  );
+  const isShared = useLiveQuery(
+    () => isVehicleShared(vehicle.id),
+    [vehicle.id],
+    false
+  );
   const units = getVehicleUnits(vehicle.consumption_unit);
 
   const filteredLogs = useMemo(
@@ -137,7 +149,7 @@ export function FuelListPage({
                     previousLog={filteredLogs[start + index + 1]}
                     vehicle={vehicle}
                     isShared={isShared}
-                    onRemove={onRemoveRefill}
+                    onRemove={setConfirmTarget}
                   />
                 ))}
               </tbody>
@@ -156,6 +168,17 @@ export function FuelListPage({
             : undefined
         }
         onPageChange={setPage}
+      />
+
+      <ConfirmModal
+        open={confirmTarget !== null}
+        question={t("confirmDeleteRefill")}
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={async () => {
+          if (!confirmTarget) return;
+          await deleteRefill(confirmTarget.id);
+          onToast(t("refillDeletedToast"));
+        }}
       />
     </section>
   );

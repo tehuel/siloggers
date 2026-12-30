@@ -1,13 +1,23 @@
 import { useMemo } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { Icon } from "@siloggers/core/ui";
-import type {
-  ExpenseRecord,
-  RefillRecord,
-  ReminderRecord,
-  VehicleRecord,
+import {
+  completeReminder,
+  getVehicleExpenses,
+  getVehicleRefills,
+  getVehicleReminders,
+  type ExpenseRecord,
+  type RefillRecord,
+  type ReminderRecord,
+  type VehicleRecord,
 } from "../db.ts";
 import { t } from "../i18n/index.ts";
-import { evaluateReminder, sortEvaluatedReminders } from "../reminders.ts";
+import {
+  evaluateReminder,
+  getCurrentOdometer,
+  isRecurringReminder,
+  sortEvaluatedReminders,
+} from "../reminders.ts";
 import { calcVehicleStats } from "../stats.ts";
 import {
   formatCurrency,
@@ -19,21 +29,37 @@ import { StatCard } from "../components/StatCard.tsx";
 
 interface StatsPageProps {
   vehicle: VehicleRecord;
-  fuelLogs: readonly RefillRecord[];
-  expenses: readonly ExpenseRecord[];
-  reminders: readonly ReminderRecord[];
-  currentOdometer: number | null;
-  onCompleteReminder: (reminder: ReminderRecord) => void;
+  onToast: (message: string) => void;
 }
 
-export function StatsPage({
-  vehicle,
-  fuelLogs,
-  expenses,
-  reminders,
-  currentOdometer,
-  onCompleteReminder,
-}: StatsPageProps) {
+export function StatsPage({ vehicle, onToast }: StatsPageProps) {
+  const fuelLogs = useLiveQuery(
+    () => getVehicleRefills(vehicle.id),
+    [vehicle.id],
+    [] as RefillRecord[]
+  );
+  const expenses = useLiveQuery(
+    () => getVehicleExpenses(vehicle.id),
+    [vehicle.id],
+    [] as ExpenseRecord[]
+  );
+  const reminders = useLiveQuery(
+    () => getVehicleReminders(vehicle.id),
+    [vehicle.id],
+    [] as ReminderRecord[]
+  );
+  const currentOdometer = useMemo(
+    () => getCurrentOdometer(fuelLogs, expenses),
+    [fuelLogs, expenses]
+  );
+
+  const handleCompleteReminder = async (reminder: ReminderRecord) => {
+    const recurring = isRecurringReminder(reminder);
+    await completeReminder(reminder, currentOdometer);
+    onToast(
+      recurring ? t("reminderRescheduledToast") : t("reminderCompletedToast")
+    );
+  };
   const units = getVehicleUnits(vehicle.consumption_unit);
   const stats = useMemo(
     () => calcVehicleStats(fuelLogs, expenses, units.consumption),
@@ -149,7 +175,7 @@ export function StatsPage({
                   evaluated={item}
                   distanceUnit={units.distance}
                   compact
-                  onComplete={onCompleteReminder}
+                  onComplete={(r) => void handleCompleteReminder(r)}
                 />
               ))}
             </div>

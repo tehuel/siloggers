@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
-import { fireEvent, render } from "@testing-library/react";
-import type { ReminderRecord, VehicleRecord } from "../db.ts";
+import { afterEach, describe, expect, test } from "bun:test";
+import { fireEvent, render, waitFor, within } from "@testing-library/react";
+import { commonT } from "@siloggers/core/i18n";
+import { localDb, type ReminderRecord, type VehicleRecord } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { ReminderListPage } from "./ReminderListPage.tsx";
 
@@ -31,22 +32,25 @@ function makeReminder(overrides: Partial<ReminderRecord> = {}): ReminderRecord {
   };
 }
 
+afterEach(async () => {
+  await Promise.all([
+    localDb.reminders.clear(),
+    localDb.refills.clear(),
+    localDb.expenses.clear(),
+    localDb.vehicle_members.clear(),
+  ]);
+});
+
 describe("ReminderListPage", () => {
   test("renders empty state when there are no reminders", () => {
     const { getByText } = render(
-      <ReminderListPage
-        vehicle={vehicle}
-        reminders={[]}
-        currentOdometer={50000}
-        onCompleteReminder={() => {}}
-        onRemoveReminder={() => {}}
-      />
+      <ReminderListPage vehicle={vehicle} onToast={() => {}} />
     );
 
     expect(getByText(t("noReminders"))).toBeDefined();
   });
 
-  test("groups active and completed reminders, shows count, and forwards callbacks", () => {
+  test("groups active and completed reminders, completes, and soft-deletes after confirmation", async () => {
     const active = makeReminder({
       id: "r-active",
       title: "Oil change",
@@ -58,28 +62,50 @@ describe("ReminderListPage", () => {
       due_date: "2026-01-10",
       completed: 1,
     });
-    const completedCalls: ReminderRecord[] = [];
-    const removedCalls: ReminderRecord[] = [];
+    await localDb.refills.put({
+      id: "r-odo",
+      vehicle_id: "v1",
+      date: "2026-03-10",
+      odometer: 50000,
+      volume: 40,
+      total_cost: 60000,
+      full_tank: 1,
+      missed: 0,
+      updated_at: 1000,
+      deleted: 0,
+      synced: 1,
+    });
+    await localDb.reminders.bulkPut([active, completed]);
+    const toasts: string[] = [];
 
-    const { getByText, getByLabelText, getAllByLabelText } = render(
-      <ReminderListPage
-        vehicle={vehicle}
-        reminders={[active, completed]}
-        currentOdometer={50000}
-        onCompleteReminder={(r) => completedCalls.push(r)}
-        onRemoveReminder={(r) => removedCalls.push(r)}
-      />
+    const { getByText, getByLabelText, getAllByLabelText, getByRole } = render(
+      <ReminderListPage vehicle={vehicle} onToast={(m) => toasts.push(m)} />
     );
 
-    expect(getByText("Oil change")).toBeDefined();
+    await waitFor(() => {
+      expect(getByText("Oil change")).toBeDefined();
+    });
     expect(getByText(t("reminderCompletedHeading"))).toBeDefined();
     expect(getByText("Battery replacement")).toBeDefined();
     expect(getByText(t("remindersCount", 2))).toBeDefined();
 
     fireEvent.click(getByLabelText(t("completeReminderAction")));
-    fireEvent.click(getAllByLabelText(t("deleteAction"))[1]!);
+    await waitFor(async () => {
+      expect((await localDb.reminders.get("r-active"))?.completed).toBe(1);
+    });
 
-    expect(completedCalls).toEqual([active]);
-    expect(removedCalls).toEqual([completed]);
+    fireEvent.click(getAllByLabelText(t("deleteAction"))[1]!);
+    fireEvent.click(
+      within(getByRole("dialog")).getByRole("button", {
+        name: commonT("deleteAction"),
+      })
+    );
+    await waitFor(async () => {
+      expect((await localDb.reminders.get("r-done"))?.deleted).toBe(1);
+    });
+    expect(toasts).toEqual([
+      t("reminderCompletedToast"),
+      t("reminderDeletedToast"),
+    ]);
   });
 });

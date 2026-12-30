@@ -1,32 +1,46 @@
 import { useMemo, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { filterByTimeFrame, type TimeFrame } from "@siloggers/core/timeframe";
 import {
+  ConfirmModal,
   EmptyState,
   PageHeader,
   Pagination,
   SummaryStrip,
   TimeFrameFilter,
 } from "@siloggers/core/ui";
-import type { ExpenseRecord, VehicleRecord } from "../db.ts";
+import {
+  deleteExpense,
+  getVehicleExpenses,
+  isVehicleShared,
+  type ExpenseRecord,
+  type VehicleRecord,
+} from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { formatCurrency, getVehicleUnits, PAGE_SIZE } from "../types.ts";
 import { ExpenseItem } from "../components/ExpenseItem.tsx";
 
 interface ExpenseListPageProps {
   vehicle: VehicleRecord;
-  expenses: readonly ExpenseRecord[];
-  isShared?: boolean;
-  onRemoveExpense: (expense: ExpenseRecord) => void;
+  onToast: (message: string) => void;
 }
 
-export function ExpenseListPage({
-  vehicle,
-  expenses,
-  isShared = false,
-  onRemoveExpense,
-}: ExpenseListPageProps) {
+export function ExpenseListPage({ vehicle, onToast }: ExpenseListPageProps) {
   const [page, setPage] = useState(1);
   const [timeFrame, setTimeFrame] = useState<TimeFrame>("all");
+  const [confirmTarget, setConfirmTarget] = useState<ExpenseRecord | null>(
+    null
+  );
+  const expenses = useLiveQuery(
+    () => getVehicleExpenses(vehicle.id),
+    [vehicle.id],
+    [] as ExpenseRecord[]
+  );
+  const isShared = useLiveQuery(
+    () => isVehicleShared(vehicle.id),
+    [vehicle.id],
+    false
+  );
   const units = getVehicleUnits(vehicle.consumption_unit);
 
   const filteredExpenses = useMemo(
@@ -118,7 +132,7 @@ export function ExpenseListPage({
                     key={exp.id}
                     expense={exp}
                     isShared={isShared}
-                    onRemove={onRemoveExpense}
+                    onRemove={setConfirmTarget}
                   />
                 ))}
               </tbody>
@@ -137,6 +151,17 @@ export function ExpenseListPage({
             : undefined
         }
         onPageChange={setPage}
+      />
+
+      <ConfirmModal
+        open={confirmTarget !== null}
+        question={t("confirmDeleteExpense")}
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={async () => {
+          if (!confirmTarget) return;
+          await deleteExpense(confirmTarget.id);
+          onToast(t("expenseDeletedToast"));
+        }}
       />
     </section>
   );

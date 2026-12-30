@@ -1,27 +1,71 @@
 import React, { useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
 import { addMonths, format } from "date-fns";
 import { FormActions, ResourceBreadcrumb } from "@siloggers/core/ui";
-import type {
-  ReminderRecord,
-  SaveReminderInput,
-  VehicleRecord,
+import {
+  getVehicleCurrentOdometer,
+  localDb,
+  saveReminder,
+  type ReminderRecord,
+  type VehicleRecord,
 } from "../db.ts";
 import { t } from "../i18n/index.ts";
 import { formatNumber, getVehicleUnits } from "../types.ts";
 
 interface AddReminderPageProps {
   vehicle: VehicleRecord;
-  currentOdometer: number | null;
-  initialReminder?: ReminderRecord;
-  onSaveReminder: (input: SaveReminderInput, id?: string) => Promise<void>;
+  editId?: string;
+  onToast: (message: string) => void;
 }
 
 export function AddReminderPage({
   vehicle,
+  editId,
+  onToast,
+}: AddReminderPageProps) {
+  const initialReminder = useLiveQuery(
+    async () => {
+      if (!editId) return null;
+      const found = await localDb.reminders.get(editId);
+      return found && found.deleted === 0 && found.vehicle_id === vehicle.id
+        ? found
+        : null;
+    },
+    [editId, vehicle.id],
+    undefined
+  );
+  const currentOdometer = useLiveQuery(
+    () => getVehicleCurrentOdometer(vehicle.id),
+    [vehicle.id],
+    null as number | null
+  );
+
+  if (editId && initialReminder === undefined) return null;
+
+  return (
+    <AddReminderForm
+      key={initialReminder?.id ?? "new-reminder"}
+      vehicle={vehicle}
+      currentOdometer={currentOdometer}
+      initialReminder={initialReminder ?? undefined}
+      onToast={onToast}
+    />
+  );
+}
+
+interface AddReminderFormProps {
+  vehicle: VehicleRecord;
+  currentOdometer: number | null;
+  initialReminder?: ReminderRecord;
+  onToast: (message: string) => void;
+}
+
+function AddReminderForm({
+  vehicle,
   currentOdometer,
   initialReminder,
-  onSaveReminder,
-}: AddReminderPageProps) {
+  onToast,
+}: AddReminderFormProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const units = getVehicleUnits(vehicle.consumption_unit);
@@ -84,7 +128,7 @@ export function AddReminderPage({
     setError(null);
     setSubmitting(true);
     try {
-      await onSaveReminder(
+      await saveReminder(
         {
           vehicle_id: vehicle.id,
           title,
@@ -97,6 +141,8 @@ export function AddReminderPage({
         },
         initialReminder?.id
       );
+      onToast(t("reminderSavedToast"));
+      window.location.hash = "#/reminders";
     } finally {
       setSubmitting(false);
     }

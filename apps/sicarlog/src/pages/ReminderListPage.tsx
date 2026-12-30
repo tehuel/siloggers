@@ -1,29 +1,57 @@
-import { useMemo } from "react";
-import { EmptyState, PageHeader } from "@siloggers/core/ui";
-import type { ReminderRecord, VehicleRecord } from "../db.ts";
+import { useMemo, useState } from "react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { ConfirmModal, EmptyState, PageHeader } from "@siloggers/core/ui";
+import {
+  completeReminder,
+  deleteReminder,
+  getVehicleCurrentOdometer,
+  getVehicleReminders,
+  isVehicleShared,
+  type ReminderRecord,
+  type VehicleRecord,
+} from "../db.ts";
 import { t } from "../i18n/index.ts";
-import { evaluateReminder, sortEvaluatedReminders } from "../reminders.ts";
+import {
+  evaluateReminder,
+  isRecurringReminder,
+  sortEvaluatedReminders,
+} from "../reminders.ts";
 import { getVehicleUnits } from "../types.ts";
 import { ReminderRow } from "../components/ReminderRow.tsx";
 
 interface ReminderListPageProps {
   vehicle: VehicleRecord;
-  reminders: readonly ReminderRecord[];
-  currentOdometer: number | null;
-  isShared?: boolean;
-  onCompleteReminder: (reminder: ReminderRecord) => void;
-  onRemoveReminder: (reminder: ReminderRecord) => void;
+  onToast: (message: string) => void;
 }
 
-export function ReminderListPage({
-  vehicle,
-  reminders,
-  currentOdometer,
-  isShared = false,
-  onCompleteReminder,
-  onRemoveReminder,
-}: ReminderListPageProps) {
+export function ReminderListPage({ vehicle, onToast }: ReminderListPageProps) {
+  const [confirmTarget, setConfirmTarget] = useState<ReminderRecord | null>(
+    null
+  );
+  const reminders = useLiveQuery(
+    () => getVehicleReminders(vehicle.id),
+    [vehicle.id],
+    [] as ReminderRecord[]
+  );
+  const currentOdometer = useLiveQuery(
+    () => getVehicleCurrentOdometer(vehicle.id),
+    [vehicle.id],
+    null as number | null
+  );
+  const isShared = useLiveQuery(
+    () => isVehicleShared(vehicle.id),
+    [vehicle.id],
+    false
+  );
   const units = getVehicleUnits(vehicle.consumption_unit);
+
+  const handleCompleteReminder = async (reminder: ReminderRecord) => {
+    const recurring = isRecurringReminder(reminder);
+    await completeReminder(reminder, currentOdometer);
+    onToast(
+      recurring ? t("reminderRescheduledToast") : t("reminderCompletedToast")
+    );
+  };
 
   const { active, completed } = useMemo(() => {
     const evaluated = sortEvaluatedReminders(
@@ -59,8 +87,8 @@ export function ReminderListPage({
                     evaluated={item}
                     distanceUnit={units.distance}
                     isShared={isShared}
-                    onComplete={onCompleteReminder}
-                    onRemove={onRemoveReminder}
+                    onComplete={(r) => void handleCompleteReminder(r)}
+                    onRemove={setConfirmTarget}
                   />
                 ))}
               </div>
@@ -80,7 +108,7 @@ export function ReminderListPage({
                       evaluated={item}
                       distanceUnit={units.distance}
                       isShared={isShared}
-                      onRemove={onRemoveReminder}
+                      onRemove={setConfirmTarget}
                     />
                   ))}
                 </div>
@@ -93,6 +121,17 @@ export function ReminderListPage({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={confirmTarget !== null}
+        question={t("confirmDeleteReminder")}
+        onClose={() => setConfirmTarget(null)}
+        onConfirm={async () => {
+          if (!confirmTarget) return;
+          await deleteReminder(confirmTarget.id);
+          onToast(t("reminderDeletedToast"));
+        }}
+      />
     </section>
   );
 }
