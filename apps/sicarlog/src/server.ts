@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite";
-import { createAppServer, openDatabase } from "@siloggers/core";
+import { createAppServer, startAppServer } from "@siloggers/core";
 import { initSicarlogSchema, SICARLOG_SYNC_TABLES } from "./schema.ts";
 import { createSicarlogWebhookRouter } from "./webhooks.ts";
 import indexHtml from "./index.html";
@@ -30,29 +30,11 @@ export function createSicarlogApp(
 }
 
 if (import.meta.main) {
-  const PORT = Number(process.env.PORT || 3001);
-  const HOST = process.env.HOST || "0.0.0.0";
-  const APP_NAME = process.env.APP_NAME?.trim();
-  const DISPLAY_NAME = APP_NAME || "Sicarlog";
-
-  const db = openDatabase("sicarlog.sqlite");
-  const app = createSicarlogApp(db, { appName: APP_NAME });
-
-  const server = Bun.serve({
-    port: PORT,
-    hostname: HOST,
-    routes: {
-      "/": indexHtml,
-    },
-    fetch: app.fetch,
+  startAppServer({
+    defaultPort: 3001,
+    defaultName: "Sicarlog",
+    dbFilename: "sicarlog.sqlite",
+    indexHtml,
+    createApp: createSicarlogApp,
   });
-
-  process.once("SIGTERM", async () => {
-    console.log(`Received SIGTERM; shutting down ${DISPLAY_NAME}.`);
-    await server.stop(true);
-    db.close();
-    process.exit(0);
-  });
-
-  console.log(`${DISPLAY_NAME} running at http://${server.hostname}:${server.port}`);
 }
