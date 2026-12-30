@@ -12,7 +12,8 @@
     "./hooks": "./src/hooks.ts",
     "./ui": "./src/ui.tsx",
     "./csv": "./src/csv.ts",
-    "./timeframe": "./src/timeframe.ts"
+    "./timeframe": "./src/timeframe.ts",
+    "./base.css": "./src/base.css"
   },
   "scripts": {
     "test": "bun test --preload ../../test-setup.ts src/ test/",

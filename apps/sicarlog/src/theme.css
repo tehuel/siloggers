@@ -1,9 +1,5 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
-
-body {
-  min-height: 100vh;
-  min-height: 100dvh;
-}
+@import "@siloggers/core/base.css";
 
 [data-bs-theme="dark"] {
   --bs-primary: #0d6efd;
@@ -36,29 +32,4 @@ body {
   --bs-btn-hover-border-color: #0d6efd;
   --bs-btn-active-bg: #0a58ca;
   --bs-btn-active-border-color: #0a53be;
-}
-
-.app-navbar {
-  border-top: 3px solid var(--bs-primary);
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.page-transition {
-  animation: page-enter 0.16s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-transition {
-    animation: none;
-  }
 }

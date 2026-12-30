@@ -1,9 +1,5 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
-
-body {
-  min-height: 100vh;
-  min-height: 100dvh;
-}
+@import "@siloggers/core/base.css";
 
 :root,
 [data-bs-theme="light"] {
@@ -49,25 +45,6 @@ body {
   --bs-btn-active-border-color: #094440;
 }
 
-.app-navbar {
-  border-top: 3px solid var(--bs-primary);
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.page-transition {
-  animation: page-enter 0.16s ease-out;
-}
-
 .chart-card-trigger {
   opacity: 0.45;
   transition: opacity 0.15s ease;
@@ -90,10 +67,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-transition {
-    animation: none;
-  }
-
   .chart-card-trigger {
     transition: none;
   }
