@@ -545,7 +545,7 @@ describe("@siloggers/core sync & central auth", () => {
     const origFetch = globalThis.fetch;
     const origWindow = globalThis.window;
     const storageMap = new Map<string, string>([["siloggers_user", "alice"]]);
-    const assignedUrls: string[] = [];
+    const replacedUrls: string[] = [];
     const seenRedirects: Array<RequestRedirect | undefined> = [];
     let fetchMode: "302" | "opaqueredirect" = "302";
 
@@ -564,8 +564,8 @@ describe("@siloggers/core sync & central auth", () => {
     Object.defineProperty(globalThis, "window", {
       value: {
         location: {
-          assign: (url: string) => {
-            assignedUrls.push(url);
+          replace: (url: string) => {
+            replacedUrls.push(url);
           },
         },
       },
@@ -594,7 +594,7 @@ describe("@siloggers/core sync & central auth", () => {
       expect(store.get("p-pending")?.synced).toBe(0);
 
       expect(seenRedirects).toEqual(["manual", "manual"]);
-      expect(assignedUrls).toEqual(["/api/login", "/api/login"]);
+      expect(replacedUrls).toEqual(["/api/login", "/api/login"]);
     } finally {
       Object.defineProperty(globalThis, "navigator", {
         value: origNav,

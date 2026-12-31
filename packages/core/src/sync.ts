@@ -25,7 +25,7 @@ function isAuthRedirect(res: Response): boolean {
 // Navigating to /api/login bypasses the PWA service worker so the auth proxy's 302 reaches the browser.
 function redirectToLogin(): void {
   if (typeof window !== "undefined") {
-    window.location.assign("/api/login");
+    window.location.replace("/api/login");
   }
 }
 
