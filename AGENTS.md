@@ -17,6 +17,7 @@
 5. **Spanish First, i18n-Ready**: All UI copy lives in `src/i18n/es.ts` using `@siloggers/core`'s `createTranslator`.
 6. **Cross-App Consistency**: Keep shared features, UX flows, i18n copy, naming, and code patterns consistent across all apps in the suite; extract shared helpers and common strings into `@siloggers/core` instead of letting implementations diverge.
 7. **Shared Sync Mechanics**: Use `@siloggers/core/sync` helpers (`saveRecord`, `deleteRecord`, `softDeleteRecords`) for standard sync metadata and tombstone writes. Keep app-specific row selection, cascade transactions, validation, and batch operations in each app.
+8. **Thin `app.tsx`, Self-Contained Pages**: Keep each app's `app.tsx` limited to auth, navbar, toast, and exhaustive `switch` routing; colocate page-specific `useLiveQuery` reads, `db.ts` mutations, and `ConfirmModal` dialogs inside each page.
 
 ## Git & Commit Rules
 
