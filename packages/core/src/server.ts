@@ -82,6 +82,7 @@ export interface AppServerOptions {
     swCacheName?: string;
     manifest?: string | Record<string, unknown>;
     icon?: string;
+    icons?: Record<string, string>;
   };
 }
 
@@ -244,8 +245,14 @@ export function createAppServer({
   const app = new Hono();
   const resolvedAppName = (appName ?? process.env.APP_NAME)?.trim();
 
+  const iconEntries = Object.entries(assets?.icons ?? {});
+
   if (assets?.swCacheName) {
-    const swScript = createServiceWorkerScript(assets.swCacheName);
+    const extraPrecacheUrls = iconEntries.map(([name]) => `/public/${name}`);
+    const swScript = createServiceWorkerScript(
+      assets.swCacheName,
+      extraPrecacheUrls
+    );
     app.get("/sw.js", () =>
       new Response(swScript, {
         headers: {
@@ -286,6 +293,16 @@ export function createAppServer({
     app.get("/public/icon.svg", () =>
       new Response(Bun.file(iconPath), {
         headers: { "Content-Type": "image/svg+xml" },
+      })
+    );
+  }
+  for (const [filename, filePath] of iconEntries) {
+    const contentType = filename.endsWith(".svg")
+      ? "image/svg+xml"
+      : "image/png";
+    app.get(`/public/${filename}`, () =>
+      new Response(Bun.file(filePath), {
+        headers: { "Content-Type": contentType },
       })
     );
   }

@@ -120,6 +120,31 @@ describe("@siloggers/core PWA assets & service worker", () => {
     });
   });
 
+  test("createAppServer serves assets.icons under /public and precaches them in /sw.js", async () => {
+    const db = openDatabase(":memory:");
+    const iconPath = new URL("../../../apps/sicarlog/public/icon-192.png", import.meta.url).pathname;
+    const app = createAppServer({
+      db,
+      syncTables: [],
+      assets: {
+        swCacheName: "demo-v3",
+        icons: {
+          "icon-192.png": iconPath,
+        },
+      },
+    });
+
+    const swRes = await app.request("/sw.js");
+    expect(swRes.status).toBe(200);
+    expect(await swRes.text()).toContain('"/public/icon-192.png"');
+
+    const iconRes = await app.request("/public/icon-192.png");
+    expect(iconRes.status).toBe(200);
+    expect(iconRes.headers.get("content-type")).toBe("image/png");
+    const bytes = new Uint8Array(await iconRes.arrayBuffer());
+    expect(Array.from(bytes.slice(0, 4))).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  });
+
   test("SW precaches shell and bundled assets, serves offline, and ignores auth redirects", async () => {
     const origin = "https://track.example.com";
     let mode: "online" | "offline" | "auth-redirect" = "online";

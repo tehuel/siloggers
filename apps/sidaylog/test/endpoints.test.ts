@@ -71,22 +71,43 @@ describe("sidaylog HTTP endpoints", () => {
       "application/manifest+json"
     );
     const manifest = (await manifestRes.json()) as {
+      id: string;
+      scope: string;
       name: string;
       short_name: string;
+      icons: Array<{ src: string; sizes: string; type: string; purpose: string }>;
     };
+    expect(manifest.id).toBe("/");
+    expect(manifest.scope).toBe("/");
     expect(manifest.name).toBe("Mi Diario");
     expect(manifest.short_name).toBe("Mi Diario");
+    expect(manifest.icons).toEqual([
+      { src: "/public/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/public/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/public/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/public/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+    ]);
 
     const swRes = await app.request("/sw.js");
     expect(swRes.status).toBe(200);
     expect(swRes.headers.get("Content-Type")).toContain(
       "application/javascript"
     );
-    expect(await swRes.text()).toContain("sidaylog-v2");
+    const swText = await swRes.text();
+    expect(swText).toContain("sidaylog-v3");
+    expect(swText).toContain("/public/icon-192.png");
 
     const iconRes = await app.request("/public/icon.svg");
     expect(iconRes.status).toBe(200);
     expect(iconRes.headers.get("Content-Type")).toContain("image/svg+xml");
     expect(await iconRes.text()).toContain("<svg");
+
+    for (const pngName of ["icon-192.png", "icon-512.png", "icon-maskable-512.png"]) {
+      const pngRes = await app.request(`/public/${pngName}`);
+      expect(pngRes.status).toBe(200);
+      expect(pngRes.headers.get("Content-Type")).toBe("image/png");
+      const header = new Uint8Array(await pngRes.arrayBuffer()).slice(0, 4);
+      expect(Array.from(header)).toEqual([0x89, 0x50, 0x4e, 0x47]);
+    }
   });
 });
