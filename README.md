@@ -46,7 +46,20 @@ Configure each app with environment variables:
 - `DB_WAL` — set to `true` to enable SQLite WAL mode (enabled by default in Docker)
 - `DEV_USER` — fallback username when running without a reverse proxy (leave unset in production)
 
-**Authentication:** In production, run the app behind a reverse proxy (e.g., Authelia, Authentik, Caddy, Nginx) that authenticates requests and forwards the `Remote-User` header. All data is isolated per user.
+**Authentication:** In production, run the app behind a reverse proxy (e.g., Authelia, Authentik, TinyAuth, Caddy, Nginx) that authenticates requests and forwards the `Remote-User` header. All data is isolated per user.
+
+Keep `/` and `/api/*` behind proxy authentication, and bypass authentication for `/public` (`/public/manifest.json`, `/public/icon*`, `/public/hooks/*`, `/public/shares/*`, `/public/health`) so Android WebAPK installation, webhooks, public share links, and health checks work without a session cookie. For example, with Traefik labels:
+
+```yaml
+labels:
+  - "traefik.enable=true"
+  - "traefik.http.routers.app.rule=Host(`app.example.com`)"
+  - "traefik.http.routers.app.entrypoints=web"
+  - "traefik.http.routers.app.middlewares=tinyauth"
+
+  - "traefik.http.routers.app_public.rule=Host(`app.example.com`) && PathPrefix(`/public`)"
+  - "traefik.http.routers.app_public.entrypoints=web"
+```
 
 ## Development
 

@@ -253,7 +253,7 @@ export function AuthGate({ appName, authChecked, onRetry }: AuthGateProps) {
         style={{ maxWidth: "24rem", width: "100%" }}
       >
         <div className="d-flex align-items-center gap-2 mb-2">
-          <img src="/icon.svg" alt="" width={28} height={28} className="rounded-2" />
+          <img src="/public/icon.svg" alt="" width={28} height={28} className="rounded-2" />
           <h1 className="h5 mb-0">{appName}</h1>
         </div>
         {authChecked ? (
@@ -342,7 +342,7 @@ export function Navbar({
           className="navbar-brand fw-semibold d-flex align-items-center gap-2 text-decoration-none"
           aria-label={appName}
         >
-          <img src="/icon.svg" alt="" width={24} height={24} className="rounded-2" />
+          <img src="/public/icon.svg" alt="" width={24} height={24} className="rounded-2" />
           <span className="d-none d-sm-inline">{appName}</span>
         </a>
 

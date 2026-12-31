@@ -133,7 +133,7 @@ describe("sicarlog webhooks", () => {
     });
 
     // Expense with empty body uses preconfigured defaults
-    const expRes = await app.request("/api/hooks/tok_expense", {
+    const expRes = await app.request("/public/hooks/tok_expense", {
       method: "POST",
     });
     expect(expRes.status).toBe(201);
@@ -143,7 +143,7 @@ describe("sicarlog webhooks", () => {
     });
 
     // Expense with JSON override
-    const expOverride = await app.request("/api/hooks/tok_expense", {
+    const expOverride = await app.request("/public/hooks/tok_expense", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -161,7 +161,7 @@ describe("sicarlog webhooks", () => {
     });
 
     // Refill via Bearer auth merging body + defaults
-    const refRes = await app.request("/api/hooks", {
+    const refRes = await app.request("/public/hooks", {
       method: "POST",
       headers: {
         Authorization: "Bearer tok_refill",
@@ -305,13 +305,13 @@ describe("sicarlog webhooks", () => {
 
     // 400: expense missing required fields
     expect(
-      (await app.request("/api/hooks/tok_exp_empty", { method: "POST" })).status
+      (await app.request("/public/hooks/tok_exp_empty", { method: "POST" })).status
     ).toBe(400);
 
     // 400: expense invalid category
     expect(
       (
-        await app.request("/api/hooks/tok_exp_empty", {
+        await app.request("/public/hooks/tok_exp_empty", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -325,13 +325,13 @@ describe("sicarlog webhooks", () => {
 
     // 400: refill missing odometer/volume/total_cost
     expect(
-      (await app.request("/api/hooks/tok_ref_empty", { method: "POST" })).status
+      (await app.request("/public/hooks/tok_ref_empty", { method: "POST" })).status
     ).toBe(400);
 
     // 400: refill invalid fuel_type
     expect(
       (
-        await app.request("/api/hooks/tok_ref_empty", {
+        await app.request("/public/hooks/tok_ref_empty", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -346,17 +346,17 @@ describe("sicarlog webhooks", () => {
 
     // 404: unknown token
     expect(
-      (await app.request("/api/hooks/unknown_tok", { method: "POST" })).status
+      (await app.request("/public/hooks/unknown_tok", { method: "POST" })).status
     ).toBe(404);
 
     // 404: soft-deleted webhook
     expect(
-      (await app.request("/api/hooks/tok_deleted", { method: "POST" })).status
+      (await app.request("/public/hooks/tok_deleted", { method: "POST" })).status
     ).toBe(404);
 
     // 404: active webhook pointing to soft-deleted vehicle
     expect(
-      (await app.request("/api/hooks/tok_dead_vehicle", { method: "POST" })).status
+      (await app.request("/public/hooks/tok_dead_vehicle", { method: "POST" })).status
     ).toBe(404);
   });
 });

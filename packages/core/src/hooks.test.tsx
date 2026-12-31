@@ -173,12 +173,15 @@ describe("@siloggers/core hooks", () => {
     expect(result.current).toBe("settings");
   });
 
-  test("useAppName uses cache/default and updates from /manifest.json", async () => {
-    globalThis.fetch = (async () =>
-      new Response(JSON.stringify({ short_name: "Custom App", name: "Full Name" }), {
+  test("useAppName uses cache/default and updates from /public/manifest.json", async () => {
+    const requestedUrls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      requestedUrls.push(String(input));
+      return new Response(JSON.stringify({ short_name: "Custom App", name: "Full Name" }), {
         status: 200,
         headers: { "Content-Type": "application/json" },
-      })) as unknown as typeof fetch;
+      });
+    }) as unknown as typeof fetch;
 
     const { result } = renderHook(() => useAppName("Fallback"));
     expect(result.current).toBe("Fallback");
@@ -186,6 +189,7 @@ describe("@siloggers/core hooks", () => {
     await waitFor(() => {
       expect(result.current).toBe("Custom App");
     });
+    expect(requestedUrls).toEqual(["/public/manifest.json"]);
     expect(localStorage.getItem("siloggers_app_name")).toBe("Custom App");
 
     // When fetch fails, keeps cached value

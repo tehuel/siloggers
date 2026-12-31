@@ -61,15 +61,15 @@ describe("seedSidaylog", () => {
     };
     expect(collabData.tables.tracks).toHaveLength(2);
 
-    const hookRes = await app.request("/api/hooks/seed-demo-sidaylog-agua", {
+    const hookRes = await app.request("/public/hooks/seed-demo-sidaylog-agua", {
       method: "POST",
     });
     expect(hookRes.status).toBe(201);
 
-    const shareJsonRes = await app.request("/api/public/seed-demo-sidaylog-share-ejercicio");
+    const shareJsonRes = await app.request("/public/shares/seed-demo-sidaylog-share-ejercicio");
     expect(shareJsonRes.status).toBe(200);
 
-    const shareSvgRes = await app.request("/api/public/seed-demo-sidaylog-share-ejercicio.svg");
+    const shareSvgRes = await app.request("/public/shares/seed-demo-sidaylog-share-ejercicio.svg");
     expect(shareSvgRes.status).toBe(200);
   });
 
