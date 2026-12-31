@@ -40,7 +40,6 @@ export function createSyncRouter(
   const syncEngine = createServerSync(db, tables);
 
   return new Hono<AuthEnv>()
-    .get("/health", (c) => c.json({ status: "ok", time: Date.now() }))
     .get("/login", (c) => c.redirect("/"))
     .get("/me", requireUser, (c) => c.json({ user: c.get("user") }))
     .get("/sync", requireUser, (c) => c.json(syncEngine.pull(c.get("user"))))
@@ -77,7 +76,7 @@ export interface AppServerOptions {
   syncTables: readonly SyncTable[];
   appName?: string;
   webhookRouter?: Hono;
-  publicRouter?: Hono;
+  sharesRouter?: Hono;
   assets?: {
     sw?: string;
     swCacheName?: string;
@@ -92,9 +91,18 @@ export interface AppServerOptions {
  * Ignores redirects and cross-origin responses so reverse-proxy auth flows (e.g. TinyAuth)
  * never poison the offline cache.
  */
-export function createServiceWorkerScript(cacheName: string): string {
+export function createServiceWorkerScript(
+  cacheName: string,
+  extraPrecacheUrls: readonly string[] = []
+): string {
+  const precacheUrls = [
+    "/",
+    "/public/manifest.json",
+    "/public/icon.svg",
+    ...extraPrecacheUrls,
+  ];
   return `const CACHE_NAME = ${JSON.stringify(cacheName)};
-const PRECACHE_URLS = ["/", "/manifest.json", "/icon.svg"];
+const PRECACHE_URLS = ${JSON.stringify(precacheUrls)};
 
 function isCacheableResponse(response) {
   if (!response || !response.ok || response.redirected) return false;
@@ -137,6 +145,8 @@ async function precacheAppShell(cache) {
       if (
         url.origin === self.location.origin &&
         !url.pathname.startsWith("/api/") &&
+        !url.pathname.startsWith("/public/shares/") &&
+        url.pathname !== "/public/health" &&
         !PRECACHE_URLS.includes(url.pathname)
       ) {
         assetUrls.add(url.href);
@@ -178,7 +188,12 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/public/shares/") ||
+    url.pathname === "/public/health"
+  ) {
     return;
   }
 
@@ -214,15 +229,16 @@ self.addEventListener("fetch", (event) => {
 }
 
 /**
- * Creates a standard Siloggers Hono application with PWA static asset routes,
- * `/api` sync/auth endpoints, and an optional `/api/hooks` webhook router.
+ * Creates a standard Siloggers Hono application with auth-gated `/api` sync/auth
+ * endpoints and unauthenticated/token-authenticated resources under `/public`
+ * (PWA assets, health check, webhooks, and read-only share links).
  */
 export function createAppServer({
   db,
   syncTables,
   appName,
   webhookRouter,
-  publicRouter,
+  sharesRouter,
   assets,
 }: AppServerOptions): Hono {
   const app = new Hono();
@@ -259,7 +275,7 @@ export function createAppServer({
               ? { ...manifest, name: resolvedAppName, short_name: resolvedAppName }
               : manifest
           );
-    app.get("/manifest.json", () =>
+    app.get("/public/manifest.json", () =>
       new Response(manifestBody ?? Bun.file(manifest as string), {
         headers: { "Content-Type": "application/manifest+json; charset=utf-8" },
       })
@@ -267,19 +283,20 @@ export function createAppServer({
   }
   if (assets?.icon) {
     const iconPath = assets.icon;
-    app.get("/icon.svg", () =>
+    app.get("/public/icon.svg", () =>
       new Response(Bun.file(iconPath), {
         headers: { "Content-Type": "image/svg+xml" },
       })
     );
   }
 
+  app.get("/public/health", (c) => c.json({ status: "ok", time: Date.now() }));
   app.route("/api", createSyncRouter(db, syncTables));
   if (webhookRouter) {
-    app.route("/api/hooks", webhookRouter);
+    app.route("/public/hooks", webhookRouter);
   }
-  if (publicRouter) {
-    app.route("/api/public", publicRouter);
+  if (sharesRouter) {
+    app.route("/public/shares", sharesRouter);
   }
 
   return app;

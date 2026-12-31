@@ -204,7 +204,7 @@ describe("sidaylog shares & public API", () => {
 
     // Query params must be ignored
     const res = await app.request(
-      "/api/public/pub_num_token?range=12m&timezone=UTC"
+      "/public/shares/pub_num_token?range=12m&timezone=UTC"
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
@@ -286,7 +286,7 @@ describe("sidaylog shares & public API", () => {
       ],
     });
 
-    const res = await app.request("/api/public/pub_text_token");
+    const res = await app.request("/public/shares/pub_text_token");
     expect(res.status).toBe(200);
     const body = (await res.json()) as PublicSharePayload;
     expect(body.data).toHaveLength(30);
@@ -356,12 +356,12 @@ describe("sidaylog shares & public API", () => {
     });
 
     for (const token of ["pub_unknown", "pub_deleted", "pub_dead_track"]) {
-      const res = await app.request(`/api/public/${token}`);
+      const res = await app.request(`/public/shares/${token}`);
       expect(res.status).toBe(404);
       expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
       expect(res.headers.get("Cache-Control")).toBeNull();
 
-      const svgRes = await app.request(`/api/public/${token}.svg`);
+      const svgRes = await app.request(`/public/shares/${token}.svg`);
       expect(svgRes.status).toBe(404);
       expect(svgRes.headers.get("Access-Control-Allow-Origin")).toBe("*");
       expect(svgRes.headers.get("Cache-Control")).toBeNull();
@@ -479,7 +479,7 @@ describe("sidaylog shares & public API", () => {
 
     // Query params must be ignored
     const barsRes = await app.request(
-      "/api/public/pub_bars_svg.svg?mode=line&w=999&h=999&theme=dark"
+      "/public/shares/pub_bars_svg.svg?mode=line&w=999&h=999&theme=dark"
     );
     expect(barsRes.status).toBe(200);
     expect(barsRes.headers.get("Content-Type")).toBe(
@@ -503,7 +503,7 @@ describe("sidaylog shares & public API", () => {
     expect(barsSvg).not.toContain("Nota privada");
 
     // 12m line chart uses monthly buckets, latest numeric value, and sanitizes invalid color
-    const lineRes = await app.request("/api/public/pub_line_svg.svg");
+    const lineRes = await app.request("/public/shares/pub_line_svg.svg");
     expect(lineRes.status).toBe(200);
     const lineSvg = await lineRes.text();
     expect(lineSvg).toContain("<polyline");

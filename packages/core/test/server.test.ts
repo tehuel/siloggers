@@ -70,7 +70,7 @@ describe("@siloggers/core PWA assets & service worker", () => {
     expect(script).toContain('"sidaylog-v2"');
   });
 
-  test("createAppServer serves /sw.js and JSON object /manifest.json", async () => {
+  test("createAppServer serves /sw.js and JSON object /public/manifest.json", async () => {
     const db = openDatabase(":memory:");
     const app = createAppServer({
       db,
@@ -88,7 +88,7 @@ describe("@siloggers/core PWA assets & service worker", () => {
     const swText = await swRes.text();
     expect(() => new Function(swText)).not.toThrow();
 
-    const manifestRes = await app.request("/manifest.json");
+    const manifestRes = await app.request("/public/manifest.json");
     expect(manifestRes.status).toBe(200);
     expect(manifestRes.headers.get("content-type")).toContain(
       "application/manifest+json"
@@ -111,7 +111,7 @@ describe("@siloggers/core PWA assets & service worker", () => {
       },
     });
 
-    const manifestRes = await app.request("/manifest.json");
+    const manifestRes = await app.request("/public/manifest.json");
     expect(manifestRes.status).toBe(200);
     expect(await manifestRes.json()).toEqual({
       name: "Mi Auto",
@@ -150,10 +150,10 @@ describe("@siloggers/core PWA assets & service worker", () => {
           reqUrl
         );
       }
-      if (reqUrl === `${origin}/manifest.json`) {
+      if (reqUrl === `${origin}/public/manifest.json`) {
         return makeBasicResponse('{"name":"Test"}', reqUrl);
       }
-      if (reqUrl === `${origin}/icon.svg`) {
+      if (reqUrl === `${origin}/public/icon.svg`) {
         return makeBasicResponse("<svg></svg>", reqUrl);
       }
       if (reqUrl === `${origin}/_bun/asset/app-1.js`) {
@@ -175,8 +175,8 @@ describe("@siloggers/core PWA assets & service worker", () => {
     await Promise.all(installWaits);
 
     expect(store.has(`${origin}/`)).toBe(true);
-    expect(store.has(`${origin}/manifest.json`)).toBe(true);
-    expect(store.has(`${origin}/icon.svg`)).toBe(true);
+    expect(store.has(`${origin}/public/manifest.json`)).toBe(true);
+    expect(store.has(`${origin}/public/icon.svg`)).toBe(true);
     expect(store.has(`${origin}/_bun/asset/app-1.js`)).toBe(true);
     expect(store.has(`${origin}/_bun/asset/app-1.css`)).toBe(true);
 
@@ -218,5 +218,25 @@ describe("@siloggers/core PWA assets & service worker", () => {
     const cachedHtml = await store.get(`${origin}/`)!.clone().text();
     expect(cachedHtml).toContain("/_bun/asset/app-1.js");
     expect(cachedHtml).not.toContain("TinyAuth Login");
+
+    // 4. Dynamic public endpoints (/public/health, /public/shares/*) are NOT intercepted by SW
+    for (const bypassUrl of [
+      `${origin}/public/health`,
+      `${origin}/public/shares/tok-123`,
+      `${origin}/api/me`,
+    ]) {
+      let intercepted = false;
+      const req = new Request(bypassUrl);
+      for (const fn of listeners.get("fetch") ?? []) {
+        fn({
+          request: req,
+          respondWith: () => {
+            intercepted = true;
+          },
+          waitUntil: () => {},
+        });
+      }
+      expect(intercepted).toBe(false);
+    }
   });
 });

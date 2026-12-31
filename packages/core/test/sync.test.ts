@@ -70,7 +70,6 @@ describe("@siloggers/core sync & central auth", () => {
     delete process.env.DEV_USER;
 
     try {
-      expect((await app.request("/api/health")).status).toBe(200);
       expect((await app.request("/api/me")).status).toBe(401);
       expect((await app.request("/api/sync")).status).toBe(401);
       expect(
@@ -113,7 +112,7 @@ describe("@siloggers/core sync & central auth", () => {
     }
   });
 
-  test("createAppServer mounts /api sync routes and optional /api/hooks router", async () => {
+  test("createAppServer mounts /api sync routes, /public/health, and optional /public/hooks router", async () => {
     const db = openDatabase(":memory:");
     db.exec(`
       CREATE TABLE parents (
@@ -140,8 +139,8 @@ describe("@siloggers/core sync & central auth", () => {
       webhookRouter: hooks,
     });
 
-    expect((await app.request("/api/health")).status).toBe(200);
-    const hookRes = await app.request("/api/hooks/ping", { method: "POST" });
+    expect((await app.request("/public/health")).status).toBe(200);
+    const hookRes = await app.request("/public/hooks/ping", { method: "POST" });
     expect(hookRes.status).toBe(200);
     expect(await hookRes.json()).toEqual({ ok: true });
   });

@@ -170,7 +170,7 @@ describe("sidaylog webhooks", () => {
     });
 
     // Habit with empty body ignores value and uses default note
-    const habitRes = await app.request("/api/hooks/tok_habit", {
+    const habitRes = await app.request("/public/hooks/tok_habit", {
       method: "POST",
     });
     expect(habitRes.status).toBe(201);
@@ -186,7 +186,7 @@ describe("sidaylog webhooks", () => {
     expect(habitEntry.note).toBe("Mañana");
 
     // Numeric with empty body uses default_value
-    const numDefaultRes = await app.request("/api/hooks/tok_num", {
+    const numDefaultRes = await app.request("/public/hooks/tok_num", {
       method: "POST",
     });
     expect(numDefaultRes.status).toBe(201);
@@ -197,7 +197,7 @@ describe("sidaylog webhooks", () => {
     });
 
     // Numeric with JSON override + Bearer auth + custom timestamp
-    const numOverrideRes = await app.request("/api/hooks", {
+    const numOverrideRes = await app.request("/public/hooks", {
       method: "POST",
       headers: {
         Authorization: "Bearer tok_num",
@@ -218,7 +218,7 @@ describe("sidaylog webhooks", () => {
     });
 
     // Text with empty body uses default_note
-    const textDefaultRes = await app.request("/api/hooks/tok_text", {
+    const textDefaultRes = await app.request("/public/hooks/tok_text", {
       method: "POST",
     });
     expect(textDefaultRes.status).toBe(201);
@@ -342,13 +342,13 @@ describe("sidaylog webhooks", () => {
 
     // 400: numeric without value
     expect(
-      (await app.request("/api/hooks/tok_num_nodef", { method: "POST" })).status
+      (await app.request("/public/hooks/tok_num_nodef", { method: "POST" })).status
     ).toBe(400);
 
     // 400: numeric with string value
     expect(
       (
-        await app.request("/api/hooks/tok_num_nodef", {
+        await app.request("/public/hooks/tok_num_nodef", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ value: "abc" }),
@@ -358,13 +358,13 @@ describe("sidaylog webhooks", () => {
 
     // 400: text without note
     expect(
-      (await app.request("/api/hooks/tok_text_nodef", { method: "POST" })).status
+      (await app.request("/public/hooks/tok_text_nodef", { method: "POST" })).status
     ).toBe(400);
 
     // 400: invalid timestamp
     expect(
       (
-        await app.request("/api/hooks/tok_num_nodef", {
+        await app.request("/public/hooks/tok_num_nodef", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ value: 70, timestamp: "not-a-date" }),
@@ -374,17 +374,17 @@ describe("sidaylog webhooks", () => {
 
     // 404: unknown token
     expect(
-      (await app.request("/api/hooks/unknown_tok", { method: "POST" })).status
+      (await app.request("/public/hooks/unknown_tok", { method: "POST" })).status
     ).toBe(404);
 
     // 404: soft-deleted webhook
     expect(
-      (await app.request("/api/hooks/tok_deleted", { method: "POST" })).status
+      (await app.request("/public/hooks/tok_deleted", { method: "POST" })).status
     ).toBe(404);
 
     // 404: active webhook pointing to soft-deleted track
     expect(
-      (await app.request("/api/hooks/tok_dead_track", { method: "POST" })).status
+      (await app.request("/public/hooks/tok_dead_track", { method: "POST" })).status
     ).toBe(404);
   });
 });

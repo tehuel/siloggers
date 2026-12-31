@@ -87,7 +87,7 @@ describe("seedSicarlog", () => {
     expect(collabData.tables.vehicles).toHaveLength(1);
     expect(collabData.tables.vehicles[0]?.name).toBe("Toyota Corolla");
 
-    const hookRes = await app.request("/api/hooks/seed-demo-sicarlog-peaje", {
+    const hookRes = await app.request("/public/hooks/seed-demo-sicarlog-peaje", {
       method: "POST",
     });
     expect(hookRes.status).toBe(201);

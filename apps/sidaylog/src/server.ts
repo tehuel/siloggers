@@ -23,7 +23,7 @@ export function createSidaylogApp(
     syncTables: SIDAYLOG_SYNC_TABLES,
     appName: options.appName,
     webhookRouter: createSidaylogWebhookRouter(db),
-    publicRouter: createSidaylogPublicRouter(db, options.now),
+    sharesRouter: createSidaylogPublicRouter(db, options.now),
     assets: {
       swCacheName: "sidaylog-v2",
       manifest: manifestFile,

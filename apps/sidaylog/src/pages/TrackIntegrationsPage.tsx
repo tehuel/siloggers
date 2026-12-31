@@ -116,7 +116,7 @@ export function TrackIntegrationsPage({
       urls: [
         {
           format: t("urlLabel"),
-          url: `${origin}/api/hooks/${wh.token}`,
+          url: `${origin}/public/hooks/${wh.token}`,
           copyLabel: t("copyLink"),
         },
       ],
@@ -127,7 +127,7 @@ export function TrackIntegrationsPage({
 
   const shareItems: IntegrationLinkItem[] = shares.map((share) => {
     const rangeLabel = RANGE_LABELS[parseChartRange(share.range, "30d")]();
-    const baseUrl = `${origin}/api/public/${share.token}`;
+    const baseUrl = `${origin}/public/shares/${share.token}`;
     return {
       id: share.id,
       label: share.label,

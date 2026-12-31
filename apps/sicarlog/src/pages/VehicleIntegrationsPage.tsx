@@ -129,7 +129,7 @@ export function VehicleIntegrationsPage({
     urls: [
       {
         format: t("urlLabel"),
-        url: `${origin}/api/hooks/${wh.token}`,
+        url: `${origin}/public/hooks/${wh.token}`,
         copyLabel: t("copyLink"),
       },
     ],

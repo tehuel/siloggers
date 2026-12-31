@@ -7,7 +7,7 @@ describe("sidaylog HTTP endpoints", () => {
     const db = openDatabase(":memory:");
     const app = createSidaylogApp(db);
 
-    const healthRes = await app.request("/api/health");
+    const healthRes = await app.request("/public/health");
     expect(healthRes.status).toBe(200);
     const health = (await healthRes.json()) as { status: string; time: number };
     expect(health.status).toBe("ok");
@@ -56,16 +56,16 @@ describe("sidaylog HTTP endpoints", () => {
     ]);
   });
 
-  test("mounts /api/hooks, /api/public, and serves PWA assets (/manifest.json, /sw.js, /icon.svg)", async () => {
+  test("mounts /public/hooks, /public/shares, and serves PWA assets (/public/manifest.json, /sw.js, /public/icon.svg)", async () => {
     const db = openDatabase(":memory:");
     const app = createSidaylogApp(db, { appName: "Mi Diario" });
 
     expect(
-      (await app.request("/api/hooks/nonexistent", { method: "POST" })).status
+      (await app.request("/public/hooks/nonexistent", { method: "POST" })).status
     ).toBe(404);
-    expect((await app.request("/api/public/nonexistent")).status).toBe(404);
+    expect((await app.request("/public/shares/nonexistent")).status).toBe(404);
 
-    const manifestRes = await app.request("/manifest.json");
+    const manifestRes = await app.request("/public/manifest.json");
     expect(manifestRes.status).toBe(200);
     expect(manifestRes.headers.get("Content-Type")).toContain(
       "application/manifest+json"
@@ -84,7 +84,7 @@ describe("sidaylog HTTP endpoints", () => {
     );
     expect(await swRes.text()).toContain("sidaylog-v2");
 
-    const iconRes = await app.request("/icon.svg");
+    const iconRes = await app.request("/public/icon.svg");
     expect(iconRes.status).toBe(200);
     expect(iconRes.headers.get("Content-Type")).toContain("image/svg+xml");
     expect(await iconRes.text()).toContain("<svg");
