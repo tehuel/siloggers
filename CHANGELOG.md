@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/tehuel/siloggers/compare/v1.11.0...v1.12.0) (2026-12-31)
+
+
+### Features
+
+* consolidate public routes under /public and fix PWA icons ([#72](https://github.com/tehuel/siloggers/issues/72)) ([ff56195](https://github.com/tehuel/siloggers/commit/ff56195909737569c72b740fdf72fb9bbab69fb9))
+
 ## [1.11.0](https://github.com/tehuel/siloggers/compare/v1.10.1...v1.11.0) (2026-12-30)
 
 
