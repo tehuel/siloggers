@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1](https://github.com/tehuel/siloggers/compare/v1.12.0...v1.12.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **core:** use location.replace when redirecting expired sessions to login ([#74](https://github.com/tehuel/siloggers/issues/74)) ([f2faf3a](https://github.com/tehuel/siloggers/commit/f2faf3a029741fd59946dafb4ade8ea5d07afab2))
+
 ## [1.12.0](https://github.com/tehuel/siloggers/compare/v1.11.0...v1.12.0) (2026-12-31)
 
 
